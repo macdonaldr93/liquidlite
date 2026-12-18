@@ -1,0 +1,335 @@
+[
+  {
+    "id": "tokenize.empty",
+    "template": ""
+  },
+  {
+    "id": "tokenize.text-braces",
+    "template": "a }} b %} c } { d {x"
+  },
+  {
+    "id": "tokenize.output-whitespace",
+    "template": "{{x}}|{{   x   }}",
+    "variables": {
+      "x": "X"
+    }
+  },
+  {
+    "id": "tokenize.output-multiline",
+    "template": "{{\n x \n}}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-empty",
+    "template": "a{{}}b{{ }}c{{-}}d"
+  },
+  {
+    "id": "tokenize.output-unclosed",
+    "template": "a {{ x",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-unclosed-brace",
+    "template": "a {{ x }",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-single-brace",
+    "template": "{{ \"a}b\" }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-string-close",
+    "template": "{{ \"}}\" }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-open-brace",
+    "template": "{{ \"{\" }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-tag-inside",
+    "template": "{{ x {% if true %} }}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.output-triple-brace",
+    "template": "{{{ x }}}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-whitespace",
+    "template": "{%if true%}a{%endif%}{%   if   true   %}b{%   endif   %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-multiline",
+    "template": "{%\nif true\n%}y{%\nendif\n%}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-space-in-name",
+    "template": "{% if true %}{% end if %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-unclosed",
+    "template": "a {% if",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-percent-brace",
+    "template": "a {%}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-no-name",
+    "template": "{% %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-quoted-name",
+    "template": "{% 'if' %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.tag-dash-before-close",
+    "template": "{% if true-%} y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.trim-output",
+    "template": "a {{- x -}} b",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.trim-tag",
+    "template": "a {%- if true -%} b {%- endif -%} c",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.trim-whitespace-set",
+    "template": "a \u0000\t\n\u000b\f\r {{- x -}} \t\r\n\u000b\f\u0000 b",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.trim-after-liquid-tag",
+    "template": "a {% liquid %}{{- x }}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "the liquid tag is not supported"
+  },
+  {
+    "id": "tokenize.raw",
+    "template": "{% raw %}{{ x }}{% endraw %}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-trim",
+    "template": "a {%- raw -%} b {%- endraw -%} c",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-unclosed",
+    "template": "{% raw %}{{ x }}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-args",
+    "template": "{% raw x %}{% endraw %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-tags-inside",
+    "template": "{% raw %}{% if %}{% comment %}{% endraw %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endraw-in-output",
+    "template": "{% raw %}{{ x {% endraw %}y",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endraw-after-tag",
+    "template": "{% raw %}{% a {% endraw %}b",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endraw-before-nameless",
+    "template": "{% raw %}{% endraw {% %}b",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endraw-before-named",
+    "template": "{% raw %}{% endraw {% b %}c",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endraw-markup",
+    "template": "{% raw %}x{% endraw y %}z",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endrawx",
+    "template": "{% raw %}x{% endrawx %}{% endraw %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-endraw-after-brace",
+    "template": "{% raw %}{{% endraw %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-unclosed-tag-inside",
+    "template": "{% raw %}{% x",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-whitespace-body-in-if",
+    "template": "{% if true %}{% raw %}  {% endraw %}{% endif %}|",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.raw-body-not-trimmed-by-next",
+    "template": "{% raw %}a {% endraw %}{{- x }}",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment",
+    "template": "a{% comment %}{{ x }}{% if %}{% endcomment %}b",
+    "variables": {
+      "x": "X"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-raw",
+    "template": "{% comment %}{% raw %}{% endcomment %}{% endraw %}{% endcomment %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-raw-unclosed",
+    "template": "{% comment %}{% raw %}{% endcomment %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-raw-endraw-after-brace",
+    "template": "{% comment %}{% raw %}{{% endraw %}{% endcomment %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-unbalanced-output",
+    "template": "{% comment %}{{ {% endcomment %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-unclosed-output",
+    "template": "{% comment %}{{ x }{% endcomment %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-nested",
+    "template": "{% comment %}{% comment %}{% endcomment %}x{% endcomment %}y",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-nested-unclosed",
+    "template": "{% comment %}{% comment %}{% endcomment %}x",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-trim",
+    "template": "a {%- comment -%} x {%- endcomment -%} b",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-unclosed",
+    "template": "{% comment %}x",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-unclosed-tag-inside",
+    "template": "{% comment %}{% x {% endcomment %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-invalid-tags-inside",
+    "template": "{% comment %}{% else %}{% endif %}{% %}{% endcomment %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-endcomment-markup",
+    "template": "{% comment %}x{% endcomment y %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-args",
+    "template": "{% comment x %}y{% endcomment %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.comment-not-trimmed-across",
+    "template": "a {% comment %}{% endcomment %}{%- if true %}{% endif %}|",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.inline-comment",
+    "template": "a{% # note %}b",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.inline-comment-no-space",
+    "template": "a{%#note%}b",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.inline-comment-multiline",
+    "template": "{% # a\n  # b\n\n%}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.inline-comment-multiline-invalid",
+    "template": "{% # a\n b %}ok",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "tokenize.inline-comment-trim",
+    "template": "a {%- # x -%} b",
+    "todo": "needs the 2.0 parser"
+  }
+]

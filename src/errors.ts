@@ -1,0 +1,104 @@
+/**
+ * Base class for every error this library throws about a template: its
+ * syntax, a failure while rendering it, or a limit it exceeds. Programming
+ * mistakes throw native errors instead:
+ * - TypeError: a template that isn't a string, variables that aren't an
+ *   object, a filter that isn't a function, overriding escape, escape_once or
+ *   raw, an unknown option, or calling compile() the 1.x way.
+ * - RangeError: a limit out of range.
+ */
+export class LiquidError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = 'LiquidError';
+  }
+}
+
+/** Thrown when a template can't be parsed. */
+export class LiquidSyntaxError extends LiquidError {
+  /** 1-based; `\r\n` counts as one line break. */
+  readonly line: number;
+  /** 1-based; counts UTF-16 code units, as editors do. */
+  readonly column: number;
+
+  constructor(message: string, line: number, column: number) {
+    super(`${message} at line ${line}, column ${column}`);
+    this.name = 'LiquidSyntaxError';
+    this.line = line;
+    this.column = column;
+  }
+}
+
+/**
+ * Rendering failed at the tag or output at `line` and `column`: a filter,
+ * getter, function, toLiquid or toJSON threw (it becomes `cause`), or Liquid
+ * itself raises, as when comparing a number with a string or dividing by
+ * zero.
+ */
+export class LiquidRenderError extends LiquidError {
+  readonly line: number;
+  readonly column: number;
+
+  constructor(
+    message: string,
+    line: number,
+    column: number,
+    options?: { cause?: unknown }
+  ) {
+    super(`${message} at line ${line}, column ${column}`, options);
+    this.name = 'LiquidRenderError';
+    this.line = line;
+    this.column = column;
+  }
+}
+
+/** The limits a template can exceed. */
+export type LimitName = 'depth' | 'iterations' | 'length' | 'work';
+
+/**
+ * The template exceeded `limit`, whose value was `max`, at the tag or output
+ * at `line` and `column`.
+ */
+export class LiquidLimitError extends LiquidError {
+  readonly limit: LimitName;
+  readonly max: number;
+  readonly line: number;
+  readonly column: number;
+
+  constructor(limit: LimitName, max: number, line: number, column: number) {
+    super(
+      `${limit[0].toUpperCase() + limit.slice(1)} exceeded ${max} at line ${line}, column ${column}`
+    );
+    this.name = 'LiquidLimitError';
+    this.limit = limit;
+    this.max = max;
+    this.line = line;
+    this.column = column;
+  }
+}
+
+const MAX_DESCRIPTION = 64;
+/**
+ * Characters JSON.stringify leaves alone that can still hide or reorder what
+ * a log or terminal shows: DEL, C1 controls, zero-width and bidi controls,
+ * line separators and BOM. Escaping them keeps template text in a message
+ * from disguising itself, so don't drop any to save bytes.
+ */
+const UNSAFE =
+  /[\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb]/g;
+
+/**
+ * Quotes template text for an error message: at most 64 characters of it,
+ * ending in … when cut, with control characters escaped.
+ * @internal
+ */
+export function describeSource(text: string): string {
+  const cut =
+    text.length > MAX_DESCRIPTION
+      ? `${text.slice(0, MAX_DESCRIPTION - 1)}…`
+      : text;
+  return JSON.stringify(cut).replace(
+    UNSAFE,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
+  );
+}

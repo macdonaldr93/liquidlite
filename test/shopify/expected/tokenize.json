@@ -1,0 +1,179 @@
+{
+  "tokenize.empty": {
+    "output": ""
+  },
+  "tokenize.text-braces": {
+    "output": "a }} b %} c } { d {x"
+  },
+  "tokenize.output-whitespace": {
+    "output": "X|X"
+  },
+  "tokenize.output-multiline": {
+    "output": "X"
+  },
+  "tokenize.output-empty": {
+    "output": "abcd"
+  },
+  "tokenize.output-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.output-unclosed-brace": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.output-single-brace": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.output-string-close": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.output-open-brace": {
+    "output": "{"
+  },
+  "tokenize.output-tag-inside": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.output-triple-brace": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.tag-whitespace": {
+    "output": "ab"
+  },
+  "tokenize.tag-multiline": {
+    "output": "y"
+  },
+  "tokenize.tag-space-in-name": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.tag-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.tag-percent-brace": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.tag-no-name": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.tag-quoted-name": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.tag-dash-before-close": {
+    "output": "y"
+  },
+  "tokenize.trim-output": {
+    "output": "aXb"
+  },
+  "tokenize.trim-tag": {
+    "output": "abc"
+  },
+  "tokenize.trim-whitespace-set": {
+    "output": "a X b"
+  },
+  "tokenize.trim-after-liquid-tag": {
+    "output": "aX"
+  },
+  "tokenize.raw": {
+    "output": "{{ x }}"
+  },
+  "tokenize.raw-trim": {
+    "output": "a b c"
+  },
+  "tokenize.raw-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.raw-args": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.raw-tags-inside": {
+    "output": "{% if %}{% comment %}"
+  },
+  "tokenize.raw-endraw-in-output": {
+    "output": "{{ x y"
+  },
+  "tokenize.raw-endraw-after-tag": {
+    "output": "{% a b"
+  },
+  "tokenize.raw-endraw-before-nameless": {
+    "output": "b"
+  },
+  "tokenize.raw-endraw-before-named": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.raw-endraw-markup": {
+    "output": "xz"
+  },
+  "tokenize.raw-endrawx": {
+    "output": "x{% endrawx %}"
+  },
+  "tokenize.raw-endraw-after-brace": {
+    "output": "{"
+  },
+  "tokenize.raw-unclosed-tag-inside": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.raw-whitespace-body-in-if": {
+    "output": "  |"
+  },
+  "tokenize.raw-body-not-trimmed-by-next": {
+    "output": "a X"
+  },
+  "tokenize.comment": {
+    "output": "ab"
+  },
+  "tokenize.comment-raw": {
+    "output": "ok"
+  },
+  "tokenize.comment-raw-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.comment-raw-endraw-after-brace": {
+    "output": "ok"
+  },
+  "tokenize.comment-unbalanced-output": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.comment-unclosed-output": {
+    "output": "ok"
+  },
+  "tokenize.comment-nested": {
+    "output": "y"
+  },
+  "tokenize.comment-nested-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.comment-trim": {
+    "output": "ab"
+  },
+  "tokenize.comment-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.comment-unclosed-tag-inside": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.comment-invalid-tags-inside": {
+    "output": "ok"
+  },
+  "tokenize.comment-endcomment-markup": {
+    "output": "ok"
+  },
+  "tokenize.comment-args": {
+    "output": "ok"
+  },
+  "tokenize.comment-not-trimmed-across": {
+    "output": "a |"
+  },
+  "tokenize.inline-comment": {
+    "output": "ab"
+  },
+  "tokenize.inline-comment-no-space": {
+    "output": "ab"
+  },
+  "tokenize.inline-comment-multiline": {
+    "output": "ok"
+  },
+  "tokenize.inline-comment-multiline-invalid": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.inline-comment-trim": {
+    "output": "ab"
+  }
+}
