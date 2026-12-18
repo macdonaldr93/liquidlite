@@ -1,4 +1,4 @@
-import {compile} from '@/compile';
+import { compile } from './compile.ts';
 
 describe('compile()', () => {
   it('allows generic type for strict variables', () => {
@@ -245,7 +245,7 @@ describe('compile()', () => {
         '<div>\n' +
           '<h1>The value of x is 15.</h1>\n' +
           '<p>Hello, Alice!</p>\n' +
-          '</div>',
+          '</div>'
       );
     });
 

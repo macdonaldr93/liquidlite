@@ -3,10 +3,7 @@ export type Variables<Context = unknown> = {
 };
 
 export type VariableValue<Context, Key extends keyof Context> =
-  | string
-  | boolean
-  | number
-  | Context[Key];
+  string | boolean | number | Context[Key];
 
 const CLOSING_TAG_LENGTH = 2; // Length of the closing tag "%}"
 const END_IF_STATEMENT_LENGTH = 11; // Length of the open tag "{% endif %}"
@@ -15,7 +12,7 @@ const VARIABLE_REGEX = /{{(.*?)}}/g;
 
 export function compile<Context>(
   template: string,
-  variables: Variables<Context>,
+  variables: Variables<Context>
 ): string {
   const lines = template.split('\n');
   const outputLines: string[] = [];
@@ -33,7 +30,7 @@ export function compile<Context>(
 function processLine<Context>(
   line: string,
   variables: Variables<Context>,
-  controlFlowStack: boolean[],
+  controlFlowStack: boolean[]
 ): string {
   if (line.includes('{% ') || controlFlowStack.length > 0) {
     line = processControlFlow(line, variables, controlFlowStack);
@@ -48,7 +45,7 @@ function processLine<Context>(
 
 function processVariables<Context>(
   line: string,
-  variables: Variables<Context>,
+  variables: Variables<Context>
 ): string {
   const matches = line.match(VARIABLE_REGEX);
 
@@ -69,7 +66,7 @@ function processVariables<Context>(
 
 function evaluateVariable<Context>(
   variable: string,
-  variables: Variables<Context>,
+  variables: Variables<Context>
 ): null | object | boolean | string | number {
   let value;
 
@@ -77,20 +74,20 @@ function evaluateVariable<Context>(
     const parts = variable.split('.');
     value = parts.reduce<unknown>((acc, part) => {
       if (acc && typeof acc === 'object' && part in acc) {
-        return (acc as {[key: string]: unknown})[part];
+        return (acc as { [key: string]: unknown })[part];
       } else {
         return '';
       }
     }, variables);
   } else {
-    value = (variables as {[key: string]: unknown})[variable];
+    value = (variables as { [key: string]: unknown })[variable];
   }
 
   return value === undefined ? '' : value;
 }
 
 function coerceVariableValue(
-  value: null | object | boolean | string | number,
+  value: null | object | boolean | string | number
 ): null | object | boolean | string | number {
   if (typeof value === 'string') {
     if (isStringNumber(value)) {
@@ -108,7 +105,7 @@ function coerceVariableValue(
 function processControlFlow<Context>(
   line: string,
   variables: Variables<Context>,
-  controlFlowStack: boolean[],
+  controlFlowStack: boolean[]
 ): string {
   const processedChars: string[] = [];
   const lineLength = line.length;
@@ -177,7 +174,7 @@ function processControlFlow<Context>(
 
 function evaluateCondition<Context>(
   condition: string,
-  variables: Variables<Context>,
+  variables: Variables<Context>
 ): boolean {
   const parts = condition.split(' ');
 
@@ -258,7 +255,7 @@ function isStringNumber<T extends string>(value: T): boolean {
 
 function equals(
   left: string | number | boolean | object | null,
-  right: string | number | boolean | object | null,
+  right: string | number | boolean | object | null
 ) {
   if (left === null) {
     return compareNull(right);

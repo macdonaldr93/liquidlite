@@ -1,0 +1,37 @@
+# Line endings
+* text=auto eol=lf
+
+# Binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.woff  binary
+*.woff2 binary
+
+# Generated
+package-lock.json          linguist-generated=true -diff
+test/shopify/expected/** linguist-generated=true -diff
+scripts/shopify/Gemfile.lock linguist-generated=true -diff
+
+# Documentation
+docs/**     linguist-documentation
+
+# Diff drivers
+*.md   diff=markdown
+*.html diff=html
+*.css  diff=css
+
+# Left out of source archives
+.github/         export-ignore
+.gitattributes   export-ignore
+.gitignore       export-ignore
+.prettierignore  export-ignore
+.nvmrc           export-ignore
+scripts/         export-ignore
+test/            export-ignore
+bench/           export-ignore
+**/*.test.ts     export-ignore
+docs/            export-ignore

@@ -1,6 +1,6 @@
 # 💧 Liquid (Lite)
 
-![npm bundle size (scoped)](https://img.shields.io/bundlephobia/minzip/%40bloombug/liquidlite) · ![tests](https://github.com/macdonaldr93/liquidlite/actions/workflows/test.yml/badge.svg)
+![npm bundle size (scoped)](https://img.shields.io/bundlephobia/minzip/%40bloombug/liquidlite) · ![tests](https://github.com/macdonaldr93/liquidlite/actions/workflows/main.yml/badge.svg)
 
 Liquid (Lite) is a minimal Shopify Liquid compiler for the browser.
 
@@ -14,10 +14,10 @@ yarn add @bloombug/liquidlite
 ```
 
 ```js
-import {compile} from '@bloombug/liquidlite';
+import { compile } from '@bloombug/liquidlite';
 
 const template = `<p>Hi, my name is {{ name }}.</p>`;
-const variables = {name: 'Ryan'};
+const variables = { name: 'Ryan' };
 
 compile(template, variables);
 // <p>Hi, my name is Ryan.</p>
