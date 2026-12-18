@@ -8,15 +8,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   {
-    ignores: [
-      'dist',
-      'coverage',
-      'docs',
-      // src/compile.ts is the 1.x engine, replaced in 2.0; it isn't worth
-      // bringing up to these rules.
-      'src/compile.ts',
-      'src/compile.test.ts',
-    ],
+    ignores: ['dist', 'coverage', 'docs'],
   },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,

@@ -1,6 +1,6 @@
 import { thrown } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
-import { limits } from './limits.ts';
+import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 import {
   compare,
   equals,
@@ -794,18 +794,17 @@ describe('toText()', () => {
 });
 
 describe('the length limit on inspected strings', () => {
-  const original = limits.length;
   afterEach(() => {
-    limits.length = original;
+    swapLimits(DEFAULT_LIMITS);
   });
 
   it('inspects a string as long as the limit', () => {
-    limits.length = 4;
+    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
     expect(toText(['ab"c'])).toBe('["ab\\"c"]');
   });
 
   it('rejects a longer string before escaping it', () => {
-    limits.length = 4;
+    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
     const long = '"'.repeat(5);
     expect(() => toText([long])).toThrow(LiquidLimitError);
     expect(() => toOutput({ k: long })).toThrow(LiquidLimitError);

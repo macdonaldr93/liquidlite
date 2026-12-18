@@ -60,6 +60,12 @@ if (missing.length > 0) {
 }
 
 /** @param {Library} library */
-function smoke({ compile }) {
-  assert.equal(compile('<p>{{ name }}</p>', { name: 'Ryan' }), '<p>Ryan</p>');
+function smoke({ compile, render, LiquidError, LiquidSyntaxError }) {
+  assert.equal(render('<p>{{ name }}</p>', { name: 'Ryan' }), '<p>Ryan</p>');
+  assert.equal(compile('{{ html }}')({ html: '<b>' }), '&lt;b&gt;');
+  assert.throws(
+    () => compile('{% if %}'),
+    (error) =>
+      error instanceof LiquidSyntaxError && error instanceof LiquidError
+  );
 }

@@ -1,10 +1,13 @@
+import type { Limits } from './limits.ts';
+
 /**
  * Base class for every error this library throws about a template: its
  * syntax, a failure while rendering it, or a limit it exceeds. Programming
  * mistakes throw native errors instead:
  * - TypeError: a template that isn't a string, variables that aren't an
- *   object, a filter that isn't a function, overriding escape, escape_once or
- *   raw, an unknown option, or calling compile() the 1.x way.
+ *   object, a filter that isn't a function, overriding escape, escape_once,
+ *   h or raw, an unknown or mistyped option, or calling compile() the 1.x
+ *   way.
  * - RangeError: a limit out of range.
  */
 export class LiquidError extends Error {
@@ -52,20 +55,17 @@ export class LiquidRenderError extends LiquidError {
   }
 }
 
-/** The limits a template can exceed. */
-export type LimitName = 'depth' | 'iterations' | 'length' | 'work';
-
 /**
  * The template exceeded `limit`, whose value was `max`, at the tag or output
  * at `line` and `column`.
  */
 export class LiquidLimitError extends LiquidError {
-  readonly limit: LimitName;
+  readonly limit: keyof Limits;
   readonly max: number;
   readonly line: number;
   readonly column: number;
 
-  constructor(limit: LimitName, max: number, line: number, column: number) {
+  constructor(limit: keyof Limits, max: number, line: number, column: number) {
     super(
       `${limit[0].toUpperCase() + limit.slice(1)} exceeded ${max} at line ${line}, column ${column}`
     );

@@ -5,8 +5,7 @@
     "variables": {
       "a": [1, [2, "x"]],
       "b": [1, [2, "x"]]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.array-unequal",
@@ -14,8 +13,7 @@
     "variables": {
       "a": [1, 2],
       "b": [1, 2, 3]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.hash-equal",
@@ -29,8 +27,7 @@
         "y": [2],
         "x": 1
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.hash-unequal",
@@ -43,13 +40,11 @@
         "x": 1,
         "y": null
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.integer-float",
-    "template": "{% if 1 == 1.0 %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if 1 == 1.0 %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.integer-float-variables",
@@ -59,28 +54,23 @@
       "b": {
         "$float": "2.0"
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.string-number",
-    "template": "{% if \"5\" == 5 %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if \"5\" == 5 %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.not-equal",
-    "template": "{% if \"5\" != 5 %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if \"5\" != 5 %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.nil-nil",
-    "template": "{% if x == nil %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if x == nil %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.strings-lexical",
-    "template": "{% if '10' < '9' %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if '10' < '9' %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.numbers",
@@ -90,8 +80,7 @@
       "b": {
         "$float": "1.5"
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.bigint",
@@ -101,23 +90,19 @@
         "$bigint": "12345678901234567890"
       },
       "b": 5
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.number-string",
-    "template": "{% if 1 < 'a' %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if 1 < 'a' %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.string-number-order",
-    "template": "{% if 'a' < 1 %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if 'a' < 1 %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.number-nil",
-    "template": "{% if 1 < x %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if 1 < x %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.array-order",
@@ -125,122 +110,106 @@
     "variables": {
       "a": [1],
       "b": [2]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.empty-string",
     "template": "{% if x == empty %}y{% else %}n{% endif %}",
     "variables": {
       "x": ""
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.empty-array",
     "template": "{% if x == empty %}y{% else %}n{% endif %}",
     "variables": {
       "x": []
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.empty-hash",
     "template": "{% if empty == x %}y{% else %}n{% endif %}",
     "variables": {
       "x": {}
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.empty-nil",
-    "template": "{% if x == empty %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if x == empty %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.empty-space",
     "template": "{% if x == empty %}y{% else %}n{% endif %}",
     "variables": {
       "x": " "
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.empty-not",
     "template": "{% if x != empty %}y{% else %}n{% endif %}",
     "variables": {
       "x": [1]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.blank-nil",
-    "template": "{% if x == blank %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if x == blank %}y{% else %}n{% endif %}"
   },
   {
     "id": "compare.blank-false",
     "template": "{% if x == blank %}y{% else %}n{% endif %}",
     "variables": {
       "x": false
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.blank-whitespace",
     "template": "{% if x == blank %}y{% else %}n{% endif %}",
     "variables": {
       "x": " \n\t\r\f\u000b"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.blank-array",
     "template": "{% if x == blank %}y{% else %}n{% endif %}",
     "variables": {
       "x": []
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.blank-hash",
     "template": "{% if x == blank %}y{% else %}n{% endif %}",
     "variables": {
       "x": {}
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.blank-zero",
     "template": "{% if x == blank %}y{% else %}n{% endif %}",
     "variables": {
       "x": 0
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.blank-nbsp",
     "template": "{% if x == blank %}y{% else %}n{% endif %}",
     "variables": {
       "x": " "
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-string",
     "template": "{% if s contains 'ell' %}y{% else %}n{% endif %}",
     "variables": {
       "s": "hello"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-string-number",
     "template": "{% if s contains 1 %}y{% else %}n{% endif %}",
     "variables": {
       "s": "a1"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-array",
@@ -252,16 +221,14 @@
           "$float": "2.0"
         }
       ]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-array-string",
     "template": "{% if l contains '2' %}y{% else %}n{% endif %}",
     "variables": {
       "l": [1, 2]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-hash-key",
@@ -270,68 +237,59 @@
       "h": {
         "a": null
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-nil",
     "template": "{% if s contains x %}y{% else %}n{% endif %}",
     "variables": {
       "s": "abc"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.contains-number",
     "template": "{% if n contains 1 %}y{% else %}n{% endif %}",
     "variables": {
       "n": 1
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.truthy-zero",
     "template": "{% if x %}y{% else %}n{% endif %}",
     "variables": {
       "x": 0
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.truthy-empty-string",
     "template": "{% if x %}y{% else %}n{% endif %}",
     "variables": {
       "x": ""
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.truthy-empty-array",
     "template": "{% if x %}y{% else %}n{% endif %}",
     "variables": {
       "x": []
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.truthy-false-string",
     "template": "{% if x %}y{% else %}n{% endif %}",
     "variables": {
       "x": "false"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.falsy-false",
     "template": "{% if x %}y{% else %}n{% endif %}",
     "variables": {
       "x": false
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "compare.falsy-nil",
-    "template": "{% if x %}y{% else %}n{% endif %}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{% if x %}y{% else %}n{% endif %}"
   }
 ]

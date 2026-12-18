@@ -1,6 +1,6 @@
 import { LiquidLimitError } from './errors.ts';
 import { escape, escapeHtml, escapeOnce, isSafe, raw, safe } from './escape.ts';
-import { limits } from './limits.ts';
+import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 
 describe('escapeHtml()', () => {
   it('replaces the five HTML characters with entities', () => {
@@ -92,27 +92,67 @@ describe('safe()', () => {
     ).toBe(false);
   });
 
-  it('rejects anything but a string', () => {
-    expect(() => safe(1 as unknown as string)).toThrow(TypeError);
+  it('rejects anything but a string or TrustedHTML', () => {
+    expect(() => safe(1 as unknown as string)).toThrow(
+      new TypeError('Value must be a string or TrustedHTML')
+    );
     expect(() => safe(safe('x') as unknown as string)).toThrow(TypeError);
+  });
+
+  describe('with Trusted Types', () => {
+    /** Stands in for a browser TrustedHTML. */
+    class TrustedHTML {
+      readonly #html: string;
+
+      constructor(html: string) {
+        this.#html = html;
+      }
+
+      toJSON(): string {
+        return this.#html;
+      }
+
+      toString(): string {
+        return this.#html;
+      }
+    }
+
+    beforeEach(() => {
+      vi.stubGlobal('trustedTypes', {
+        isHTML: (value: unknown) => value instanceof TrustedHTML,
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('accepts a TrustedHTML as its HTML', () => {
+      const value = safe(new TrustedHTML('<b>'));
+      expect(isSafe(value)).toBe(true);
+      expect(value.html).toBe('<b>');
+    });
+
+    it('still rejects other objects', () => {
+      expect(() => safe({ toJSON: () => '<b>' })).toThrow(TypeError);
+    });
   });
 });
 
 describe('the length limit', () => {
-  const original = limits.length;
   afterEach(() => {
-    limits.length = original;
+    swapLimits(DEFAULT_LIMITS);
   });
 
   it('escapes text as long as the limit', () => {
-    limits.length = 4;
+    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
     expect(escapeHtml('<<<<')).toBe('&lt;&lt;&lt;&lt;');
     expect(escape('<<<<')).toBe('&lt;&lt;&lt;&lt;');
     expect(escapeOnce('<<<<')).toBe('&lt;&lt;&lt;&lt;');
   });
 
   it('rejects longer text before escaping it', () => {
-    limits.length = 4;
+    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
     for (const fn of [escapeHtml, escape, escapeOnce]) {
       expect(() => fn('aaaaa')).toThrow(LiquidLimitError);
     }

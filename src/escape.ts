@@ -14,6 +14,9 @@ const entity = (c: string) => ENTITIES['&<>"\''.indexOf(c)];
  * data can never pass for safe.
  */
 class SafeHtml {
+  // A private member makes the type nominal: only this class satisfies it.
+  // Declared only, so it costs nothing at run time.
+  declare private readonly brand: never;
   readonly html: string;
 
   constructor(html: string) {
@@ -31,12 +34,32 @@ export type { SafeHtml };
 // and accepts objects made from the class's prototype.
 const made = new WeakSet<object>();
 
-/** Marks `html` as safe to print without escaping. */
-export function safe(html: string): SafeHtml {
-  if (typeof html !== 'string') {
-    throw new TypeError('safe() takes a string');
-  }
-  const value = new SafeHtml(html);
+/**
+ * A browser Trusted Types HTML value. TypeScript's DOM types don't include
+ * it, so it's described by the method it has that plain text doesn't.
+ */
+interface TrustedHTML {
+  toJSON(): string;
+  toString(): string;
+}
+
+interface TrustedTypes {
+  isHTML?(value: unknown): boolean;
+}
+
+/** Whether `value` is a TrustedHTML, asking the browser rather than the DOM. */
+const isTrustedHtml = (value: unknown): value is TrustedHTML =>
+  (globalThis as { trustedTypes?: TrustedTypes }).trustedTypes?.isHTML?.(
+    value
+  ) === true;
+
+/** Marks `html`, a string or a browser TrustedHTML, as safe to print. */
+export function safe(html: string | TrustedHTML): SafeHtml {
+  let text: string;
+  if (typeof html === 'string') text = html;
+  else if (isTrustedHtml(html)) text = String(html);
+  else throw new TypeError('Value must be a string or TrustedHTML');
+  const value = new SafeHtml(text);
   made.add(value);
   return value;
 }

@@ -95,12 +95,12 @@
       "name": "ESM",
       "path": "dist/index.js",
       "import": "*",
-      "limit": "5 kB"
+      "limit": "11 kB"
     },
     {
       "name": "CommonJS",
       "path": "dist/index.cjs",
-      "limit": "6 kB"
+      "limit": "11 kB"
     }
   ],
   "publishConfig": {

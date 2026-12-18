@@ -4,15 +4,16 @@ import { escape, escapeOnce, raw } from '../escape.ts';
 import { append, newlineToBr } from './string.ts';
 
 /**
- * A filter is called with the value before it, then its arguments. A
- * built-in's required parameters, `length` less the input, are the fewest
- * positional arguments a call may pass.
+ * A custom filter: called with the value before the pipe, then its
+ * arguments. Its result is escaped unless it comes from safe().
  */
 export type Filter = (input: unknown, ...args: unknown[]) => unknown;
 
 const table = <T>(entries: Record<string, T>): Partial<Record<string, T>> =>
   Object.freeze(Object.assign(Object.create(null) as object, entries));
 
+// A built-in's required parameters, `length` less the input, are the fewest
+// positional arguments a call may pass.
 export const filters = table<Filter>({
   append,
   escape,

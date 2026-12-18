@@ -8,8 +8,7 @@
         "first": "F"
       },
       "l": [1, 2]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.hash-commands",
@@ -21,7 +20,6 @@
       },
       "e": {}
     },
-    "todo": "needs the 2.0 renderer",
     "escape": false,
     "note": "Escaping mode escapes each element of a flattened array, which | escape can't express: it prints the array in inspect form."
   },
@@ -31,16 +29,14 @@
     "variables": {
       "l": [1, 2, 3],
       "e": []
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.array-name-keys",
     "template": "{{ l[\"0\"] }}|{{ l.length }}|{{ l.a }}|{{ l.first.first }}",
     "variables": {
       "l": [[7, 8]]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.string",
@@ -48,16 +44,14 @@
     "variables": {
       "s": "abc",
       "e": ""
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.string-astral",
     "template": "{{ u.size }}|{{ u.first }}|{{ u.last }}",
     "variables": {
       "u": "😀é😀"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.hash-integer-key",
@@ -66,8 +60,7 @@
       "h": {
         "0": "zero"
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.number-size",
@@ -80,8 +73,7 @@
       "b": {
         "$bigint": "1180591620717411303424"
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.scalars",
@@ -97,8 +89,7 @@
       "h": {},
       "l": [1],
       "s": "x"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "lookup.nested",
@@ -114,7 +105,6 @@
           }
         ]
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   }
 ]

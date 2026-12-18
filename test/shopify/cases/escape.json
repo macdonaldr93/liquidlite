@@ -11,32 +11,28 @@
     "template": "{{ x | escape }}",
     "variables": {
       "x": "<a href=\"x\">'&'</a>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.h-alias",
     "template": "{{ x | h }}",
     "variables": {
       "x": "<a href=\"x\">'&'</a>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.twice",
     "template": "{{ x | escape | escape }}",
     "variables": {
       "x": "<&>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.non-strings",
     "template": "{{ n | escape }}|{{ 1.5 | escape }}|{{ true | escape }}|{{ nil | escape }}|{{ missing | escape }}|",
     "variables": {
       "n": 5
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.array",
@@ -44,7 +40,6 @@
     "variables": {
       "a": [1, "<", [2, null]]
     },
-    "todo": "needs the 2.0 renderer",
     "escape": false,
     "note": "Escaping mode escapes each element of a flattened array, which | escape can't express: it prints the array in inspect form."
   },
@@ -56,40 +51,35 @@
         "a": "<",
         "b": [1]
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.unicode",
     "template": "{{ x | escape }}",
     "variables": {
       "x": "é `=   \u0000 😀 <"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.once-entities",
     "template": "{{ x | escape_once }}",
     "variables": {
       "x": "&amp; &lt; &#123; &#x27; & < > \" ' &nbsp;x &AMP; &a1; &#; &#12a; &&amp;"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.once-non-strings",
     "template": "{{ nil | escape_once }}|{{ 5 | escape_once }}|{{ a | escape_once }}|",
     "variables": {
       "a": ["<", 1]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.once-then-escape",
     "template": "{{ x | escape_once | escape }}|{{ x | escape | escape_once }}",
     "variables": {
       "x": "&amp; <"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append",
@@ -97,8 +87,7 @@
     "variables": {
       "x": "<i>",
       "y": "<b>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append-after-escape",
@@ -106,8 +95,7 @@
     "variables": {
       "x": "<i>",
       "y": "<b>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append-values",
@@ -118,45 +106,39 @@
       "h": {
         "k": null
       }
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append-quoted-bar",
-    "template": "{{ \"a|b\" | append: \"<|>\" }}|{{ '|' | append: \"{\" }}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{{ \"a|b\" | append: \"<|>\" }}|{{ '|' | append: \"{\" }}"
   },
   {
     "id": "escape.append-keyword",
     "template": "{{ x | append: a: 1 }}",
     "variables": {
       "x": "<"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.newline-to-br",
     "template": "{{ x | newline_to_br }}",
     "variables": {
       "x": "<a>\r\nb\n\rc\r"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.escape-then-br",
     "template": "{{ x | escape | newline_to_br }}",
     "variables": {
       "x": "<a>\nb"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.br-then-escape",
     "template": "{{ x | newline_to_br | escape }}",
     "variables": {
       "x": "<a>\nb"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.br-then-append",
@@ -164,24 +146,21 @@
     "variables": {
       "x": "<a>\nb",
       "y": "<b>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.br-twice",
     "template": "{{ x | newline_to_br | newline_to_br }}",
     "variables": {
       "x": "<a>\nb"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.br-values",
     "template": "{{ a | newline_to_br }}|{{ nil | newline_to_br }}|{{ 5 | newline_to_br }}|",
     "variables": {
       "a": [1, "\n<"]
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append-then-br",
@@ -189,56 +168,49 @@
     "variables": {
       "x": "<a>",
       "y": "\n<b>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append-missing-argument",
     "template": "{{ x | append }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.append-extra-argument",
     "template": "{{ x | append: 1, 2 }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.escape-extra-argument",
     "template": "{{ x | escape: 1 }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.escape-once-extra-argument",
     "template": "{{ x | escape_once: 1 }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.br-extra-argument",
     "template": "{{ x | newline_to_br: 1 }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.escape-keyword",
     "template": "{{ x | escape: a: 1 }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.arity-not-rendered",
@@ -249,40 +221,35 @@
     "template": "{{ x | nope }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.prototype-filters",
     "template": "{{ x | constructor }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.prototype-filters-proto",
     "template": "{{ x | __proto__ }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.prototype-filters-to-string",
     "template": "{{ x | toString }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.prototype-filters-has-own",
     "template": "{{ x | hasOwnProperty }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.whitespace-control",
@@ -290,24 +257,21 @@
     "variables": {
       "x": "<i>",
       "y": "\""
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.raw-block",
     "template": "{% raw %}{{ x }}{% endraw %}|{{ x }}",
     "variables": {
       "x": "<i>"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.empty-output",
     "template": "{{ }}|{{x}}|{{-x-}}|",
     "variables": {
       "x": "&"
-    },
-    "todo": "needs the 2.0 renderer"
+    }
   },
   {
     "id": "escape.text-is-not-escaped",
@@ -318,7 +282,6 @@
   },
   {
     "id": "escape.literal",
-    "template": "{{ \"<b>\" }}|{{ '\"&' | append: \"'\" }}",
-    "todo": "needs the 2.0 renderer"
+    "template": "{{ \"<b>\" }}|{{ '\"&' | append: \"'\" }}"
   }
 ]

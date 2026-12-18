@@ -72,6 +72,27 @@ describe('parseCaseFile()', () => {
     }
   });
 
+  it('requires a deviation to give its note and one expected outcome', () => {
+    const deviation = { id: 'a.x', template: '', deviation: 6, note: 'n' };
+    for (const outcome of [
+      { deviationOutput: '' },
+      { deviationError: 'LiquidSyntaxError' },
+    ]) {
+      const text = JSON.stringify([{ ...deviation, ...outcome }]);
+      expect(parseCaseFile('a.json', text)).toHaveLength(1);
+    }
+    for (const bad of [
+      deviation,
+      { ...deviation, deviationOutput: '', deviationError: 'LiquidError' },
+      { ...deviation, note: undefined, deviationOutput: '' },
+      { id: 'a.x', template: '', deviationOutput: '' },
+    ]) {
+      expect(() => parseCaseFile('a.json', JSON.stringify([bad]))).toThrow(
+        /a\.json case "a\.x".*deviation/
+      );
+    }
+  });
+
   it('rejects a bad tagged value in the variables', () => {
     const text =
       '[{ "id": "a.x", "template": "", "variables": { "n": { "$bigint": "1e3" } } }]';

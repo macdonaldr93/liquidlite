@@ -1,5 +1,5 @@
 import { LiquidLimitError } from '../errors.ts';
-import { limits } from '../limits.ts';
+import { DEFAULT_LIMITS, swapLimits } from '../limits.ts';
 import { ESCAPING, filters, MAX_ARGS } from './index.ts';
 import { append, newlineToBr } from './string.ts';
 
@@ -51,13 +51,12 @@ describe('newlineToBr()', () => {
   });
 
   it('rejects text past the length limit before adding tags', () => {
-    const original = limits.length;
-    limits.length = 4;
+    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
     try {
       expect(newlineToBr('\n\n\n\n')).toBe('<br />\n'.repeat(4));
       expect(() => newlineToBr('\n'.repeat(5))).toThrow(LiquidLimitError);
     } finally {
-      limits.length = original;
+      swapLimits(DEFAULT_LIMITS);
     }
   });
 

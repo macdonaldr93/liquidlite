@@ -2,10 +2,9 @@
 import {
   decodeValue,
   goldenAreas,
-  goldenEscapes,
   loadGolden,
   renderGolden,
-  rubyErrorClass,
+  shopifyErrorClass,
   thrown,
   type GoldenCase,
   type GoldenOutcome,
@@ -30,12 +29,14 @@ function expectGolden(
   const result: GoldenOutcome =
     (escape ? recorded.escape : undefined) ?? recorded;
 
-  if (testCase.deviation !== undefined) {
+  if (testCase.deviationError !== undefined) {
+    expect(thrown(render)).toHaveProperty('name', testCase.deviationError);
+  } else if (testCase.deviation !== undefined) {
     expect(render()).toBe(testCase.deviationOutput);
   } else if ('output' in result) {
     expect(render()).toBe(result.output);
   } else {
-    expect(rubyErrorClass(thrown(render))).toContain(result.error);
+    expect(shopifyErrorClass(thrown(render))).toContain(result.error);
   }
 }
 
@@ -55,11 +56,7 @@ describe.each(goldenAreas())('Shopify golden: %s', (area) => {
     // Escaping mode prints what Shopify prints for the case's escapeVariant().
     // A deviation's output is for escaping-off mode only.
     if (testCase.escape === false || testCase.deviation !== undefined) continue;
-    const escaped =
-      (testCase.todo === undefined && goldenEscapes) || result === undefined
-        ? it
-        : it.fails;
-    escaped(`${testCase.id} (escape)`, () => {
+    test(`${testCase.id} (escape)`, () => {
       expectGolden(testCase, result, true);
     });
   }

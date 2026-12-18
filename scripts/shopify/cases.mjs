@@ -1,3 +1,6 @@
+// To add a case, add it to test/shopify/cases/*.json, then run
+// `npm run shopify:golden` to record Shopify's output.
+//
 // Reads and checks golden case files. Shared by batch.mjs, which must reject a
 // malformed case before Ruby sees it, and by the replay tests, which decode
 // variables the same way render.rb does.
@@ -11,11 +14,13 @@ import { tokenize } from '../../src/tokenize.ts';
  * @property {string} template
  * @property {Record<string, unknown>} [variables]
  * @property {number} [deviation] Number of the documented deviation from
- *   Shopify; the case then asserts `deviationOutput` instead of the recorded
- *   result.
+ *   Shopify; the case then asserts `deviationOutput` or `deviationError`
+ *   instead of the recorded result, and its note says why.
  * @property {string} [note] Why the case is unusual: why it deviates, or why
  *   it needs escape: false.
  * @property {string} [deviationOutput]
+ * @property {string} [deviationError] The name of the JS error class the
+ *   engine throws, such as LiquidSyntaxError.
  * @property {boolean} [escape] `false` checks only escaping-off mode, for a
  *   case whose escapeVariant() can't say what escaping mode prints: one that
  *   assigns or captures, since those store safe values, or one that prints an
@@ -30,6 +35,7 @@ const optional = {
   deviation: Number.isInteger,
   note: (value) => typeof value === 'string',
   deviationOutput: (value) => typeof value === 'string',
+  deviationError: (value) => typeof value === 'string',
   escape: (value) => typeof value === 'boolean',
   todo: (value) => typeof value === 'string',
 };
@@ -108,6 +114,18 @@ export function parseCaseFile(file, text) {
         throw new Error(`${where}: unknown field ${key}`);
       }
       if (!valid(field)) throw new Error(`${where}: ${key} has the wrong type`);
+    }
+    const outcomes = ['deviationOutput', 'deviationError'].filter((key) =>
+      Object.hasOwn(value, key)
+    ).length;
+    if (
+      value.deviation === undefined
+        ? outcomes > 0
+        : outcomes !== 1 || value.note === undefined
+    ) {
+      throw new Error(
+        `${where}: a deviation needs a note and either deviationOutput or deviationError, and only a deviation has them`
+      );
     }
     if (
       value.escape !== false &&

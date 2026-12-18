@@ -8,8 +8,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      // src/compile.ts is the 1.x engine, replaced in 2.0.
-      exclude: ['src/**/*.test.ts', 'src/compile.ts'],
+      exclude: ['src/**/*.test.ts'],
       thresholds: { lines: 95, branches: 90, functions: 95, statements: 95 },
     },
   },

@@ -118,6 +118,45 @@ export function wrongArguments(
   return `Wrong number of arguments for filter ${describeSource(name)} (given ${given}, expected ${expected})`;
 }
 
+/** Filters by name. Only own properties are read. */
+export type FilterTable = Partial<Record<string, Filter>>;
+
+type UnknownFilter = (call: FilterCall) => LiquidSyntaxError;
+
+/**
+ * A built-in filter for `call`. A call with the wrong number of arguments is
+ * bound to a failing filter, so the error comes only if the output renders.
+ */
+function builtIn(call: FilterCall, unknown: UnknownFilter): Filter {
+  const { name, args, keywords } = call;
+  const fn = filters[name];
+  if (!fn) throw unknown(call);
+  const min = fn.length - 1;
+  const message = wrongArguments(
+    name,
+    args.length + (keywords ? 1 : 0),
+    min,
+    MAX_ARGS[name] ?? min
+  );
+  if (message === undefined) return fn;
+  return () => {
+    throw renderError(message);
+  };
+}
+
+/** Binds `call` to a custom filter, or else a built-in one. */
+function bindFilter(
+  call: FilterCall,
+  custom: FilterTable | undefined,
+  unknown: UnknownFilter
+): Call {
+  const { name, args, keywords } = call;
+  const fn =
+    (custom && Object.hasOwn(custom, name) ? custom[name] : undefined) ??
+    builtIn(call, unknown);
+  return { name, fn, args, keywords, safe: ESCAPING.includes(name) };
+}
+
 /**
  * Binds an output's filters, calling `unknown` for one that doesn't exist,
  * and decides whether its result is escaped: see ESCAPING.
@@ -125,28 +164,10 @@ export function wrongArguments(
 function bindFilters(
   output: Output,
   escape: boolean,
-  unknown: (call: FilterCall) => LiquidSyntaxError
+  custom: FilterTable | undefined,
+  unknown: UnknownFilter
 ): { filters: Call[]; escape: boolean } {
-  const calls = output.filters.map((call): Call => {
-    const { name, args, keywords } = call;
-    let fn = filters[name];
-    if (!fn) throw unknown(call);
-    const min = fn.length - 1;
-    const message = wrongArguments(
-      name,
-      args.length + (keywords ? 1 : 0),
-      min,
-      MAX_ARGS[name] ?? min
-    );
-    // Bound as a failing filter, so the error comes only if the output
-    // renders.
-    if (message !== undefined) {
-      fn = () => {
-        throw renderError(message);
-      };
-    }
-    return { name, fn, args, keywords, safe: ESCAPING.includes(name) };
-  });
+  const calls = output.filters.map((call) => bindFilter(call, custom, unknown));
   return {
     filters: calls,
     escape: escape && !calls.some(({ safe }) => safe),
@@ -157,10 +178,14 @@ function bindFilters(
  * Parses `template` into nodes. Throws LiquidSyntaxError for a template that
  * isn't valid, and LiquidLimitError when blocks nest too deeply. With
  * `escape`, each output escapes HTML unless its filter chain takes charge.
+ * `filters` are custom filters, which take precedence over built-in ones.
  */
 export function parse(
   template: string,
-  { escape = true }: { escape?: boolean } = {}
+  {
+    escape = true,
+    filters: custom,
+  }: { escape?: boolean; filters?: FilterTable } = {}
 ): Node[] {
   const root: Node[] = [];
   const stack: OpenBlock[] = [];
@@ -202,7 +227,7 @@ export function parse(
     body.push({
       type: 'output',
       expr: output.expr,
-      ...bindFilters(output, escape, ({ name, start }) => {
+      ...bindFilters(output, escape, custom, ({ name, start }) => {
         locate(start);
         return syntaxError(
           { line, column },

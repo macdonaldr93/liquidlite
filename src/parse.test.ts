@@ -76,6 +76,20 @@ describe('parse()', () => {
     expect(calls[0].keywords?.map(([name]) => name)).toEqual(['b', 'a']);
   });
 
+  it('binds a custom filter before a built-in one', () => {
+    const append = () => 'mine';
+    const { filters: calls } = outputNode(
+      parse('{{ x | append: 1 }}', { filters: { append } })[0]
+    );
+    expect(calls[0].fn).toBe(append);
+  });
+
+  it('never finds a custom filter on the table prototype', () => {
+    expect(() => parse('{{ x | constructor }}', { filters: {} })).toThrow(
+      LiquidSyntaxError
+    );
+  });
+
   describe('wrongArguments()', () => {
     it('accepts a count within the range', () => {
       expect(wrongArguments('f', 0, 0, 0)).toBeUndefined();

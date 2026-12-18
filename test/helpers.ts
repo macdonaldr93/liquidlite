@@ -8,7 +8,10 @@ export type { GoldenCase } from '../scripts/shopify/cases.mjs';
 
 const shopifyDir = new URL('shopify/', import.meta.url);
 
-/** What Shopify's gem produced; error messages differ, so only the class is kept. */
+/**
+ * What Shopify's Liquid produced. Error messages differ, so only the error's
+ * Ruby class name is kept, such as Liquid::SyntaxError.
+ */
 export type GoldenOutcome = { output: string } | { error: string };
 
 /**
@@ -55,7 +58,7 @@ export function loadGolden(area: string): Golden {
 
 // Keyed by error name rather than class, so the table can list errors the
 // engine doesn't define yet.
-const rubyErrors: Partial<Record<string, readonly string[]>> = {
+const shopifyErrors: Partial<Record<string, readonly string[]>> = {
   // include and render are unsupported, so Shopify's file-system error is a
   // syntax error here.
   LiquidSyntaxError: [
@@ -70,27 +73,16 @@ const rubyErrors: Partial<Record<string, readonly string[]>> = {
   ],
 };
 
-/** The Ruby error classes `error` stands for; empty when it maps to none. */
-export function rubyErrorClass(error: unknown): readonly string[] {
-  return error instanceof Error ? (rubyErrors[error.name] ?? []) : [];
+/** Shopify's error classes `error` stands for; empty when it maps to none. */
+export function shopifyErrorClass(error: unknown): readonly string[] {
+  return error instanceof Error ? (shopifyErrors[error.name] ?? []) : [];
 }
 
-/**
- * Whether renderGolden() can render in escaping mode. While it is false, each
- * case's escape test is expected to fail; set it to true once the engine
- * escapes, and those tests must pass unless the case has a todo.
- */
-export const goldenEscapes = false as boolean;
-
-/**
- * The one place the golden tests call the engine. For now that is 1.x
- * compile(), which has no options and never escapes.
- */
+/** The one place the golden tests call the engine. */
 export function renderGolden(
   template: string,
   variables: Record<string, unknown>,
   options: { escape: boolean }
 ): string {
-  if (options.escape) throw new Error('1.x compile() cannot escape');
-  return compile<Record<string, unknown>>(template, variables);
+  return compile(template, options)(variables);
 }

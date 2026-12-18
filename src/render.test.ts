@@ -1,7 +1,7 @@
 import { thrown } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { safe } from './escape.ts';
-import { limits } from './limits.ts';
+import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 import { parse } from './parse.ts';
 import { render } from './render.ts';
 
@@ -339,13 +339,12 @@ describe('render()', () => {
   });
 
   describe('length', () => {
-    const original = limits.length;
     afterEach(() => {
-      limits.length = original;
+      swapLimits(DEFAULT_LIMITS);
     });
 
     it('stops at the output that makes the result too long', () => {
-      limits.length = 10;
+      swapLimits({ ...DEFAULT_LIMITS, length: 10 });
       expect(run('{{ a }}{{ a }}', { a: 'x'.repeat(5) })).toBe('x'.repeat(10));
       const error = thrown(() =>
         run('{{ a }}\n{% if a %}{{ a }}\n  {{ a }}{% endif %}', {
@@ -367,12 +366,12 @@ describe('render()', () => {
       ['{{ a | append: "" }}', { a: ['\n'.repeat(11)] }],
       ['{{ a | newline_to_br }}', { a: '\n'.repeat(11) }],
     ])('stops %s before it grows a long string', (template, variables) => {
-      limits.length = 10;
+      swapLimits({ ...DEFAULT_LIMITS, length: 10 });
       expect(() => run(template, variables)).toThrow(LiquidLimitError);
     });
 
     it('counts text toward the length', () => {
-      limits.length = 10;
+      swapLimits({ ...DEFAULT_LIMITS, length: 10 });
       expect(() => run('123456789{{ a }}', { a: 'xx' })).toThrow(
         LiquidLimitError
       );
@@ -767,25 +766,24 @@ describe('render()', () => {
     });
 
     describe('the length limit', () => {
-      const original = limits.length;
       afterEach(() => {
-        limits.length = original;
+        swapLimits(DEFAULT_LIMITS);
       });
 
       it('prints text as long as the limit', () => {
-        limits.length = 10;
+        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
         expect(escaped('{{ x }}', { x: 'a'.repeat(10) })).toBe('a'.repeat(10));
       });
 
       it('rejects longer text before escaping it', () => {
-        limits.length = 10;
+        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
         expect(() => escaped('{{ x }}', { x: '<'.repeat(11) })).toThrow(
           LiquidLimitError
         );
       });
 
       it('checks an array as its elements are joined', () => {
-        limits.length = 10;
+        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
         const a = ['a'.repeat(6), ['a'.repeat(6)]];
         for (const render of [run, escaped]) {
           expect(() => render('{{ a }}', { a })).toThrow(LiquidLimitError);
@@ -800,7 +798,7 @@ describe('render()', () => {
         '{{ x | h | append: "" }}',
         '{{ x | escape_once | append: "" }}',
       ])('rejects longer text before %s escapes it', (template) => {
-        limits.length = 10;
+        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
         expect(() => escaped(template, { x: '<'.repeat(11) })).toThrow(
           LiquidLimitError
         );
