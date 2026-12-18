@@ -153,7 +153,7 @@ describe('tokenize()', () => {
       expect(tokenize('{{ x -}}  b')).toEqual([output('x', 0), text('b', 10)]);
     });
 
-    it("trims Ruby's whitespace: NUL, tab, newline, VT, FF, CR and space", () => {
+    it('trims NUL, tab, newline, VT, FF, CR and space, but not NBSP', () => {
       expect(
         texts('a\u00a0\u0000\t\n\v\f\r {{- x -}} \t\r\n\v\f\u0000\u00a0b')
       ).toEqual([['a\u00a0', 0], 'output', ['\u00a0b', 25]]);

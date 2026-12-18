@@ -1,7 +1,7 @@
 // Parses the expressions inside outputs and tags: literals, variable paths,
-// ranges, filter chains and conditions. It follows Shopify's strict parser
-// (lexer.rb and parser.rb) with a lexer that reads one token at a time with
-// charCodeAt and indexOf, so hostile input stays linear. Parser state lives in
+// ranges, filter chains and conditions. It follows Shopify's strict parser,
+// with a lexer that reads one token at a time with charCodeAt and indexOf, so
+// hostile input stays linear. Parser state lives in
 // module variables: parsing is synchronous and never re-enters itself, and
 // plain functions minify far smaller than methods.
 import { describeSource, LiquidSyntaxError } from './errors.ts';
@@ -19,7 +19,8 @@ export type Expr =
        */
       source?: string;
     }
-  // empty and blank as whole operands of a condition (condition.rb).
+  // empty and blank as whole operands of a condition, where they match a
+  // kind of value rather than compare equal to one.
   | { kind: 'special'; name: 'empty' | 'blank' }
   | { kind: 'range'; from: Expr; to: Expr }
   // A bracketed root such as `[name]` is an Expr unless it is a string
@@ -32,10 +33,7 @@ export type Expr =
 
 export type CompareOp = '==' | '!=' | '<' | '>' | '<=' | '>=' | 'contains';
 
-/**
- * size, first or last after a dot, which apply when no key has the name
- * (variable_lookup.rb).
- */
+/** size, first or last after a dot, which apply when no key has the name. */
 export interface Command {
   command: 'size' | 'first' | 'last';
 }
@@ -122,10 +120,7 @@ function expected(what: string): never {
   fail(start, `Expected ${what} but found ${found()}`);
 }
 
-/**
- * Moves to the next token, as one step of lexer.rb's loop, and returns its
- * type.
- */
+/** Moves to the next token and returns its type. */
 function lex(): number {
   const previous = type;
   last = pos;
@@ -186,13 +181,12 @@ function lex(): number {
       pos++;
     }
     if (source.charCodeAt(pos) === 0x3f /* ? */) pos++;
-    // lexer.rb: contains is an operator unless it follows a dot.
+    // contains is an operator unless it follows a dot.
     type =
       previous !== 0x2e /* . */ && text() === 'contains'
         ? -5 /* comparison */
         : -2; /* name */
-    // lexer.rb's SPECIAL_TABLE also lexes a lone ? and -, which no rule
-    // accepts.
+    // A lone ? or - lexes as punctuation that no rule accepts.
   } else if (!'|:,[]()?-'.includes(source[start])) {
     // Quote a whole surrogate pair.
     if (code >= 0xd800 && code < 0xdc00) pos++;
@@ -241,7 +235,7 @@ function badBound(at: number, end: number): never {
 
 /**
  * Moves past the bracket or parenthesis at `start` into a nested expression.
- * parser.rb recurses without a limit; here that would overflow the stack
+ * Shopify recurses without a limit; here that would overflow the stack
  * with a RangeError, so nesting is capped.
  */
 function enter(): void {
@@ -258,7 +252,7 @@ function bracketed(): Expr {
   return inner;
 }
 
-/** One expression, as parser.rb's `expression`. */
+/** One expression: a path, literal or range. */
 function expression(): Expr {
   const token = type;
   const value = text();
@@ -266,15 +260,15 @@ function expression(): Expr {
     let root: string | Expr = value;
     if (token === 0x5b /* [ */) {
       const inner = bracketed();
-      // variable_lookup.rb parses a bracketed root as an expression and
-      // looks up its value; a string names the variable directly.
+      // A bracketed root is an expression whose value names the variable;
+      // a string names it directly.
       root =
         inner.kind === 'literal' && typeof inner.value === 'string'
           ? inner.value
           : inner;
     } else if (lex() !== 0x2e /* . */ && type !== 0x5b /* [ */) {
-      // expression.rb matches keywords against the whole markup, so
-      // `true.x` is a variable named true.
+      // Keywords match only a whole expression, so `true.x` is a variable
+      // named true.
       const keyword = KEYWORDS.get(value);
       if (keyword) return keyword;
     }
@@ -299,7 +293,7 @@ function expression(): Expr {
   if (token === -3 /* number */) {
     lex();
     const number = Number(value);
-    // + 0 turns -0 into 0, as Ruby's Integer does.
+    // + 0 turns -0 into 0: integers have no negative zero.
     return value.includes('.') || !Number.isSafeInteger(number)
       ? { kind: 'literal', value: number, source: value }
       : literal(number + 0);
@@ -315,8 +309,8 @@ function expression(): Expr {
     const toEnd = last;
     consume(0x29 /* ) */, '")"');
     depth--;
-    // range_lookup.rb converts constant bounds with to_i while parsing,
-    // which booleans and ranges lack.
+    // Shopify converts constant bounds to integers while parsing, and
+    // booleans and ranges have no integer form.
     if (!dynamic(from) && !dynamic(to)) {
       if (from.kind !== 'literal' || typeof from.value === 'boolean') {
         badBound(fromAt, fromEnd);
@@ -331,8 +325,8 @@ function expression(): Expr {
 }
 
 /**
- * A filter chain. variable.rb's strict parser sorts each argument by its
- * shape, so positional arguments may follow keywords.
+ * A filter chain. Each argument is sorted by its shape, so positional
+ * arguments may follow keywords.
  */
 function filters(): FilterCall[] {
   const calls: FilterCall[] = [];
@@ -343,7 +337,7 @@ function filters(): FilterCall[] {
     if (lex() !== 0x3a /* : */) continue;
     do {
       const token = lex();
-      // parser.rb's `argument`: a name followed by a colon is a keyword.
+      // A name followed by a colon is a keyword.
       let at = pos;
       while (isSpace(source.charCodeAt(at))) at++;
       if (token === -2 /* name */ && source.charCodeAt(at) === 0x3a /* : */) {
@@ -375,7 +369,6 @@ export function parseOutput(
   within: string
 ): Output {
   begin(markup, offset, within);
-  // variable.rb: an empty output renders nil.
   const expr = type === -1 /* end */ ? NIL : expression();
   const chain = filters();
   end();
@@ -384,7 +377,6 @@ export function parseOutput(
 
 function operand(): Expr {
   const expr = expression();
-  // condition.rb compares against empty and blank by method, not value.
   if (expr === EMPTY) return { kind: 'special', name: 'empty' };
   if (expr === BLANK) return { kind: 'special', name: 'blank' };
   return expr;
@@ -397,7 +389,6 @@ function comparison(): Expr {
   lex();
   return {
     kind: 'compare',
-    // condition.rb gives <> the same meaning as !=.
     op: (op === '<>' ? '!=' : op) as CompareOp,
     left,
     right: operand(),
@@ -405,8 +396,7 @@ function comparison(): Expr {
 }
 
 /**
- * Parses an if condition, as if.rb's strict parser does: comparisons joined
- * by and/or, folded from the right without recursion. Same arguments as
+ * Parses an if condition: comparisons joined by and/or, folded from the right without recursion. Same arguments as
  * parseOutput.
  */
 export function parseCondition(

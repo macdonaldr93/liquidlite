@@ -84,8 +84,7 @@ describe('parseOutput()', () => {
       expect(expr('false')).toEqual(lit(false));
       expect(expr('nil')).toEqual(lit(null));
       expect(expr('null')).toEqual(lit(null));
-      // Outside a condition, Expression::LITERALS (expression.rb) makes
-      // empty and blank plain empty strings.
+      // Outside a condition, empty and blank are plain empty strings.
       expect(expr('empty')).toEqual(lit(''));
       expect(expr('blank')).toEqual(lit(''));
     });
@@ -186,7 +185,6 @@ describe('parseOutput()', () => {
     });
 
     it('rejects a constant bound that has no integer value', () => {
-      // range_lookup.rb calls to_i on constant bounds at parse time.
       const error = syntaxError(() => output('(true..1)'));
       expect(error.column).toBe(2);
       expect(error.message).toBe(
@@ -257,8 +255,6 @@ describe('parseOutput()', () => {
     });
 
     it('allows a positional argument after a keyword', () => {
-      // Shopify's strict parser (variable.rb) sorts each argument by its
-      // shape, so order doesn't matter.
       expect(output('x | f: key: 2, 1').filters).toEqual([
         call('f', 4, [lit(1)], [['key', lit(2)]]),
       ]);
@@ -297,6 +293,8 @@ describe('parseOutput()', () => {
       ['😀', 1, 'Unexpected "😀" in "😀"'],
       ['!', 1, 'Unexpected "!" in "!"'],
       ['-a', 1, 'Expected an expression but found "-" in "-a"'],
+      ['?', 1, 'Expected an expression but found "?" in "?"'],
+      ['a ?', 3, 'Unexpected "?" in "a ?"'],
       ['1.', 2, 'Unexpected "." in "1."'],
       ['1.5.3', 4, 'Unexpected "." in "1.5.3"'],
       ['1-2', 2, 'Unexpected "-2" in "1-2"'],
@@ -394,8 +392,8 @@ describe('parseCondition()', () => {
   });
 
   it('folds and/or from the right', () => {
-    // if.rb links conditions in order and condition.rb stops at the first
-    // decisive one, so `a and b or c` is `a and (b or c)`.
+    // Shopify links conditions in order and stops at the first decisive
+    // one, so `a and b or c` is `a and (b or c)`.
     expect(condition('a == 1 and b == 2 or c')).toEqual({
       kind: 'logic',
       op: 'and',

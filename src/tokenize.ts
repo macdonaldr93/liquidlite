@@ -17,17 +17,17 @@ type TextToken = Extract<Token, { type: 'text' }>;
 // Character codes are written inline with a comment: esbuild keeps
 // top-level consts as variables.
 
-/** Ruby's `\s`: tab, newline, vertical tab, form feed, carriage return, space. */
+/** Tab, newline, vertical tab, form feed, carriage return and space: ASCII only. */
 export function isSpace(code: number): boolean {
   return code === 0x20 || (code >= 0x09 && code <= 0x0d);
 }
 
-/** What Ruby's strip removes: `\s` and NUL. */
+/** What whitespace control trims: isSpace() and NUL. */
 function isStripSpace(code: number): boolean {
   return code === 0 || isSpace(code);
 }
 
-/** Ruby's `\w`, which is ASCII only. */
+/** ASCII letters, digits and _. */
 export function isWord(code: number): boolean {
   return (
     (code >= 0x61 && code <= 0x7a) ||
@@ -70,7 +70,7 @@ export function tokenize(template: string): Token[] {
   let nextTagOpen = -2;
   // Text that a following {%- or {{- may trim. Shopify trims only text that
   // directly precedes the tag: never a raw body, and never text with a
-  // comment or raw block between it and the tag (block_body.rb).
+  // comment or raw block between it and the tag.
   let trimmable: TextToken | undefined;
   // Set by -}} or -%}: the next text loses its leading whitespace.
   let trimNext = false;
@@ -105,8 +105,8 @@ export function tokenize(template: string): Token[] {
 
   /**
    * Where the token starting with the {{ at `open` ends, or -1 if nothing
-   * ends it. As tokenizer.rb does, it ends just after the first }, which
-   * makes a valid output only when a second } follows. If a {% comes before
+   * ends it. Shopify ends it just after the first }, which makes a valid
+   * output only when a second } follows. If a {% comes before
    * that }, the token becomes a tag that ends at the next %}, and
    * outputHitTag is set.
    */
@@ -145,9 +145,8 @@ export function tokenize(template: string): Token[] {
   }
 
   /**
-   * Whether the token [from, close + 2) ends a raw block. raw.rb matches it
-   * against block_body.rb's FullTokenPossiblyInvalid,
-   * /\A(.*){%-?\s*(\w+)\s*(.*)?-?%}\z/m, so the last {% followed by a name
+   * Whether the token [from, close + 2) ends a raw block. Shopify looks only
+   * at the last {% in the token that is followed by a name, so that one
    * decides. Returns that {%, where the raw body ends, or -1.
    */
   function endrawAt(from: number, close: number): number {
@@ -164,8 +163,8 @@ export function tokenize(template: string): Token[] {
   /**
    * Skips the body of the raw or comment whose name is at `nameAt`, from
    * `from` to its closing tag, and returns where the body ends. A comment
-   * skips everything but nested comments and raw blocks, as comment.rb does.
-   * Errors name the outermost unclosed block, as Shopify's do.
+   * skips everything but nested comments and raw blocks. Errors name the
+   * outermost unclosed block.
    */
   function skipBody(from: number, nameAt: number, name: string): number {
     let inRaw = name === 'raw';
@@ -180,8 +179,8 @@ export function tokenize(template: string): Token[] {
       } else {
         const end = outputEnd(open);
         if (end === -1) break;
-        // raw.rb tests every token that ends in %} for endraw, even one that
-        // starts with {{; comment.rb only reads tokens that start with {%.
+        // A raw body ends at any token ending in %}, even one that starts
+        // with {{; a comment only reads tokens that start with {%.
         if (!inRaw || template.charCodeAt(end - 2) !== 0x25 /* % */) {
           at = end;
           continue;
@@ -268,7 +267,6 @@ export function tokenize(template: string): Token[] {
       );
     }
     const close = end - 2;
-    // A - next to the braces is whitespace control, as block_body.rb reads it.
     const trimLeft = template.charCodeAt(open + 2) === 0x2d; /* - */
     const trimRight =
       close - 1 >= open + 2 && template.charCodeAt(close - 1) === 0x2d; /* - */
@@ -337,7 +335,7 @@ export function tokenize(template: string): Token[] {
 
   /**
    * Throws unless every line of the inline comment's text, up to `argsEnd`,
-   * after the first starts with #. inline_comment.rb requires it so that a later
+   * after the first starts with #. Shopify requires it so that a later
    * version can end these comments at the line without breaking templates.
    */
   function checkInlineComment(
