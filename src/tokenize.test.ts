@@ -7,16 +7,23 @@ const text = (value: string, start: number): Token => ({
   value,
   start,
 });
-const output = (source: string, start: number): Token => ({
+const output = (source: string, start: number, offset: number): Token => ({
   type: 'output',
   source,
   start,
+  offset,
 });
-const tag = (name: string, args: string, start: number): Token => ({
+const tag = (
+  name: string,
+  args: string,
+  start: number,
+  offset: number
+): Token => ({
   type: 'tag',
   name,
   args,
   start,
+  offset,
 });
 
 /**
@@ -55,7 +62,7 @@ describe('tokenize()', () => {
     it('splits text around an output', () => {
       expect(tokenize('a{{ x }}b')).toEqual([
         text('a', 0),
-        output('x', 1),
+        output('x', 1, 4),
         text('b', 8),
       ]);
     });
@@ -63,24 +70,35 @@ describe('tokenize()', () => {
     it.each(['{{x}}', '{{   x   }}', '{{\n x \n}}', '{{- x -}}'])(
       'gives source x for %j',
       (template) => {
-        expect(tokenize(template)).toEqual([output('x', 0)]);
+        expect(tokenize(template)).toEqual([
+          output('x', 0, template.indexOf('x')),
+        ]);
       }
     );
 
     it('gives an empty source for an empty output', () => {
-      expect(tokenize('{{}}{{-}}')).toEqual([output('', 0), output('', 4)]);
+      expect(tokenize('{{}}{{-}}')).toEqual([
+        output('', 0, 2),
+        output('', 4, 7),
+      ]);
     });
 
     it('closes at the first }}, even inside a string', () => {
-      expect(tokenize('{{ "}}" }}')).toEqual([output('"', 0), text('" }}', 6)]);
+      expect(tokenize('{{ "}}" }}')).toEqual([
+        output('"', 0, 3),
+        text('" }}', 6),
+      ]);
     });
 
     it('keeps a { inside the output', () => {
-      expect(tokenize('{{ "{" }}')).toEqual([output('"{"', 0)]);
+      expect(tokenize('{{ "{" }}')).toEqual([output('"{"', 0, 3)]);
     });
 
     it('reads {{{ x }}} as source "{ x" and text "}"', () => {
-      expect(tokenize('{{{ x }}}')).toEqual([output('{ x', 0), text('}', 8)]);
+      expect(tokenize('{{{ x }}}')).toEqual([
+        output('{ x', 0, 2),
+        text('}', 8),
+      ]);
     });
 
     it.each([
@@ -104,25 +122,27 @@ describe('tokenize()', () => {
       '{%\nif x\n%}',
       '{%- if x -%}',
     ])('gives name if and args x for %j', (template) => {
-      expect(tokenize(template)).toEqual([tag('if', 'x', 0)]);
+      expect(tokenize(template)).toEqual([
+        tag('if', 'x', template.indexOf('if'), template.indexOf('x')),
+      ]);
     });
 
     it('takes the first word as the name', () => {
       expect(tokenize('{% end if %}{% if(x) %}')).toEqual([
-        tag('end', 'if', 0),
-        tag('if', '(x)', 12),
+        tag('end', 'if', 3, 7),
+        tag('if', '(x)', 15, 17),
       ]);
     });
 
     it('gives empty args for a tag without them', () => {
-      expect(tokenize('{%else%}')).toEqual([tag('else', '', 0)]);
+      expect(tokenize('{%else%}')).toEqual([tag('else', '', 2, 6)]);
     });
 
     it('reads a - right before %} as whitespace control', () => {
       expect(tokenize('{% if true-%} y{% endif %}')).toEqual([
-        tag('if', 'true', 0),
+        tag('if', 'true', 3, 6),
         text('y', 14),
-        tag('endif', '', 15),
+        tag('endif', '', 18, 24),
       ]);
     });
 
@@ -150,7 +170,10 @@ describe('tokenize()', () => {
     });
 
     it('starts trimmed text at its first kept character', () => {
-      expect(tokenize('{{ x -}}  b')).toEqual([output('x', 0), text('b', 10)]);
+      expect(tokenize('{{ x -}}  b')).toEqual([
+        output('x', 0, 3),
+        text('b', 10),
+      ]);
     });
 
     it('trims NUL, tab, newline, VT, FF, CR and space, but not NBSP', () => {

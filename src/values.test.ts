@@ -485,7 +485,7 @@ describe('compare()', () => {
     expect(compare('<', 'a', [1])).toBe(false);
   });
 
-  it('throws comparing a number with a string', () => {
+  it('throws comparing a number with a string, naming only types', () => {
     position.line = 2;
     position.column = 4;
     const error = renderError(() => compare('<', 1, 'a'));
@@ -496,16 +496,19 @@ describe('compare()', () => {
       /^Comparison of Float with String failed/
     );
     expect(renderError(() => compare('>', 'a', 1)).message).toMatch(
-      /^Comparison of String with 1 failed/
+      /^Comparison of String with Integer failed/
     );
     expect(renderError(() => compare('<', 5n, 'a')).message).toMatch(
       /^Comparison of Integer with String failed/
     );
     expect(renderError(() => compare('<', 'a', 5n)).message).toMatch(
-      /^Comparison of String with 5 failed/
+      /^Comparison of String with Integer failed/
     );
     expect(renderError(() => compare('<', 'a', 1.5)).message).toMatch(
-      /^Comparison of String with 1.5 failed/
+      /^Comparison of String with Float failed/
+    );
+    expect(renderError(() => compare('<', 'a', 10n ** 400n)).message).toMatch(
+      /^Comparison of String with Integer failed at/
     );
   });
 

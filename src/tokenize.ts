@@ -5,12 +5,16 @@
 // token behind, yet Shopify trims around them as tags.
 import { describeSource, LiquidSyntaxError } from './errors.ts';
 
-/** `start` is the offset of the first character of the token. */
+/**
+ * Offsets into the template: `start` is where a text begins, an output's
+ * `{{` or a tag's name; `offset` is where an output's source or a tag's
+ * arguments begin.
+ */
 export type Token =
-  // raw marks a raw body, which Shopify never treats as blank text.
+  // raw marks a raw body, which is never blank text.
   | { type: 'text'; value: string; start: number; raw?: true }
-  | { type: 'output'; source: string; start: number }
-  | { type: 'tag'; name: string; args: string; start: number };
+  | { type: 'output'; source: string; start: number; offset: number }
+  | { type: 'tag'; name: string; args: string; start: number; offset: number };
 
 type TextToken = Extract<Token, { type: 'text' }>;
 
@@ -246,10 +250,15 @@ export function tokenize(template: string): Token[] {
   }
 
   /** The source between `start` and `end` without surrounding spaces. */
-  function strip(start: number, end: number): string {
-    let from = start;
-    let to = end;
+  /** The first offset in [from, to) that isn't a space, or `to`. */
+  function skip(from: number, to: number): number {
     while (from < to && isSpace(template.charCodeAt(from))) from++;
+    return from;
+  }
+
+  function strip(start: number, end: number): string {
+    const from = skip(start, end);
+    let to = end;
     while (to > from && isSpace(template.charCodeAt(to - 1))) to--;
     return template.slice(from, to);
   }
@@ -271,12 +280,14 @@ export function tokenize(template: string): Token[] {
     const trimRight =
       close - 1 >= open + 2 && template.charCodeAt(close - 1) === 0x2d; /* - */
     const sourceStart = trimLeft ? open + 3 : open + 2;
-    const sourceEnd = trimRight ? close - 1 : close;
+    const sourceEnd = Math.max(sourceStart, trimRight ? close - 1 : close);
     if (trimLeft) trimBefore();
+    const offset = skip(sourceStart, sourceEnd);
     tokens.push({
       type: 'output',
-      source: strip(sourceStart, Math.max(sourceStart, sourceEnd)),
+      source: strip(offset, sourceEnd),
       start: open,
+      offset,
     });
     trimmable = undefined;
     trimNext = trimRight;
@@ -328,7 +339,8 @@ export function tokenize(template: string): Token[] {
       type: 'tag',
       name: template.slice(start, end),
       args: strip(end, argsEnd),
-      start: open,
+      start,
+      offset: skip(end, argsEnd),
     });
     return close + 2;
   }

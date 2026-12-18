@@ -8,6 +8,7 @@ import {
   LiquidRenderError,
 } from './errors.ts';
 import type { CompareOp } from './expression.ts';
+import { limits } from './limits.ts';
 
 /**
  * Shared module state: the renderer sets it before each tag or output, so
@@ -35,8 +36,13 @@ function fail(message: string, cause?: unknown): never {
 
 /** Caps how deeply values nest, so hostile data can't overflow the stack. */
 function check(depth: number): void {
-  if (depth >= 100) {
-    throw new LiquidLimitError('depth', 100, position.line, position.column);
+  if (depth >= limits.depth) {
+    throw new LiquidLimitError(
+      'depth',
+      limits.depth,
+      position.line,
+      position.column
+    );
   }
 }
 
@@ -234,13 +240,14 @@ function evaluate(op: CompareOp, left: unknown, right: unknown): boolean {
     isNumber(value) || typeof value === 'string';
   if (!ordered(left) || !ordered(right)) return false;
   if (isNumber(left) !== isNumber(right)) {
-    fail(
-      `Comparison of ${
-        typeof left === 'string'
-          ? `String with ${String(right)}`
-          : `${Number.isInteger(left) || typeof left === 'bigint' ? 'Integer' : 'Float'} with String`
-      } failed`
-    );
+    // Types only: the values are variable data.
+    const type = (value: unknown) =>
+      typeof value === 'string'
+        ? 'String'
+        : Number.isInteger(value) || typeof value === 'bigint'
+          ? 'Integer'
+          : 'Float';
+    fail(`Comparison of ${type(left)} with ${type(right)} failed`);
   }
   const a = left as number;
   const b = right as number;

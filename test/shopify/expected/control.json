@@ -1,0 +1,314 @@
+{
+  "control.if-true": {
+    "output": "y"
+  },
+  "control.if-false": {
+    "output": "[]"
+  },
+  "control.if-else-false": {
+    "output": "n"
+  },
+  "control.if-elsif-first": {
+    "output": "1"
+  },
+  "control.if-elsif-second": {
+    "output": "2"
+  },
+  "control.if-elsif-else": {
+    "output": "3"
+  },
+  "control.if-elsif-none": {
+    "output": "[]"
+  },
+  "control.if-elsif-chain": {
+    "output": "3"
+  },
+  "control.else-before-elsif": {
+    "output": "b"
+  },
+  "control.else-twice": {
+    "output": "b"
+  },
+  "control.else-arguments-ignored": {
+    "output": "b"
+  },
+  "control.endif-arguments-ignored": {
+    "output": "a"
+  },
+  "control.dead-elsif-still-parsed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.dead-branch-unknown-tag": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.unless-false": {
+    "output": "y"
+  },
+  "control.unless-true": {
+    "output": "[]"
+  },
+  "control.unless-else": {
+    "output": "b"
+  },
+  "control.unless-elsif-first": {
+    "output": "1"
+  },
+  "control.unless-elsif-second": {
+    "output": "2"
+  },
+  "control.unless-elsif-else": {
+    "output": "3"
+  },
+  "control.unless-elsif-not-negated": {
+    "output": "|"
+  },
+  "control.and-or-right-to-left": {
+    "output": "n"
+  },
+  "control.or-and-right-to-left": {
+    "output": "y"
+  },
+  "control.and-all-true": {
+    "output": "y"
+  },
+  "control.or-all-false": {
+    "output": "n"
+  },
+  "control.and-with-comparisons": {
+    "output": "y"
+  },
+  "control.if-empty-alone": {
+    "output": "y"
+  },
+  "control.if-blank-alone": {
+    "output": "y"
+  },
+  "control.empty-equals-empty": {
+    "output": "n"
+  },
+  "control.empty-not-equals-empty": {
+    "output": "y"
+  },
+  "control.blank-equals-empty": {
+    "output": "n"
+  },
+  "control.string-contains-empty": {
+    "output": "y"
+  },
+  "control.empty-contains-string": {
+    "output": "n"
+  },
+  "control.array-contains-empty": {
+    "output": "n"
+  },
+  "control.nil-contains-empty": {
+    "output": "n"
+  },
+  "control.string-less-than-empty": {
+    "output": "n"
+  },
+  "control.number-less-than-empty": {
+    "output": "n"
+  },
+  "control.number-equals-empty": {
+    "output": "n"
+  },
+  "control.blank-body-dropped": {
+    "output": "a\n\nb"
+  },
+  "control.blank-body-vertical-tab": {
+    "output": "|"
+  },
+  "control.blank-body-nbsp-kept": {
+    "output": " |"
+  },
+  "control.blank-body-nul-kept": {
+    "output": "\u0000|"
+  },
+  "control.blank-across-branches": {
+    "output": "a\n\n  \n\nb"
+  },
+  "control.blank-with-output": {
+    "output": "a\n\n  \n\nb"
+  },
+  "control.blank-with-raw": {
+    "output": "   |"
+  },
+  "control.blank-with-empty-raw": {
+    "output": "|"
+  },
+  "control.blank-with-comment": {
+    "output": "|"
+  },
+  "control.blank-with-inline-comment": {
+    "output": "|"
+  },
+  "control.blank-unless": {
+    "output": "|"
+  },
+  "control.blank-top-level-kept": {
+    "output": " \n  \n "
+  },
+  "control.trim-in-branches": {
+    "output": "x"
+  },
+  "control.multiline-tag": {
+    "output": "y"
+  },
+  "control.condition-quoted-spaces": {
+    "output": "y"
+  },
+  "control.condition-no-spaces": {
+    "output": "y"
+  },
+  "control.condition-not-keyword": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.condition-missing-operand": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.condition-empty": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.elsif-empty": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-stray-endif": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-stray-endunless": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-outer-else": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-outer-elsif": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-outer-end": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-never-closed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-unless-never-closed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-mismatched-endunless": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-mismatched-endif": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-unknown-end-in-if": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-unknown-tag": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-unknown-tag-in-if": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.error-unknown-tag-in-false-if": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.unsupported-layout": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.unsupported-section": {
+    "error": "Liquid::SyntaxError"
+  },
+  "control.unsupported-render": {
+    "error": "Liquid::FileSystemError"
+  },
+  "control.unsupported-include": {
+    "error": "Liquid::FileSystemError"
+  },
+  "control.replacement-dollar-quote": {
+    "output": "<li>$'</li><li>$'</li><li>$'</li>"
+  },
+  "control.replacement-dollar-backtick": {
+    "output": "<a title=\"$`\">"
+  },
+  "control.replacement-dollar-amp": {
+    "output": "[$&]"
+  },
+  "control.value-holds-output": {
+    "output": "{{ b }}|x"
+  },
+  "control.value-holds-tag": {
+    "output": "{% if true %}x{% endif %}"
+  },
+  "control.true-literal": {
+    "output": "y"
+  },
+  "control.equals-true": {
+    "output": "y"
+  },
+  "control.zero-compare": {
+    "output": "y"
+  },
+  "control.zero-less-than": {
+    "output": "y"
+  },
+  "control.px-not-number": {
+    "output": "n"
+  },
+  "control.decimal-string-not-number": {
+    "output": "n"
+  },
+  "control.array-not-string": {
+    "output": "n"
+  },
+  "control.nil-not-false": {
+    "output": "n"
+  },
+  "control.nil-not-empty": {
+    "output": "n"
+  },
+  "control.false-string": {
+    "output": "y"
+  },
+  "control.output-zero-false": {
+    "output": "0|false"
+  },
+  "control.output-array-join": {
+    "output": "123x"
+  },
+  "control.else-shows-content": {
+    "output": "n"
+  },
+  "control.and-checks-both": {
+    "output": "n"
+  },
+  "control.or-checks-both": {
+    "output": "y"
+  },
+  "control.contains-works": {
+    "output": "y"
+  },
+  "control.raw-keeps-text": {
+    "output": "{{ x }}"
+  },
+  "control.comment-hides": {
+    "output": "[]"
+  },
+  "control.constructor-output": {
+    "output": "[]"
+  },
+  "control.constructor-condition": {
+    "output": "n"
+  },
+  "control.proto-condition": {
+    "output": "n"
+  },
+  "control.tight-spacing": {
+    "output": "y"
+  },
+  "control.double-spaces": {
+    "output": "y"
+  },
+  "control.single-quotes": {
+    "output": "y"
+  }
+}

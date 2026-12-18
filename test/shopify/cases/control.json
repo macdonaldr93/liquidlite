@@ -1,0 +1,638 @@
+[
+  {
+    "id": "control.if-true",
+    "template": "{% if true %}y{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-false",
+    "template": "[{% if false %}y{% endif %}]"
+  },
+  {
+    "id": "control.if-else-false",
+    "template": "{% if false %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-elsif-first",
+    "template": "{% if a %}1{% elsif b %}2{% else %}3{% endif %}",
+    "variables": {
+      "a": true,
+      "b": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-elsif-second",
+    "template": "{% if a %}1{% elsif b %}2{% else %}3{% endif %}",
+    "variables": {
+      "a": false,
+      "b": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-elsif-else",
+    "template": "{% if a %}1{% elsif b %}2{% else %}3{% endif %}",
+    "variables": {
+      "a": false,
+      "b": false
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-elsif-none",
+    "template": "[{% if a %}1{% elsif b %}2{% endif %}]",
+    "variables": {
+      "a": false,
+      "b": false
+    }
+  },
+  {
+    "id": "control.if-elsif-chain",
+    "template": "{% if n == 1 %}1{% elsif n == 2 %}2{% elsif n == 3 %}3{% elsif n == 4 %}4{% endif %}",
+    "variables": {
+      "n": 3
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.else-before-elsif",
+    "template": "{% if false %}a{% else %}b{% elsif true %}c{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.else-twice",
+    "template": "{% if false %}a{% else %}b{% else %}c{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.else-arguments-ignored",
+    "template": "{% if false %}a{% else junk %}b{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.endif-arguments-ignored",
+    "template": "{% if true %}a{% endif junk %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.dead-elsif-still-parsed",
+    "template": "{% if false %}a{% else %}b{% elsif x == %}c{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.dead-branch-unknown-tag",
+    "template": "{% if true %}a{% else %}{% foo %}{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-false",
+    "template": "{% unless false %}y{% endunless %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-true",
+    "template": "[{% unless true %}y{% endunless %}]",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-else",
+    "template": "{% unless true %}a{% else %}b{% endunless %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-elsif-first",
+    "template": "{% unless a %}1{% elsif b %}2{% else %}3{% endunless %}",
+    "variables": {
+      "a": false,
+      "b": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-elsif-second",
+    "template": "{% unless a %}1{% elsif b %}2{% else %}3{% endunless %}",
+    "variables": {
+      "a": true,
+      "b": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-elsif-else",
+    "template": "{% unless a %}1{% elsif b %}2{% else %}3{% endunless %}",
+    "variables": {
+      "a": true,
+      "b": false
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unless-elsif-not-negated",
+    "template": "{% unless true %}1{% elsif false %}2{% endunless %}|",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.and-or-right-to-left",
+    "template": "{% if false and false or true %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.or-and-right-to-left",
+    "template": "{% if true or false and false %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.and-all-true",
+    "template": "{% if a and b and c %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": 1,
+      "b": "x",
+      "c": []
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.or-all-false",
+    "template": "{% if a or b or c %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": null,
+      "b": false
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.and-with-comparisons",
+    "template": "{% if a > 1 and b == \"x\" %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": 2,
+      "b": "x"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-empty-alone",
+    "template": "{% if empty %}y{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.if-blank-alone",
+    "template": "{% if blank %}y{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.empty-equals-empty",
+    "template": "{% if empty == empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.empty-not-equals-empty",
+    "template": "{% if empty != empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-equals-empty",
+    "template": "{% if blank == empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.string-contains-empty",
+    "template": "{% if 'abc' contains empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.empty-contains-string",
+    "template": "{% if empty contains '' %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.array-contains-empty",
+    "template": "{% if a contains empty %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": [""]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.nil-contains-empty",
+    "template": "{% if a contains empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.string-less-than-empty",
+    "template": "{% if 'a' < empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.number-less-than-empty",
+    "template": "{% if 1 < empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.number-equals-empty",
+    "template": "{% if 1 == empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-body-dropped",
+    "template": "a\n{% if true %}\n  \t\n{% endif %}\nb",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-body-vertical-tab",
+    "template": "{% if true %}\u000b\f\r{% endif %}|"
+  },
+  {
+    "id": "control.blank-body-nbsp-kept",
+    "template": "{% if true %} {% endif %}|",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-body-nul-kept",
+    "template": "{% if true %}\u0000{% endif %}|",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-across-branches",
+    "template": "a\n{% if false %}x{% else %}\n  \n{% endif %}\nb",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-with-output",
+    "template": "a\n{% if true %}\n {{ \"\" }} \n{% endif %}\nb",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-with-raw",
+    "template": "{% if true %} {% raw %} {% endraw %} {% endif %}|",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-with-empty-raw",
+    "template": "{% if true %} {% raw %}{% endraw %} {% endif %}|"
+  },
+  {
+    "id": "control.blank-with-comment",
+    "template": "{% if true %} {% comment %}x{% endcomment %} {% endif %}|"
+  },
+  {
+    "id": "control.blank-with-inline-comment",
+    "template": "{% if true %} {% # x %} {% endif %}|"
+  },
+  {
+    "id": "control.blank-unless",
+    "template": "{% unless false %} \n {% endunless %}|",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.blank-top-level-kept",
+    "template": " \n {% if false %}{% endif %} \n ",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.trim-in-branches",
+    "template": "{% if a -%}  x  {%- else -%}  y  {%- endif %}",
+    "variables": {
+      "a": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.multiline-tag",
+    "template": "{%\n  if\n  a\n  ==\n  1\n%}y{%\n  endif\n%}",
+    "variables": {
+      "a": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.condition-quoted-spaces",
+    "template": "{% if a == 'x  y' %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": "x  y"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.condition-no-spaces",
+    "template": "{% if a>1 %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": 2
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.condition-not-keyword",
+    "template": "{% if not a %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.condition-missing-operand",
+    "template": "{% if a == %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.condition-empty",
+    "template": "{% if %}y{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.elsif-empty",
+    "template": "{% if false %}a{% elsif %}b{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-stray-endif",
+    "template": "a{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-stray-endunless",
+    "template": "a{% endunless %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-outer-else",
+    "template": "{% else %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-outer-elsif",
+    "template": "{% elsif true %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-outer-end",
+    "template": "{% end %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-never-closed",
+    "template": "{% if true %}a",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-unless-never-closed",
+    "template": "{% unless true %}a",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-mismatched-endunless",
+    "template": "{% if true %}a{% endunless %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-mismatched-endif",
+    "template": "{% unless true %}a{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-unknown-end-in-if",
+    "template": "{% if true %}a{% endfoo %}{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-unknown-tag",
+    "template": "{% foo %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-unknown-tag-in-if",
+    "template": "{% if true %}{% foo bar %}{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.error-unknown-tag-in-false-if",
+    "template": "{% if false %}{% foo %}{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unsupported-layout",
+    "template": "{% layout 'x' %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unsupported-section",
+    "template": "{% section 'x' %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unsupported-render",
+    "template": "{% render 'x' %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.unsupported-include",
+    "template": "{% include 'x' %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.replacement-dollar-quote",
+    "template": "<li>{{ a }}</li><li>{{ a }}</li><li>{{ a }}</li>",
+    "variables": {
+      "a": "$'"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.replacement-dollar-backtick",
+    "template": "<a title=\"{{ a }}\">",
+    "variables": {
+      "a": "$`"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.replacement-dollar-amp",
+    "template": "[{{ a }}]",
+    "variables": {
+      "a": "$&"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.value-holds-output",
+    "template": "{{ a }}|{{ b }}",
+    "variables": {
+      "a": "{{ b }}",
+      "b": "x"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.value-holds-tag",
+    "template": "{{ a }}",
+    "variables": {
+      "a": "{% if true %}x{% endif %}"
+    }
+  },
+  {
+    "id": "control.true-literal",
+    "template": "{% if true %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.equals-true",
+    "template": "{% if x == true %}y{% else %}n{% endif %}",
+    "variables": {
+      "x": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.zero-compare",
+    "template": "{% if x == 0 %}y{% else %}n{% endif %}",
+    "variables": {
+      "x": 0
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.zero-less-than",
+    "template": "{% if x < 1 %}y{% else %}n{% endif %}",
+    "variables": {
+      "x": 0
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.px-not-number",
+    "template": "{% if '12px' == 12 %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.decimal-string-not-number",
+    "template": "{% if '1.0' == 1 %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.array-not-string",
+    "template": "{% if a == \"1,2\" %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": [1, 2]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.nil-not-false",
+    "template": "{% if x == false %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.nil-not-empty",
+    "template": "{% if x == empty %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.false-string",
+    "template": "{% if x == \"false\" %}y{% else %}n{% endif %}",
+    "variables": {
+      "x": "false"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.output-zero-false",
+    "template": "{{ z }}|{{ f }}",
+    "variables": {
+      "z": 0,
+      "f": false
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.output-array-join",
+    "template": "{{ a }}",
+    "variables": {
+      "a": [1, [2, 3], "x"]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.else-shows-content",
+    "template": "{% if x %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.and-checks-both",
+    "template": "{% if a and b %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": true,
+      "b": false
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.or-checks-both",
+    "template": "{% if a or b %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": false,
+      "b": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.contains-works",
+    "template": "{% if s contains 'b' %}y{% else %}n{% endif %}",
+    "variables": {
+      "s": "abc"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.raw-keeps-text",
+    "template": "{% raw %}{{ x }}{% endraw %}",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.comment-hides",
+    "template": "[{% comment %}{{ x }}{% endcomment %}]",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.constructor-output",
+    "template": "[{{ constructor }}]",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.constructor-condition",
+    "template": "{% if constructor %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.proto-condition",
+    "template": "{% if __proto__ %}y{% else %}n{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.tight-spacing",
+    "template": "{%if a%}y{%endif%}",
+    "variables": {
+      "a": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.double-spaces",
+    "template": "{% if a  ==  1 %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "control.single-quotes",
+    "template": "{% if a == 'x' %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": "x"
+    },
+    "todo": "needs the 2.0 renderer"
+  }
+]
