@@ -1,0 +1,107 @@
+{
+  "whitespace.output-trim-left": {
+    "output": "a1b"
+  },
+  "whitespace.output-trim-right": {
+    "output": "a1b"
+  },
+  "whitespace.output-trim-both": {
+    "output": "a1b"
+  },
+  "whitespace.output-trim-empty": {
+    "output": "ab"
+  },
+  "whitespace.tag-trim-left": {
+    "output": "ab"
+  },
+  "whitespace.tag-trim-right": {
+    "output": "bc"
+  },
+  "whitespace.tag-trim-end-tag": {
+    "output": "bc"
+  },
+  "whitespace.trim-crlf": {
+    "output": "a1b"
+  },
+  "whitespace.trim-tabs": {
+    "output": "a1b"
+  },
+  "whitespace.trim-at-start": {
+    "output": "1"
+  },
+  "whitespace.trim-at-end": {
+    "output": "1"
+  },
+  "whitespace.trim-whole-template": {
+    "output": ""
+  },
+  "whitespace.trims-meet": {
+    "output": "a 12 b"
+  },
+  "whitespace.trims-meet-tags": {
+    "output": "ab"
+  },
+  "whitespace.no-trim-keeps-edges": {
+    "output": " \n1\n "
+  },
+  "whitespace.false-block-own-lines": {
+    "output": "a\n\nc\n"
+  },
+  "whitespace.true-block-own-lines": {
+    "output": "a\n\nb\n\nc\n"
+  },
+  "whitespace.false-block-trimmed": {
+    "output": "ac"
+  },
+  "whitespace.blank-if-body": {
+    "output": "[]"
+  },
+  "whitespace.blank-unless-body": {
+    "output": "[]"
+  },
+  "whitespace.blank-else-body": {
+    "output": "[ \n ]"
+  },
+  "whitespace.blank-nested": {
+    "output": "[]"
+  },
+  "whitespace.non-blank-sibling-keeps-space": {
+    "output": "[ 1 ]"
+  },
+  "whitespace.raw-surrounding-space": {
+    "output": "a \n {{ x }} \n b"
+  },
+  "whitespace.raw-trimmed": {
+    "output": "a {{ x }} b"
+  },
+  "whitespace.comment-surrounding-space": {
+    "output": "a \n\n b"
+  },
+  "whitespace.comment-trimmed": {
+    "output": "ab"
+  },
+  "whitespace.inline-comment-trimmed": {
+    "output": "ab"
+  },
+  "whitespace.multiline-tag": {
+    "output": "y"
+  },
+  "whitespace.multiline-output": {
+    "output": "1"
+  },
+  "whitespace.spacing-none": {
+    "output": "y"
+  },
+  "whitespace.spacing-endif-no-space": {
+    "output": "y"
+  },
+  "whitespace.spacing-extra": {
+    "output": "y"
+  },
+  "whitespace.spacing-output-none": {
+    "output": "1"
+  },
+  "whitespace.spacing-trim-no-space": {
+    "output": "y"
+  }
+}

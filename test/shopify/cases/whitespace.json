@@ -1,0 +1,221 @@
+[
+  {
+    "id": "whitespace.output-trim-left",
+    "template": "a  \n {{- x }}b",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.output-trim-right",
+    "template": "a{{ x -}}  \n b",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.output-trim-both",
+    "template": "a \n {{- x -}} \n b",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.output-trim-empty",
+    "template": "a {{--}} b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.tag-trim-left",
+    "template": "a \n {%- if true %}b{% endif %}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.tag-trim-right",
+    "template": "{% if true -%} \n b{% endif %}c",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.tag-trim-end-tag",
+    "template": "{% if true %}b \n {%- endif -%} \n c",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.trim-crlf",
+    "template": "a\r\n\r\n{{- x -}}\r\n\r\nb",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.trim-tabs",
+    "template": "a\t\t{{- x -}}\t \tb",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.trim-at-start",
+    "template": "  \n {{- x }}",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.trim-at-end",
+    "template": "{{ x -}} \n\t ",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.trim-whole-template",
+    "template": " \n {{- x -}} \n ",
+    "variables": {
+      "x": ""
+    }
+  },
+  {
+    "id": "whitespace.trims-meet",
+    "template": "a {{ x -}} \n {{- y }} b",
+    "variables": {
+      "x": 1,
+      "y": 2
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.trims-meet-tags",
+    "template": "a {%- unless false -%} \n {%- endunless -%} b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.no-trim-keeps-edges",
+    "template": " \n{{ x }}\n ",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.false-block-own-lines",
+    "template": "a\n{% if false %}\nb\n{% endif %}\nc\n",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.true-block-own-lines",
+    "template": "a\n{% if true %}\nb\n{% endif %}\nc\n",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.false-block-trimmed",
+    "template": "a\n{%- if false -%}\nb\n{%- endif -%}\nc",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.blank-if-body",
+    "template": "[{% if true %}\n  \t\n{% endif %}]",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.blank-unless-body",
+    "template": "[{% unless false %}  \n {% endunless %}]",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.blank-else-body",
+    "template": "[{% if false %}x{% else %} \n {% endif %}]",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.blank-nested",
+    "template": "[{% if true %} \n {% unless false %} \n {% endunless %} \n {% endif %}]",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.non-blank-sibling-keeps-space",
+    "template": "[{% if true %} {{ x }} {% else %} \n {% endif %}]",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.raw-surrounding-space",
+    "template": "a \n{% raw %} {{ x }} {% endraw %}\n b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.raw-trimmed",
+    "template": "a \n{%- raw -%} {{ x }} {%- endraw -%}\n b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.comment-surrounding-space",
+    "template": "a \n{% comment %} x {% endcomment %}\n b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.comment-trimmed",
+    "template": "a \n{%- comment -%} x {%- endcomment -%}\n b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.inline-comment-trimmed",
+    "template": "a \n{%- # note -%}\n b",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.multiline-tag",
+    "template": "{%\n  if x\n  ==\n  1\n%}y{%\nendif\n%}",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.multiline-output",
+    "template": "{{\n  x\n}}",
+    "variables": {
+      "x": 1
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.spacing-none",
+    "template": "{%if true%}y{%endif%}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.spacing-endif-no-space",
+    "template": "{% if true %}y{% endif%}",
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.spacing-extra",
+    "template": "{%  if  x  %}y{%  endif  %}",
+    "variables": {
+      "x": true
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "whitespace.spacing-output-none",
+    "template": "{{x}}",
+    "variables": {
+      "x": 1
+    }
+  },
+  {
+    "id": "whitespace.spacing-trim-no-space",
+    "template": "{%-if true-%} y {%-endif-%}",
+    "todo": "needs the 2.0 renderer"
+  }
+]
