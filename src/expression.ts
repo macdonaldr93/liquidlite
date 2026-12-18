@@ -106,9 +106,9 @@ const text = () => template.slice(start, pos);
 const char = (at: number) =>
   at < markupEnd ? template.charCodeAt(at) : Number.NaN;
 
-function fail(at: number, message: string): never {
+function syntaxError(at: number, message: string): LiquidSyntaxError {
   const { line, column } = lineColumn(template, at);
-  throw new LiquidSyntaxError(
+  return new LiquidSyntaxError(
     `${message} in ${describeSource(template.slice(offset, markupEnd))}`,
     line,
     column
@@ -119,12 +119,12 @@ function found(): string {
   return type === -1 /* end */ ? 'the end' : describeSource(text());
 }
 
-function unexpected(): never {
-  fail(start, `Unexpected ${found()}`);
+function unexpectedToken(): LiquidSyntaxError {
+  return syntaxError(start, `Unexpected ${found()}`);
 }
 
-function expected(what: string): never {
-  fail(start, `Expected ${what} but found ${found()}`);
+function expectedToken(what: string): LiquidSyntaxError {
+  return syntaxError(start, `Expected ${what} but found ${found()}`);
 }
 
 /** Moves to the next token and returns its type. */
@@ -152,7 +152,7 @@ function lex(): number {
     }
   } else if (code === 0x3d /* = */ || code === 0x21) {
     // = and ! only start == and !=.
-    if (next !== 0x3d /* = */) unexpected();
+    if (next !== 0x3d /* = */) throw unexpectedToken();
     pos++;
     type = -5; /* comparison */
   } else if (code === 0x3c /* < */ || code === 0x3e /* > */) {
@@ -166,7 +166,7 @@ function lex(): number {
     // Liquid strings have no escapes: the next matching quote ends them.
     const close = template.indexOf(template[start], pos);
     if (close === -1 || close >= markupEnd) {
-      fail(
+      throw syntaxError(
         start,
         `String ${describeSource(template.slice(start, markupEnd))} was not closed`
       );
@@ -191,7 +191,7 @@ function lex(): number {
   } else if (!'|:,[]()?-'.includes(template[start])) {
     // Quote a whole surrogate pair.
     if (code >= 0xd800 && code < 0xdc00 && pos < markupEnd) pos++;
-    unexpected();
+    throw unexpectedToken();
   }
   return type;
 }
@@ -206,7 +206,7 @@ function begin(within: string, from: number, to: number): void {
 }
 
 function consume(token: number, what: string): void {
-  if (type !== token) expected(what);
+  if (type !== token) throw expectedToken(what);
   lex();
 }
 
@@ -227,8 +227,8 @@ function dynamic(expr: Expr): boolean {
   );
 }
 
-function badBound(at: number, end: number): never {
-  fail(
+function badBound(at: number, end: number): LiquidSyntaxError {
+  return syntaxError(
     at,
     `Range bound ${describeSource(template.slice(at, end))} is not a number`
   );
@@ -240,7 +240,9 @@ function badBound(at: number, end: number): never {
  * with a RangeError, so nesting is capped.
  */
 function enter(): void {
-  if (++depth > 100) fail(start, 'Expression is nested too deeply');
+  if (++depth > 100) {
+    throw syntaxError(start, 'Expression is nested too deeply');
+  }
   lex();
 }
 
@@ -276,7 +278,7 @@ function expression(): Expr {
     const keys: Key[] = [];
     for (;;) {
       if (type === 0x2e /* . */) {
-        if (lex() !== -2 /* name */) expected('a name');
+        if (lex() !== -2 /* name */) throw expectedToken('a name');
         const name = text();
         keys.push((name.length < 6 ? COMMANDS.get(name) : undefined) ?? name);
         lex();
@@ -314,15 +316,15 @@ function expression(): Expr {
     // booleans and ranges have no integer form.
     if (!dynamic(from) && !dynamic(to)) {
       if (from.kind !== 'literal' || typeof from.value === 'boolean') {
-        badBound(fromAt, fromEnd);
+        throw badBound(fromAt, fromEnd);
       }
       if (to.kind !== 'literal' || typeof to.value === 'boolean') {
-        badBound(toAt, toEnd);
+        throw badBound(toAt, toEnd);
       }
     }
     return { kind: 'range', from, to };
   }
-  expected('an expression');
+  throw expectedToken('an expression');
 }
 
 /**
@@ -332,7 +334,7 @@ function expression(): Expr {
 function filters(): FilterCall[] {
   const calls: FilterCall[] = [];
   while (type === 0x7c /* | */) {
-    if (lex() !== -2 /* name */) expected('a filter name');
+    if (lex() !== -2 /* name */) throw expectedToken('a filter name');
     const call: FilterCall = { name: text(), args: [], start };
     calls.push(call);
     if (lex() !== 0x3a /* : */) continue;
@@ -356,7 +358,7 @@ function filters(): FilterCall[] {
 }
 
 function end(): void {
-  if (type !== -1 /* end */) unexpected();
+  if (type !== -1 /* end */) throw unexpectedToken();
 }
 
 /**

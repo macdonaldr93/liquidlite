@@ -11,7 +11,7 @@ import { limits } from './limits.ts';
 import type { Call, Node } from './parse.ts';
 import {
   compare,
-  fail,
+  renderError,
   lookupPath,
   isBlank,
   isEmpty,
@@ -100,7 +100,10 @@ function filter(call: Call, input: unknown, scope: object): unknown {
     }
     return fn(value, ...values);
   } catch (cause) {
-    fail(`Filter ${describeSource(call.name)} threw an error`, cause);
+    throw renderError(
+      `Filter ${describeSource(call.name)} threw an error`,
+      cause
+    );
   }
 }
 

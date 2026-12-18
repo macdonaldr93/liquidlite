@@ -15,7 +15,7 @@ import {
 import { ESCAPING, filters, MAX_ARGS, type Filter } from './filters/index.ts';
 import { limits } from './limits.ts';
 import { isSpace, tokenize } from './tokenize.ts';
-import { fail as raise } from './values.ts';
+import { renderError } from './values.ts';
 
 /** A position in the template, for errors raised while rendering. */
 interface At {
@@ -118,11 +118,12 @@ export function wrongArguments(
 function bindFilters(
   output: Output,
   escape: boolean,
-  unknown: (call: FilterCall) => never
+  unknown: (call: FilterCall) => LiquidSyntaxError
 ): { filters: Call[]; escape: boolean } {
   const calls = output.filters.map((call): Call => {
     const { name, args, keywords } = call;
-    let fn = filters[name] ?? unknown(call);
+    let fn = filters[name];
+    if (!fn) throw unknown(call);
     const min = fn.length - 1;
     const message = wrongArguments(
       name,
@@ -132,7 +133,11 @@ function bindFilters(
     );
     // Bound as a failing filter, so the error comes only if the output
     // renders.
-    if (message !== undefined) fn = () => raise(message);
+    if (message !== undefined) {
+      fn = () => {
+        throw renderError(message);
+      };
+    }
     return { name, fn, args, keywords, safe: ESCAPING.includes(name) };
   });
   return {
@@ -173,9 +178,8 @@ export function parse(
     column = offset - lineStart + 1;
   }
 
-  function fail(message: string, at: At = { line, column }): never {
-    throw new LiquidSyntaxError(message, at.line, at.column);
-  }
+  const syntaxError = (at: At, message: string) =>
+    new LiquidSyntaxError(message, at.line, at.column);
 
   for (const token of tokenize(template)) {
     const open = stack.at(-1);
@@ -194,7 +198,10 @@ export function parse(
         expr: output.expr,
         ...bindFilters(output, escape, ({ name, start }) => {
           locate(start);
-          fail(`Unknown filter ${describeSource(name)}`);
+          return syntaxError(
+            { line, column },
+            `Unknown filter ${describeSource(name)}`
+          );
         }),
         line,
         column,
@@ -247,20 +254,27 @@ export function parse(
         body = root;
       }
     } else if (UNSUPPORTED.includes(name)) {
-      fail(`Tag ${describeSource(name)} is not supported`);
+      throw syntaxError(
+        { line, column },
+        `Tag ${describeSource(name)} is not supported`
+      );
     } else if (name === 'else' || name === 'elsif' || name.startsWith('end')) {
-      fail(
+      throw syntaxError(
+        { line, column },
         `Unexpected tag ${describeSource(name)}, ${open ? `expected {% end${open.name} %}` : 'no block is open'}`
       );
     } else {
-      fail(`Unknown tag ${describeSource(name)}`);
+      throw syntaxError(
+        { line, column },
+        `Unknown tag ${describeSource(name)}`
+      );
     }
   }
   const open = stack.at(-1);
   if (open) {
-    fail(
-      `Tag "${open.name}" was never closed with {% end${open.name} %}`,
-      open.branches[0]
+    throw syntaxError(
+      open.branches[0],
+      `Tag "${open.name}" was never closed with {% end${open.name} %}`
     );
   }
   return root;

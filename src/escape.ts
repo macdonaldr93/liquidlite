@@ -1,6 +1,6 @@
 // HTML escaping and safe values. Each test regex has no g flag, because a
 // global regex carries lastIndex from one test() call to the next.
-import { checkLength, toText } from './values.ts';
+import { isTooLong, limitError, toText } from './values.ts';
 
 const SPECIAL = /[&<>"']/;
 const SPECIAL_ALL = /[&<>"']/g;
@@ -46,8 +46,10 @@ export const isSafe = (value: unknown): value is SafeHtml =>
   made.has(value as object);
 
 /** Escapes & < > " and ', returning `text` itself when none is present. */
-export const escapeHtml = (text: string): string =>
-  SPECIAL.test(checkLength(text)) ? text.replace(SPECIAL_ALL, entity) : text;
+export function escapeHtml(text: string): string {
+  if (isTooLong(text)) throw limitError('length');
+  return SPECIAL.test(text) ? text.replace(SPECIAL_ALL, entity) : text;
+}
 
 /** The escape filter: nil stays nil, and a safe value is returned as it is. */
 export const escape = (input: unknown): unknown =>
@@ -59,7 +61,8 @@ export const escape = (input: unknown): unknown =>
  */
 export function escapeOnce(input: unknown): unknown {
   if (isSafe(input)) return input;
-  const text = checkLength(toText(input));
+  const text = toText(input);
+  if (isTooLong(text)) throw limitError('length');
   return UNESCAPED.test(text) ? text.replace(UNESCAPED_ALL, entity) : text;
 }
 

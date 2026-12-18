@@ -17,51 +17,31 @@ import { limits } from './limits.ts';
 export const position = { line: 1, column: 1 };
 
 /**
- * Throws a LiquidRenderError at `position` with `cause` attached, or
- * rethrows `cause` when it is already a LiquidError.
+ * A LiquidRenderError at `position` with `cause` attached, or `cause` itself
+ * when it is already a LiquidError.
  */
-export function fail(message: string, cause?: unknown): never {
-  let known = false;
+export function renderError(message: string, cause?: unknown): LiquidError {
   try {
     // instanceof can itself throw, through a Proxy's getPrototypeOf trap.
-    known = cause instanceof LiquidError;
+    if (cause instanceof LiquidError) return cause;
   } catch {
     // Unknown, so it gets wrapped.
   }
-  if (known) throw cause;
-  throw new LiquidRenderError(message, position.line, position.column, {
+  return new LiquidRenderError(message, position.line, position.column, {
     cause,
   });
 }
 
-/** Caps how deeply values nest, so hostile data can't overflow the stack. */
-function check(depth: number): void {
-  if (depth >= limits.depth) {
-    throw new LiquidLimitError(
-      'depth',
-      limits.depth,
-      position.line,
-      position.column
-    );
-  }
-}
+/** A LiquidLimitError for `limit` at `position`. */
+export const limitError = (limit: 'depth' | 'length'): LiquidLimitError =>
+  new LiquidLimitError(limit, limits[limit], position.line, position.column);
 
 /**
- * Rejects text past the length limit before it is rewritten. Escaping can
- * grow text several times over, and growing a long enough string aborts the
- * engine rather than throwing.
+ * Whether `text` is too long to rewrite. Escaping can grow text several times
+ * over, and growing a long enough string aborts the engine rather than
+ * throwing.
  */
-export function checkLength(text: string): string {
-  if (text.length > limits.length) {
-    throw new LiquidLimitError(
-      'length',
-      limits.length,
-      position.line,
-      position.column
-    );
-  }
-  return text;
-}
+export const isTooLong = (text: string): boolean => text.length > limits.length;
 
 /** A plain or null-prototype object. */
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -174,7 +154,7 @@ export function lookup(
   try {
     return find(object, key, command);
   } catch (cause) {
-    fail('Looking up a variable threw an error', cause);
+    throw renderError('Looking up a variable threw an error', cause);
   }
 }
 
@@ -235,7 +215,7 @@ export function lookupPath(
             : instance(found);
       }
     } catch (cause) {
-      fail('Looking up a variable threw an error', cause);
+      throw renderError('Looking up a variable threw an error', cause);
     }
   }
   return value;
@@ -256,7 +236,7 @@ function same(left: unknown, right: unknown, depth: number): boolean {
   if (!(list ? Array.isArray(right) : isHash(left) && isHash(right))) {
     return false;
   }
-  check(depth++);
+  if (depth++ >= limits.depth) throw limitError('depth');
   if (list) {
     const other = right as unknown[];
     return (
@@ -295,7 +275,7 @@ const guard =
     try {
       return fn(...args);
     } catch (cause) {
-      fail('Comparing values threw an error', cause);
+      throw renderError('Comparing values threw an error', cause);
     }
   };
 
@@ -330,7 +310,7 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
         : Number.isInteger(value) || typeof value === 'bigint'
           ? 'Integer'
           : 'Float';
-    fail(`Comparison of ${type(left)} with ${type(right)} failed`);
+    throw renderError(`Comparison of ${type(left)} with ${type(right)} failed`);
   }
   const a = left as number;
   const b = right as number;
@@ -355,7 +335,10 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   try {
     return compareValues(op, left, right);
   } catch (cause) {
-    fail(`Comparison with ${describeSource(op)} threw an error`, cause);
+    throw renderError(
+      `Comparison with ${describeSource(op)} threw an error`,
+      cause
+    );
   }
 }
 
@@ -365,7 +348,8 @@ function inspect(value: unknown, seen: unknown[]): string {
   if (typeof value === 'string') {
     // Quotes, controls and line separators get escapes, and #{, #$ and #@
     // a backslash, so the text can't read as interpolation.
-    return `"${checkLength(value).replace(
+    if (isTooLong(value)) throw limitError('length');
+    return `"${value.replace(
       // eslint-disable-next-line no-control-regex -- they are what it escapes
       /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
       (c) => {
@@ -380,7 +364,7 @@ function inspect(value: unknown, seen: unknown[]): string {
   // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
   if (!list && !isHash(value)) return String(value);
   if (seen.includes(value)) return list ? '[...]' : '{...}';
-  check(seen.push(value) - 1);
+  if (seen.push(value) > limits.depth) throw limitError('depth');
   const text = list
     ? `[${(value as unknown[]).map((item) => inspect(item, seen)).join(', ')}]`
     : `{${entries(value)
@@ -420,15 +404,15 @@ function stringify(
       // Shopify overflows the stack here; failing cleanly is deliberate.
       seen ??= [];
       if (seen.includes(value)) {
-        fail("Array contains itself and can't be printed");
+        throw renderError("Array contains itself and can't be printed");
       }
-      check(seen.push(value) - 1);
+      if (seen.push(value) > limits.depth) throw limitError('depth');
       text = '';
       for (const element of value) {
         text += stringify(element, true, seen, each);
         // Checked as it grows, so joining fails cleanly before it passes
         // the longest string the engine can hold.
-        checkLength(text);
+        if (isTooLong(text)) throw limitError('length');
       }
       seen.pop();
       return text;
@@ -442,7 +426,7 @@ function print(value: unknown, flat: boolean, each?: Each): string {
   try {
     return stringify(value, flat, undefined, each);
   } catch (cause) {
-    fail('Printing a value threw an error', cause);
+    throw renderError('Printing a value threw an error', cause);
   }
 }
 
