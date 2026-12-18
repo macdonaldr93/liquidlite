@@ -1,0 +1,400 @@
+[
+  {
+    "id": "expression.string-double",
+    "template": "{{ \"a b\" }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.string-single",
+    "template": "{{ 'a b' }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.string-no-escapes",
+    "template": "{{ \"a\\nb\" }}|{{ 'a\\' }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.string-unclosed",
+    "template": "{{ \"abc }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.numbers",
+    "template": "{{ 1 }}|{{ -1 }}|{{ 1.5 }}|{{ -0.5 }}|{{ 01 }}|{{ 1.0 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.number-big",
+    "template": "{{ 12345678901234567890 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.number-trailing-dot",
+    "template": "{{ 1. }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.number-two-dots",
+    "template": "{{ 1.5.3 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.number-minus-number",
+    "template": "{{ 1-2 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.dash-alone",
+    "template": "{{ -a }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.keywords",
+    "template": "[{{ nil }}][{{ null }}][{{ true }}][{{ false }}][{{ empty }}][{{ blank }}]",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.keywords-as-roots",
+    "template": "{{ true.x }}|{{ nil.size }}|{{ empty.size }}",
+    "variables": {
+      "true": {
+        "x": "T"
+      },
+      "nil": [1, 2],
+      "empty": "abc"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.paths",
+    "template": "{{ a }}|{{ a.b.c }}|{{ l[0] }}|{{ l[-1] }}|{{ a[\"k\"] }}|{{ a[k] }}|{{ a[n.k] }}",
+    "variables": {
+      "a": {
+        "b": {
+          "c": "C"
+        },
+        "k": "K",
+        "x": "X"
+      },
+      "l": [1, 2, 3],
+      "k": "x",
+      "n": {
+        "k": "k"
+      }
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-spaces",
+    "template": "{{ a . b }}|{{ l [ 0 ] }}",
+    "variables": {
+      "a": {
+        "b": 1
+      },
+      "l": [5]
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-dash-question",
+    "template": "{{ a-b }}|{{ a? }}|{{ h.b? }}|{{ a-1 }}",
+    "variables": {
+      "a-b": "AB",
+      "a?": "Q",
+      "h": {
+        "b?": 1
+      }
+    }
+  },
+  {
+    "id": "expression.path-bare-bracket",
+    "template": "{{ [\"a\"] }}|{{ [k] }}",
+    "variables": {
+      "a": "A",
+      "k": "y",
+      "y": "Y"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.size-command",
+    "template": "{{ l.size }}|{{ l[\"size\"] }}|{{ l.first }}|{{ h.size }}|{{ h[\"size\"] }}",
+    "variables": {
+      "l": [1, 2, 3],
+      "h": {
+        "size": 9
+      }
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-number-after-dot",
+    "template": "{{ a.1 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-trailing-dot",
+    "template": "{{ a. }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-empty-brackets",
+    "template": "{{ a[] }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-unclosed-bracket",
+    "template": "{{ a[ }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.path-extra-bracket",
+    "template": "{{ a[0]] }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.unexpected-character",
+    "template": "{{ @ }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.non-ascii",
+    "template": "{{ é }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.ranges",
+    "template": "{{ (1..3) }}|{{ ( 1 .. 3 ) }}|{{ (a..b) }}|{{ (nil..2) }}|{{ (1.5..3) }}",
+    "variables": {
+      "a": 1,
+      "b": 2
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.range-unclosed",
+    "template": "{{ (1..3 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.range-three-dots",
+    "template": "{{ (1...3) }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.range-boolean",
+    "template": "{{ (true..1) }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.range-of-range",
+    "template": "{{ ((1..2)..3) }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.range-lookup",
+    "template": "{{ (1..3).first }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.logic-right-associative",
+    "template": "{% if false and false or true %}Y{% else %}N{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.logic-chain",
+    "template": "{% if a and b and c == 1 %}Y{% endif %}{% if a\tand\nb %}Z{% endif %}",
+    "variables": {
+      "a": 1,
+      "b": 2,
+      "c": 1
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.operator-equal",
+    "template": "{% if 1 == 1 %}Y{% endif %}"
+  },
+  {
+    "id": "expression.operator-not-equal",
+    "template": "{% if 1 != 2 %}Y{% endif %}"
+  },
+  {
+    "id": "expression.operator-not-equal-alt",
+    "template": "{% if 1 <> 2 %}Y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.operator-less",
+    "template": "{% if 1 < 2 %}Y{% endif %}"
+  },
+  {
+    "id": "expression.operator-greater",
+    "template": "{% if 2 > 1 %}Y{% endif %}"
+  },
+  {
+    "id": "expression.operator-less-equal",
+    "template": "{% if 1 <= 1 %}Y{% endif %}"
+  },
+  {
+    "id": "expression.operator-greater-equal",
+    "template": "{% if 1 >= 1 %}Y{% endif %}"
+  },
+  {
+    "id": "expression.operator-contains",
+    "template": "{% if s contains \"b\" %}Y{% endif %}",
+    "variables": {
+      "s": "abc"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.contains-after-dot",
+    "template": "{% if a.contains %}Y{% endif %}{{ a.contains }}",
+    "variables": {
+      "a": {
+        "contains": 1
+      }
+    }
+  },
+  {
+    "id": "expression.contains-as-root",
+    "template": "{{ contains }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.empty-in-condition",
+    "template": "{% if x == empty %}Y{% endif %}",
+    "variables": {
+      "x": []
+    }
+  },
+  {
+    "id": "expression.empty-root-in-condition",
+    "template": "{% if empty.size == 3 %}Y{% endif %}",
+    "variables": {
+      "empty": "abc"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.comparison-in-output",
+    "template": "{{ x == 1 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-missing-operand",
+    "template": "{% if x == %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-not",
+    "template": "{% if not x %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-triple-equals",
+    "template": "{% if x === 1 %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-arrow",
+    "template": "{% if 1 => 2 %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-trailing-and",
+    "template": "{% if x and %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-two-comparisons",
+    "template": "{% if 1 == 1 == 1 %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-empty",
+    "template": "{% if %}y{% endif %}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.output-trailing-pipe",
+    "template": "{{ x | }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.output-two-expressions",
+    "template": "{{ x y }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filters",
+    "template": "{{ x | upcase }}|{{ x | append: \"!\" }}|{{ x|append:1 }}|{{ x | replace: \"a\", \"b\" }}|{{ x | append: \"|\" | upcase }}",
+    "variables": {
+      "x": "a"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-keyword",
+    "template": "{{ false | default: 1, allow_false: true }}|{{ false | default: allow_false: true }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-positional-after-keyword",
+    "template": "{{ false | default: allow_false: true, \"d\" }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-no-argument",
+    "template": "{{ x | append: }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-trailing-comma",
+    "template": "{{ x | append: 1, }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-comma-without-colon",
+    "template": "{{ x | append, 1 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-missing-comma",
+    "template": "{{ x | slice: 1 2 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-number-name",
+    "template": "{{ x | 1 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-quoted-keyword",
+    "template": "{{ x | default: \"a\": 1 }}",
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.if-filter",
+    "template": "{% if x | upcase %}y{% endif %}",
+    "variables": {
+      "x": "a"
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.size-of-size",
+    "template": "{{ a.size.size }}",
+    "variables": {
+      "a": [1, 2]
+    },
+    "todo": "needs the 2.0 parser"
+  },
+  {
+    "id": "expression.filter-keyword-multiline",
+    "template": "{{ false | default: \"d\",\n  allow_false:\n  true }}",
+    "todo": "needs the 2.0 parser"
+  }
+]

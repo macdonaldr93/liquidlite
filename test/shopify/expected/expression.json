@@ -1,0 +1,200 @@
+{
+  "expression.string-double": {
+    "output": "a b"
+  },
+  "expression.string-single": {
+    "output": "a b"
+  },
+  "expression.string-no-escapes": {
+    "output": "a\\nb|a\\"
+  },
+  "expression.string-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.numbers": {
+    "output": "1|-1|1.5|-0.5|1|1.0"
+  },
+  "expression.number-big": {
+    "output": "12345678901234567890"
+  },
+  "expression.number-trailing-dot": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.number-two-dots": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.number-minus-number": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.dash-alone": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.keywords": {
+    "output": "[][][true][false][][]"
+  },
+  "expression.keywords-as-roots": {
+    "output": "T|2|3"
+  },
+  "expression.paths": {
+    "output": "{\"b\"=>{\"c\"=>\"C\"}, \"k\"=>\"K\", \"x\"=>\"X\"}|C|1|3|K|X|K"
+  },
+  "expression.path-spaces": {
+    "output": "1|5"
+  },
+  "expression.path-dash-question": {
+    "output": "AB|Q|1|"
+  },
+  "expression.path-bare-bracket": {
+    "output": "A|Y"
+  },
+  "expression.size-command": {
+    "output": "3||1|9|9"
+  },
+  "expression.path-number-after-dot": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.path-trailing-dot": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.path-empty-brackets": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.path-unclosed-bracket": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.path-extra-bracket": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.unexpected-character": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.non-ascii": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.ranges": {
+    "output": "1..3|1..3|1..2|0..2|1..3"
+  },
+  "expression.range-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.range-three-dots": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.range-boolean": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.range-of-range": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.range-lookup": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.logic-right-associative": {
+    "output": "N"
+  },
+  "expression.logic-chain": {
+    "output": "YZ"
+  },
+  "expression.operator-equal": {
+    "output": "Y"
+  },
+  "expression.operator-not-equal": {
+    "output": "Y"
+  },
+  "expression.operator-not-equal-alt": {
+    "output": "Y"
+  },
+  "expression.operator-less": {
+    "output": "Y"
+  },
+  "expression.operator-greater": {
+    "output": "Y"
+  },
+  "expression.operator-less-equal": {
+    "output": "Y"
+  },
+  "expression.operator-greater-equal": {
+    "output": "Y"
+  },
+  "expression.operator-contains": {
+    "output": "Y"
+  },
+  "expression.contains-after-dot": {
+    "output": "Y1"
+  },
+  "expression.contains-as-root": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.empty-in-condition": {
+    "output": "Y"
+  },
+  "expression.empty-root-in-condition": {
+    "output": "Y"
+  },
+  "expression.comparison-in-output": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-missing-operand": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-not": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-triple-equals": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-arrow": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-trailing-and": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-two-comparisons": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-empty": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.output-trailing-pipe": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.output-two-expressions": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.filters": {
+    "output": "A|a!|a1|b|A|"
+  },
+  "expression.filter-keyword": {
+    "output": "false|{\"allow_false\"=>true}"
+  },
+  "expression.filter-positional-after-keyword": {
+    "output": "false"
+  },
+  "expression.filter-no-argument": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.filter-trailing-comma": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.filter-comma-without-colon": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.filter-missing-comma": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.filter-number-name": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.filter-quoted-keyword": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.if-filter": {
+    "error": "Liquid::SyntaxError"
+  },
+  "expression.size-of-size": {
+    "output": "8"
+  },
+  "expression.filter-keyword-multiline": {
+    "output": "false"
+  }
+}

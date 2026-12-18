@@ -14,15 +14,11 @@ export type Token =
 
 type TextToken = Extract<Token, { type: 'text' }>;
 
-const OPEN_BRACE = 0x7b;
-const CLOSE_BRACE = 0x7d;
-const PERCENT = 0x25;
-const DASH = 0x2d;
-const HASH = 0x23;
-const NEWLINE = 0x0a;
+// Character codes are written inline with a comment: esbuild keeps
+// top-level consts as variables.
 
 /** Ruby's `\s`: tab, newline, vertical tab, form feed, carriage return, space. */
-function isSpace(code: number): boolean {
+export function isSpace(code: number): boolean {
   return code === 0x20 || (code >= 0x09 && code <= 0x0d);
 }
 
@@ -32,7 +28,7 @@ function isStripSpace(code: number): boolean {
 }
 
 /** Ruby's `\w`, which is ASCII only. */
-function isWord(code: number): boolean {
+export function isWord(code: number): boolean {
   return (
     (code >= 0x61 && code <= 0x7a) ||
     (code >= 0x41 && code <= 0x5a) ||
@@ -101,7 +97,7 @@ export function tokenize(template: string): Token[] {
     let at = template.indexOf('{', from);
     while (at !== -1) {
       const next = template.charCodeAt(at + 1);
-      if (next === OPEN_BRACE || next === PERCENT) return at;
+      if (next === 0x7b /* { */ || next === 0x25 /* % */) return at;
       at = template.indexOf('{', at + 1);
     }
     return -1;
@@ -123,14 +119,14 @@ export function tokenize(template: string): Token[] {
       return tagClose === -1 ? -1 : tagClose + 2;
     }
     if (close === -1) return -1;
-    return template.charCodeAt(close + 1) === CLOSE_BRACE
+    return template.charCodeAt(close + 1) === 0x7d /* } */
       ? close + 2
       : close + 1;
   }
 
   /** The end of the tag name that starts at `at`, or `at` if there is none. */
   function nameEnd(at: number, allowHash: boolean): number {
-    if (allowHash && template.charCodeAt(at) === HASH) return at + 1;
+    if (allowHash && template.charCodeAt(at) === 0x23 /* # */) return at + 1;
     let end = at;
     while (isWord(template.charCodeAt(end))) end++;
     return end;
@@ -139,7 +135,7 @@ export function tokenize(template: string): Token[] {
   /** Where a tag's name starts: after `{%`, an optional `-` and spaces. */
   function nameStart(open: number): number {
     let at = open + 2;
-    if (template.charCodeAt(at) === DASH) at++;
+    if (template.charCodeAt(at) === 0x2d /* - */) at++;
     while (isSpace(template.charCodeAt(at))) at++;
     return at;
   }
@@ -179,14 +175,14 @@ export function tokenize(template: string): Token[] {
       const open = findOpen(at);
       if (open === -1) break;
       let close: number;
-      if (template.charCodeAt(open + 1) === PERCENT) {
+      if (template.charCodeAt(open + 1) === 0x25 /* % */) {
         close = template.indexOf('%}', open + 2);
       } else {
         const end = outputEnd(open);
         if (end === -1) break;
         // raw.rb tests every token that ends in %} for endraw, even one that
         // starts with {{; comment.rb only reads tokens that start with {%.
-        if (!inRaw || template.charCodeAt(end - 2) !== PERCENT) {
+        if (!inRaw || template.charCodeAt(end - 2) !== 0x25 /* % */) {
           at = end;
           continue;
         }
@@ -217,7 +213,7 @@ export function tokenize(template: string): Token[] {
 
   function setCloser(close: number, bodyEnd: number): number {
     closerEnd = close + 2;
-    closerTrims = template.charCodeAt(close - 1) === DASH;
+    closerTrims = template.charCodeAt(close - 1) === 0x2d; /* - */
     return bodyEnd;
   }
 
@@ -264,7 +260,7 @@ export function tokenize(template: string): Token[] {
     if (
       end === -1 ||
       outputHitTag ||
-      template.charCodeAt(end - 2) !== CLOSE_BRACE
+      template.charCodeAt(end - 2) !== 0x7d /* } */
     ) {
       throw syntaxError(
         open,
@@ -273,9 +269,9 @@ export function tokenize(template: string): Token[] {
     }
     const close = end - 2;
     // A - next to the braces is whitespace control, as block_body.rb reads it.
-    const trimLeft = template.charCodeAt(open + 2) === DASH;
+    const trimLeft = template.charCodeAt(open + 2) === 0x2d; /* - */
     const trimRight =
-      close - 1 >= open + 2 && template.charCodeAt(close - 1) === DASH;
+      close - 1 >= open + 2 && template.charCodeAt(close - 1) === 0x2d; /* - */
     const sourceStart = trimLeft ? open + 3 : open + 2;
     const sourceEnd = trimRight ? close - 1 : close;
     if (trimLeft) trimBefore();
@@ -305,9 +301,9 @@ export function tokenize(template: string): Token[] {
         `Tag ${describeSource(template.slice(open, close + 2))} has no name`
       );
     }
-    const trimRight = template.charCodeAt(close - 1) === DASH;
+    const trimRight = template.charCodeAt(close - 1) === 0x2d; /* - */
     const argsEnd = trimRight ? Math.max(end, close - 1) : close;
-    if (template.charCodeAt(open + 2) === DASH) trimBefore();
+    if (template.charCodeAt(open + 2) === 0x2d /* - */) trimBefore();
     trimmable = undefined;
     trimNext = trimRight;
 
@@ -326,7 +322,7 @@ export function tokenize(template: string): Token[] {
       trimNext = closerTrims;
       return closerEnd;
     }
-    if (end - start === 1 && template.charCodeAt(start) === HASH) {
+    if (end - start === 1 && template.charCodeAt(start) === 0x23 /* # */) {
       checkInlineComment(open, start, argsEnd, close);
       return close + 2;
     }
@@ -353,9 +349,13 @@ export function tokenize(template: string): Token[] {
     let lineStart = false;
     for (let at = nameAt + 1; at < argsEnd; at++) {
       const code = template.charCodeAt(at);
-      if (code === NEWLINE) lineStart = true;
+      if (
+        code === 0x0a /*
+         */
+      )
+        lineStart = true;
       else if (lineStart && !isSpace(code)) {
-        if (code !== HASH) {
+        if (code !== 0x23 /* # */) {
           throw syntaxError(
             nameAt,
             `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`
@@ -375,7 +375,7 @@ export function tokenize(template: string): Token[] {
     }
     if (open > at) pushText(at, open, false);
     at =
-      template.charCodeAt(open + 1) === PERCENT
+      template.charCodeAt(open + 1) === 0x25 /* % */
         ? readTag(open)
         : readOutput(open);
   }

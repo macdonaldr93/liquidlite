@@ -1,0 +1,474 @@
+import { thrown } from '../test/helpers.ts';
+import { LiquidSyntaxError } from './errors.ts';
+import {
+  parseCondition,
+  parseOutput,
+  type Expr,
+  type FilterCall,
+} from './expression.ts';
+
+/** Parses `source` as the whole template, so offsets are columns - 1. */
+const output = (source: string) => parseOutput(source, 0, source);
+const expr = (source: string) => output(source).expr;
+const condition = (source: string) => parseCondition(source, 0, source);
+
+const lit = (value: unknown): Expr => ({ kind: 'literal', value });
+const path = (root: string | Expr, ...keys: unknown[]) =>
+  ({ kind: 'path', root, keys }) as Expr;
+const compare = (op: string, left: Expr, right: Expr) => ({
+  kind: 'compare',
+  op,
+  left,
+  right,
+});
+const call = (
+  name: string,
+  start: number,
+  args: Expr[] = [],
+  keywords?: [string, Expr][]
+): FilterCall =>
+  keywords === undefined
+    ? { name, args, start }
+    : { name, args, keywords, start };
+
+function syntaxError(fn: () => unknown): LiquidSyntaxError {
+  const error = thrown(fn);
+  expect(error).toBeInstanceOf(LiquidSyntaxError);
+  return error as LiquidSyntaxError;
+}
+
+describe('parseOutput()', () => {
+  describe('literals', () => {
+    it('reads strings in either quote, without escape sequences', () => {
+      expect(expr('"a b"')).toEqual(lit('a b'));
+      expect(expr("'a b'")).toEqual(lit('a b'));
+      expect(expr('"a\\nb"')).toEqual(lit('a\\nb'));
+      expect(expr("'a\\'")).toEqual(lit('a\\'));
+      expect(expr('"it\'s"')).toEqual(lit("it's"));
+      expect(expr('""')).toEqual(lit(''));
+    });
+
+    it('reads integers', () => {
+      expect(expr('1')).toEqual(lit(1));
+      expect(expr('-1')).toEqual(lit(-1));
+      expect(expr('01')).toEqual(lit(1));
+      expect(Object.is((expr('-0') as { value: number }).value, 0)).toBe(true);
+    });
+
+    it('keeps the source of floats and unsafe integers', () => {
+      expect(expr('1.5')).toEqual({
+        kind: 'literal',
+        value: 1.5,
+        source: '1.5',
+      });
+      expect(expr('-0.5')).toEqual({
+        kind: 'literal',
+        value: -0.5,
+        source: '-0.5',
+      });
+      expect(expr('1.0')).toEqual({ kind: 'literal', value: 1, source: '1.0' });
+      expect(expr('12345678901234567890')).toMatchObject({
+        kind: 'literal',
+        source: '12345678901234567890',
+      });
+      expect(expr('9007199254740991')).toEqual(lit(9007199254740991));
+      expect(expr('-9007199254740992')).toEqual({
+        kind: 'literal',
+        value: -9007199254740992,
+        source: '-9007199254740992',
+      });
+    });
+
+    it('reads keywords', () => {
+      expect(expr('true')).toEqual(lit(true));
+      expect(expr('false')).toEqual(lit(false));
+      expect(expr('nil')).toEqual(lit(null));
+      expect(expr('null')).toEqual(lit(null));
+      // Outside a condition, Expression::LITERALS (expression.rb) makes
+      // empty and blank plain empty strings.
+      expect(expr('empty')).toEqual(lit(''));
+      expect(expr('blank')).toEqual(lit(''));
+    });
+
+    it('treats a keyword followed by a lookup as a variable', () => {
+      expect(expr('true.x')).toEqual(path('true', 'x'));
+      expect(expr('nil[0]')).toEqual(path('nil', 0));
+      expect(expr('empty.size')).toEqual(path('empty', { command: 'size' }));
+    });
+
+    it('shares frozen keyword and command nodes', () => {
+      for (const source of ['nil', 'true', 'false', 'empty', 'blank']) {
+        expect(Object.isFrozen(expr(source))).toBe(true);
+      }
+      for (const command of ['size', 'first', 'last']) {
+        const node = expr(`a.${command}`) as { keys: unknown[] };
+        expect(Object.isFrozen(node.keys[0])).toBe(true);
+      }
+    });
+
+    it('gives nil for an empty output', () => {
+      expect(output('')).toEqual({ expr: lit(null), filters: [] });
+    });
+  });
+
+  describe('paths', () => {
+    it('reads names and lookups', () => {
+      expect(expr('a')).toEqual(path('a'));
+      expect(expr('a.b.c')).toEqual(path('a', 'b', 'c'));
+      expect(expr('a[0]')).toEqual(path('a', 0));
+      expect(expr('a[-1]')).toEqual(path('a', -1));
+      expect(expr('a["k"]')).toEqual(path('a', 'k'));
+      expect(expr('a[b]')).toEqual(path('a', path('b')));
+      expect(expr('a[b.c]')).toEqual(path('a', path('b', 'c')));
+      expect(expr('a . b [ 0 ]')).toEqual(path('a', 'b', 0));
+    });
+
+    it('allows - and a final ? in names', () => {
+      expect(expr('a-b')).toEqual(path('a-b'));
+      expect(expr('a-1')).toEqual(path('a-1'));
+      expect(expr('a.b?')).toEqual(path('a', 'b?'));
+      expect(expr('_a')).toEqual(path('_a'));
+    });
+
+    it('makes size, first and last commands only after a dot', () => {
+      expect(expr('a.size')).toEqual(path('a', { command: 'size' }));
+      expect(expr('a.first.last')).toEqual(
+        path('a', { command: 'first' }, { command: 'last' })
+      );
+      expect(expr('a["size"]')).toEqual(path('a', 'size'));
+    });
+
+    it('keeps keys that are not strings or integers as expressions', () => {
+      expect(expr('a[1.5]')).toEqual(
+        path('a', { kind: 'literal', value: 1.5, source: '1.5' })
+      );
+      expect(expr('a[nil]')).toEqual(path('a', lit(null)));
+      expect(expr('a[(1..2)]')).toEqual(
+        path('a', { kind: 'range', from: lit(1), to: lit(2) })
+      );
+    });
+
+    it('reads a contains after a dot as a name', () => {
+      expect(expr('a.contains')).toEqual(path('a', 'contains'));
+      expect(expr('a. contains')).toEqual(path('a', 'contains'));
+    });
+
+    it('forgets the last token of a failed parse', () => {
+      syntaxError(() => output('1.'));
+      expect(syntaxError(() => output('contains')).message).toMatch(
+        /^Expected an expression but found "contains"/
+      );
+    });
+
+    it('reads a bare bracket as the root', () => {
+      expect(expr('["a"]')).toEqual(path('a'));
+      expect(expr('[k].b')).toEqual(path(path('k'), 'b'));
+    });
+  });
+
+  describe('ranges', () => {
+    it('reads literal and variable bounds', () => {
+      expect(expr('(1..3)')).toEqual({
+        kind: 'range',
+        from: lit(1),
+        to: lit(3),
+      });
+      expect(expr('( a .. b )')).toEqual({
+        kind: 'range',
+        from: path('a'),
+        to: path('b'),
+      });
+      expect(expr('(nil.."2")')).toEqual({
+        kind: 'range',
+        from: lit(null),
+        to: lit('2'),
+      });
+    });
+
+    it('rejects a constant bound that has no integer value', () => {
+      // range_lookup.rb calls to_i on constant bounds at parse time.
+      const error = syntaxError(() => output('(true..1)'));
+      expect(error.column).toBe(2);
+      expect(error.message).toBe(
+        'Range bound "true" is not a number in "(true..1)" at line 1, column 2'
+      );
+      const end = syntaxError(() => output('( 1 .. (1..2) )'));
+      expect(end.column).toBe(8);
+      expect(end.message).toMatch(/^Range bound "\(1\.\.2\)" is not a number/);
+    });
+
+    it('allows any bound next to a variable', () => {
+      expect(expr('(true..a)')).toEqual({
+        kind: 'range',
+        from: lit(true),
+        to: path('a'),
+      });
+    });
+  });
+
+  describe('filters', () => {
+    it('reads a filter without arguments', () => {
+      expect(output('x | f')).toEqual({
+        expr: path('x'),
+        filters: [call('f', 4)],
+      });
+    });
+
+    it('reads positional arguments', () => {
+      expect(output('x | f: 1, "a"').filters).toEqual([
+        call('f', 4, [lit(1), lit('a')]),
+      ]);
+      expect(output('x|f:1').filters).toEqual([call('f', 2, [lit(1)])]);
+      expect(output('x | f: "a|b", \',\'').filters).toEqual([
+        call('f', 4, [lit('a|b'), lit(',')]),
+      ]);
+    });
+
+    it('reads keyword arguments', () => {
+      expect(output('x | f: 1, key: 2').filters).toEqual([
+        call('f', 4, [lit(1)], [['key', lit(2)]]),
+      ]);
+      expect(output('x | f: key: 2').filters).toEqual([
+        call('f', 4, [], [['key', lit(2)]]),
+      ]);
+      expect(output('x | f: k : a-b').filters).toEqual([
+        call('f', 4, [], [['k', path('a-b')]]),
+      ]);
+    });
+
+    it('looks for a keyword colon across a line break', () => {
+      expect(output('x | f: a\n: 1').filters).toEqual([
+        call('f', 4, [], [['a', lit(1)]]),
+      ]);
+    });
+
+    it('keeps repeated keywords in source order', () => {
+      expect(output('x | f: k: 1, k: 2').filters).toEqual([
+        call(
+          'f',
+          4,
+          [],
+          [
+            ['k', lit(1)],
+            ['k', lit(2)],
+          ]
+        ),
+      ]);
+    });
+
+    it('allows a positional argument after a keyword', () => {
+      // Shopify's strict parser (variable.rb) sorts each argument by its
+      // shape, so order doesn't matter.
+      expect(output('x | f: key: 2, 1').filters).toEqual([
+        call('f', 4, [lit(1)], [['key', lit(2)]]),
+      ]);
+    });
+
+    it('reads a chain, offsetting starts into the template', () => {
+      expect(parseOutput('x | f: 1 | g', 3, '{{ x | f: 1 | g }}')).toEqual({
+        expr: path('x'),
+        filters: [call('f', 7, [lit(1)]), call('g', 14)],
+      });
+    });
+  });
+
+  describe('errors', () => {
+    it.each([
+      ['x |', 4, 'Expected a filter name but found the end in "x |"'],
+      ['x y', 3, 'Unexpected "y" in "x y"'],
+      ['x == 1', 3, 'Unexpected "==" in "x == 1"'],
+      ['x | 1', 5, 'Expected a filter name but found "1" in "x | 1"'],
+      ['x | f:', 7, 'Expected an expression but found the end in "x | f:"'],
+      [
+        'x | f: 1,',
+        10,
+        'Expected an expression but found the end in "x | f: 1,"',
+      ],
+      ['x | f, 1', 6, 'Unexpected "," in "x | f, 1"'],
+      ['x | f: 1 2', 10, 'Unexpected "2" in "x | f: 1 2"'],
+      ['x | f: "a": 1', 11, 'Unexpected ":" in "x | f: \\"a\\": 1"'],
+      ['"abc', 1, 'String "\\"abc" was not closed in "\\"abc"'],
+      ['a "b', 3, 'String "\\"b" was not closed in "a \\"b"'],
+      ['a\u0000', 2, 'Unexpected "\\u0000" in "a\\u0000"'],
+      ['a\u0001', 2, 'Unexpected "\\u0001" in "a\\u0001"'],
+      ['a. 1', 4, 'Expected a name but found "1" in "a. 1"'],
+      ['@', 1, 'Unexpected "@" in "@"'],
+      ['é', 1, 'Unexpected "é" in "é"'],
+      ['😀', 1, 'Unexpected "😀" in "😀"'],
+      ['!', 1, 'Unexpected "!" in "!"'],
+      ['-a', 1, 'Expected an expression but found "-" in "-a"'],
+      ['1.', 2, 'Unexpected "." in "1."'],
+      ['1.5.3', 4, 'Unexpected "." in "1.5.3"'],
+      ['1-2', 2, 'Unexpected "-2" in "1-2"'],
+      ['a.1', 3, 'Expected a name but found "1" in "a.1"'],
+      ['a.', 3, 'Expected a name but found the end in "a."'],
+      ['a[]', 3, 'Expected an expression but found "]" in "a[]"'],
+      ['a[', 3, 'Expected an expression but found the end in "a["'],
+      ['a[0', 4, 'Expected "]" but found the end in "a[0"'],
+      ['a[0]]', 5, 'Unexpected "]" in "a[0]]"'],
+      ['(1..3', 6, 'Expected ")" but found the end in "(1..3"'],
+      ['(1...3)', 5, 'Expected an expression but found "." in "(1...3)"'],
+      ['(1)', 3, 'Expected ".." but found ")" in "(1)"'],
+      ['(1..3).first', 7, 'Unexpected "." in "(1..3).first"'],
+      [
+        'contains',
+        1,
+        'Expected an expression but found "contains" in "contains"',
+      ],
+      ['a ? b', 3, 'Unexpected "?" in "a ? b"'],
+    ])('rejects %j at column %i', (source, column, message) => {
+      const error = syntaxError(() => output(source));
+      expect(error.line).toBe(1);
+      expect(error.column).toBe(column);
+      expect(error.message).toBe(`${message} at line 1, column ${column}`);
+    });
+
+    describe('nesting', () => {
+      const brackets = (n: number) => `${'a['.repeat(n)}0${']'.repeat(n)}`;
+      const ranges = (n: number) => `${'(a..'.repeat(n)}b${')'.repeat(n)}`;
+
+      it('parses 100 levels of brackets and parentheses', () => {
+        expect(() => output(brackets(100))).not.toThrow();
+        expect(() => output(ranges(100))).not.toThrow();
+      });
+
+      it('rejects level 101 at its opening bracket', () => {
+        const error = syntaxError(() => output(brackets(101)));
+        expect(error.column).toBe(202);
+        expect(error.message).toMatch(/^Expression is nested too deeply in /);
+        expect(syntaxError(() => output(ranges(101))).column).toBe(401);
+      });
+
+      it('starts each parse at depth 0', () => {
+        expect(
+          syntaxError(() => output(`${'a['.repeat(99)}@`)).message
+        ).toMatch(/^Unexpected "@"/);
+        expect(() => output(brackets(100))).not.toThrow();
+      });
+
+      it('rejects 100k levels without overflowing the stack', () => {
+        for (const fn of [
+          () => output(brackets(100_000)),
+          () => output('['.repeat(100_000)),
+          () => condition(ranges(100_000)),
+        ]) {
+          expect(syntaxError(fn).message).toMatch(/^Expression is nested/);
+        }
+      });
+    });
+
+    it('reports positions in the template', () => {
+      const template = 'a\n{{ x |\n  }}';
+      const error = syntaxError(() => parseOutput('x |', 5, template));
+      expect([error.line, error.column]).toEqual([2, 7]);
+    });
+
+    it('quotes a long source briefly', () => {
+      const source = `${'a'.repeat(100)} b`;
+      expect(syntaxError(() => output(source)).message).toContain('…"');
+    });
+  });
+});
+
+describe('parseCondition()', () => {
+  it('reads a lone expression', () => {
+    expect(condition('a')).toEqual(path('a'));
+  });
+
+  it('reads every comparison, treating <> as !=', () => {
+    for (const op of ['==', '!=', '<', '>', '<=', '>=', 'contains']) {
+      expect(condition(`a ${op} 1`)).toEqual(compare(op, path('a'), lit(1)));
+    }
+    expect(condition('a<>1')).toEqual(compare('!=', path('a'), lit(1)));
+  });
+
+  it('makes empty and blank special only as whole operands', () => {
+    expect(condition('a == empty')).toEqual(
+      compare('==', path('a'), { kind: 'special', name: 'empty' })
+    );
+    expect(condition('blank')).toEqual({ kind: 'special', name: 'blank' });
+    expect(condition('empty.size == 3')).toEqual(
+      compare('==', path('empty', { command: 'size' }), lit(3))
+    );
+    expect(condition('a[empty]')).toEqual(path('a', ''));
+  });
+
+  it('folds and/or from the right', () => {
+    // if.rb links conditions in order and condition.rb stops at the first
+    // decisive one, so `a and b or c` is `a and (b or c)`.
+    expect(condition('a == 1 and b == 2 or c')).toEqual({
+      kind: 'logic',
+      op: 'and',
+      left: compare('==', path('a'), lit(1)),
+      right: {
+        kind: 'logic',
+        op: 'or',
+        left: compare('==', path('b'), lit(2)),
+        right: path('c'),
+      },
+    });
+  });
+
+  it('reads and/or as names where an expression is expected', () => {
+    expect(condition('and')).toEqual(path('and'));
+    expect(condition('a or or')).toEqual({
+      kind: 'logic',
+      op: 'or',
+      left: path('a'),
+      right: path('or'),
+    });
+  });
+
+  it('folds a long chain without deep recursion', () => {
+    const source = Array.from({ length: 100_000 }, () => 'a').join(' or ');
+    let node = condition(source);
+    let depth = 0;
+    while (node.kind === 'logic') {
+      node = node.right;
+      depth++;
+    }
+    expect(depth).toBe(99_999);
+  });
+
+  it.each([
+    ['x ==', 5, 'Expected an expression but found the end in "x =="'],
+    ['not x', 5, 'Unexpected "x" in "not x"'],
+    ['x === 1', 5, 'Unexpected "=" in "x === 1"'],
+    ['1 => 2', 3, 'Unexpected "=" in "1 => 2"'],
+    ['x and', 6, 'Expected an expression but found the end in "x and"'],
+    ['1 == 1 == 1', 8, 'Unexpected "==" in "1 == 1 == 1"'],
+    ['', 1, 'Expected an expression but found the end in ""'],
+    ['x | f', 3, 'Unexpected "|" in "x | f"'],
+  ])('rejects %j at column %i', (source, column, message) => {
+    const error = syntaxError(() => condition(source));
+    expect(error.column).toBe(column);
+    expect(error.message).toBe(`${message} at line 1, column ${column}`);
+  });
+});
+
+describe('scaling', () => {
+  // Relative timing: 10× the input must take well under 20× the time.
+  function time(fn: () => unknown): number {
+    const start = performance.now();
+    fn();
+    return performance.now() - start;
+  }
+
+  it.each([
+    ['filters', (n: number) => `x${' | f: "a", k: b.c[0]'.repeat(n)}`],
+    ['lookups', (n: number) => `a${'.b[0]["c"]'.repeat(n)}`],
+    ['an unclosed string', (n: number) => `"${'a '.repeat(n)}`],
+  ])('parses %s in linear time', (_, make) => {
+    const parse = (n: number) => () => {
+      try {
+        output(make(n));
+      } catch {
+        // An error is a result too; only the time matters.
+      }
+    };
+    parse(2000)();
+    const small = time(parse(2000));
+    const large = time(parse(20_000));
+    expect(large).toBeLessThan(small * 20 + 20);
+  });
+});
