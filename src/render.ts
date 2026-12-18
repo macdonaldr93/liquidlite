@@ -6,7 +6,7 @@ import { limits } from './limits.ts';
 import type { Node } from './parse.ts';
 import {
   compare,
-  dig,
+  lookupPath,
   isBlank,
   isEmpty,
   position,
@@ -32,7 +32,7 @@ function evaluate(expr: Expr, scope: object): unknown {
       // Alone, empty and blank are true; comparisons handle them below.
       return expr;
     case 'path':
-      return dig(scope, expr.root, expr.keys, evaluate);
+      return lookupPath(scope, expr.root, expr.keys, evaluate);
     case 'range':
       throw new LiquidRenderError(
         'Ranges are only supported in for loops',
@@ -72,7 +72,7 @@ function evaluate(expr: Expr, scope: object): unknown {
 }
 
 /** `length` is how much output the enclosing blocks have produced. */
-function walk(nodes: Node[], scope: object, length: number): string {
+function renderNodes(nodes: Node[], scope: object, length: number): string {
   let out = '';
   for (const node of nodes) {
     if (typeof node === 'string') {
@@ -97,7 +97,7 @@ function walk(nodes: Node[], scope: object, length: number): string {
           at(branch);
           if (truthy(evaluate(branch.test, scope)) === branch.negate) continue;
         }
-        out += walk(branch.body, scope, length + out.length);
+        out += renderNodes(branch.body, scope, length + out.length);
         break;
       }
     }
@@ -115,7 +115,7 @@ export function render(nodes: Node[], scope: object): string {
   // evaluating, so the position is put back however this render ends.
   const { line, column } = position;
   try {
-    return walk(nodes, scope, 0);
+    return renderNodes(nodes, scope, 0);
   } finally {
     position.line = line;
     position.column = column;

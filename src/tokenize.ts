@@ -7,14 +7,20 @@ import { describeSource, LiquidSyntaxError } from './errors.ts';
 
 /**
  * Offsets into the template: `start` is where a text begins, an output's
- * `{{` or a tag's name; `offset` is where an output's source or a tag's
- * arguments begin.
+ * `{{` or a tag's name; `offset` is where its `markup` begins: an output's
+ * expression or a tag's arguments.
  */
 export type Token =
   // raw marks a raw body, which is never blank text.
   | { type: 'text'; value: string; start: number; raw?: true }
-  | { type: 'output'; source: string; start: number; offset: number }
-  | { type: 'tag'; name: string; args: string; start: number; offset: number };
+  | { type: 'output'; markup: string; start: number; offset: number }
+  | {
+      type: 'tag';
+      name: string;
+      markup: string;
+      start: number;
+      offset: number;
+    };
 
 type TextToken = Extract<Token, { type: 'text' }>;
 
@@ -279,13 +285,13 @@ export function tokenize(template: string): Token[] {
     const trimLeft = template.charCodeAt(open + 2) === 0x2d; /* - */
     const trimRight =
       close - 1 >= open + 2 && template.charCodeAt(close - 1) === 0x2d; /* - */
-    const sourceStart = trimLeft ? open + 3 : open + 2;
-    const sourceEnd = Math.max(sourceStart, trimRight ? close - 1 : close);
+    const markupStart = trimLeft ? open + 3 : open + 2;
+    const markupEnd = Math.max(markupStart, trimRight ? close - 1 : close);
     if (trimLeft) trimBefore();
-    const offset = skip(sourceStart, sourceEnd);
+    const offset = skip(markupStart, markupEnd);
     tokens.push({
       type: 'output',
-      source: strip(offset, sourceEnd),
+      markup: strip(offset, markupEnd),
       start: open,
       offset,
     });
@@ -311,14 +317,14 @@ export function tokenize(template: string): Token[] {
       );
     }
     const trimRight = template.charCodeAt(close - 1) === 0x2d; /* - */
-    const argsEnd = trimRight ? Math.max(end, close - 1) : close;
+    const markupEnd = trimRight ? Math.max(end, close - 1) : close;
     if (template.charCodeAt(open + 2) === 0x2d /* - */) trimBefore();
     trimmable = undefined;
     trimNext = trimRight;
 
     // Errors from here on point at the tag name, whose line Shopify reports.
     if (isName(start, end, 'raw')) {
-      if (strip(end, argsEnd) !== '') {
+      if (strip(end, markupEnd) !== '') {
         throw syntaxError(start, 'Tag "raw" takes no arguments');
       }
       const bodyEnd = skipBody(close + 2, start, 'raw');
@@ -332,32 +338,32 @@ export function tokenize(template: string): Token[] {
       return closerEnd;
     }
     if (end - start === 1 && template.charCodeAt(start) === 0x23 /* # */) {
-      checkInlineComment(open, start, argsEnd, close);
+      checkInlineComment(open, start, markupEnd, close);
       return close + 2;
     }
     tokens.push({
       type: 'tag',
       name: template.slice(start, end),
-      args: strip(end, argsEnd),
+      markup: strip(end, markupEnd),
       start,
-      offset: skip(end, argsEnd),
+      offset: skip(end, markupEnd),
     });
     return close + 2;
   }
 
   /**
-   * Throws unless every line of the inline comment's text, up to `argsEnd`,
+   * Throws unless every line of the inline comment's text, up to `markupEnd`,
    * after the first starts with #. Shopify requires it so that a later
    * version can end these comments at the line without breaking templates.
    */
   function checkInlineComment(
     open: number,
     nameAt: number,
-    argsEnd: number,
+    markupEnd: number,
     close: number
   ): void {
     let lineStart = false;
-    for (let at = nameAt + 1; at < argsEnd; at++) {
+    for (let at = nameAt + 1; at < markupEnd; at++) {
       const code = template.charCodeAt(at);
       if (
         code === 0x0a /*

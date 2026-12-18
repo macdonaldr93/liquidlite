@@ -7,21 +7,21 @@ const text = (value: string, start: number): Token => ({
   value,
   start,
 });
-const output = (source: string, start: number, offset: number): Token => ({
+const output = (markup: string, start: number, offset: number): Token => ({
   type: 'output',
-  source,
+  markup,
   start,
   offset,
 });
 const tag = (
   name: string,
-  args: string,
+  markup: string,
   start: number,
   offset: number
 ): Token => ({
   type: 'tag',
   name,
-  args,
+  markup,
   start,
   offset,
 });
@@ -121,7 +121,7 @@ describe('tokenize()', () => {
       '{%   if   x   %}',
       '{%\nif x\n%}',
       '{%- if x -%}',
-    ])('gives name if and args x for %j', (template) => {
+    ])('gives name if and markup x for %j', (template) => {
       expect(tokenize(template)).toEqual([
         tag('if', 'x', template.indexOf('if'), template.indexOf('x')),
       ]);
@@ -134,7 +134,7 @@ describe('tokenize()', () => {
       ]);
     });
 
-    it('gives empty args for a tag without them', () => {
+    it('gives empty markup for a tag without them', () => {
       expect(tokenize('{%else%}')).toEqual([tag('else', '', 2, 6)]);
     });
 

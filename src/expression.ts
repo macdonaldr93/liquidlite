@@ -86,10 +86,10 @@ const COMMANDS = new Map<string, Command>(
   ])
 );
 
-let source = '';
+let markup = '';
 let template = '';
-let base = 0;
-// The current token: its type and [start, pos) in source.
+let offset = 0;
+// The current token: its type and [start, pos) in markup.
 let type = -1; // end
 let start = 0;
 let pos = 0;
@@ -99,12 +99,12 @@ let last = 0;
 let depth = 0;
 
 const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
-const text = () => source.slice(start, pos);
+const text = () => markup.slice(start, pos);
 
 function fail(at: number, message: string): never {
-  const { line, column } = lineColumn(template, base + at);
+  const { line, column } = lineColumn(template, offset + at);
   throw new LiquidSyntaxError(
-    `${message} in ${describeSource(source)}`,
+    `${message} in ${describeSource(markup)}`,
     line,
     column
   );
@@ -126,21 +126,21 @@ function expected(what: string): never {
 function lex(): number {
   const previous = type;
   last = pos;
-  while (isSpace(source.charCodeAt(pos))) pos++;
+  while (isSpace(markup.charCodeAt(pos))) pos++;
   start = pos;
-  if (pos >= source.length) return (type = -1 /* end */);
-  const code = source.charCodeAt(pos++);
-  const next = source.charCodeAt(pos);
+  if (pos >= markup.length) return (type = -1 /* end */);
+  const code = markup.charCodeAt(pos++);
+  const next = markup.charCodeAt(pos);
   type = code;
   if (isDigit(code) || (code === 0x2d /* - */ && isDigit(next))) {
     // -?\d+(\.\d+)?, so `1.` and `1..3` leave the dots for later tokens.
-    while (isDigit(source.charCodeAt(pos))) pos++;
+    while (isDigit(markup.charCodeAt(pos))) pos++;
     if (
-      source.charCodeAt(pos) === 0x2e /* . */ &&
-      isDigit(source.charCodeAt(pos + 1))
+      markup.charCodeAt(pos) === 0x2e /* . */ &&
+      isDigit(markup.charCodeAt(pos + 1))
     ) {
       pos++;
-      while (isDigit(source.charCodeAt(pos))) pos++;
+      while (isDigit(markup.charCodeAt(pos))) pos++;
     }
     type = -3; /* number */
   } else if (code === 0x2e /* . */) {
@@ -162,11 +162,11 @@ function lex(): number {
     type = -5; /* comparison */
   } else if (code === 0x22 || code === 0x27) {
     // Liquid strings have no escapes: the next matching quote ends them.
-    const close = source.indexOf(source[start], pos);
+    const close = markup.indexOf(markup[start], pos);
     if (close === -1) {
       fail(
         start,
-        `String ${describeSource(source.slice(start))} was not closed`
+        `String ${describeSource(markup.slice(start))} was not closed`
       );
     }
     pos = close + 1;
@@ -177,19 +177,19 @@ function lex(): number {
   ) {
     // [a-zA-Z_][\w-]*\?
     while (
-      isWord(source.charCodeAt(pos)) ||
-      source.charCodeAt(pos) === 0x2d /* - */
+      isWord(markup.charCodeAt(pos)) ||
+      markup.charCodeAt(pos) === 0x2d /* - */
     ) {
       pos++;
     }
-    if (source.charCodeAt(pos) === 0x3f /* ? */) pos++;
+    if (markup.charCodeAt(pos) === 0x3f /* ? */) pos++;
     // contains is an operator unless it follows a dot.
     type =
       previous !== 0x2e /* . */ && pos - start === 8 && text() === 'contains'
         ? -5 /* comparison */
         : -2; /* name */
     // A lone ? or - lexes as punctuation that no rule accepts.
-  } else if (!'|:,[]()?-'.includes(source[start])) {
+  } else if (!'|:,[]()?-'.includes(markup[start])) {
     // Quote a whole surrogate pair.
     if (code >= 0xd800 && code < 0xdc00) pos++;
     unexpected();
@@ -197,9 +197,9 @@ function lex(): number {
   return type;
 }
 
-function begin(markup: string, offset: number, within: string): void {
-  source = markup;
-  base = offset;
+function begin(input: string, at: number, within: string): void {
+  markup = input;
+  offset = at;
   template = within;
   pos = depth = 0;
   type = -1; /* end */
@@ -231,7 +231,7 @@ function dynamic(expr: Expr): boolean {
 function badBound(at: number, end: number): never {
   fail(
     at,
-    `Range bound ${describeSource(source.slice(at, end))} is not a number`
+    `Range bound ${describeSource(markup.slice(at, end))} is not a number`
   );
 }
 
@@ -334,15 +334,15 @@ function filters(): FilterCall[] {
   const calls: FilterCall[] = [];
   while (type === 0x7c /* | */) {
     if (lex() !== -2 /* name */) expected('a filter name');
-    const call: FilterCall = { name: text(), args: [], start: base + start };
+    const call: FilterCall = { name: text(), args: [], start: offset + start };
     calls.push(call);
     if (lex() !== 0x3a /* : */) continue;
     do {
       const token = lex();
       // A name followed by a colon is a keyword.
       let at = pos;
-      while (isSpace(source.charCodeAt(at))) at++;
-      if (token === -2 /* name */ && source.charCodeAt(at) === 0x3a /* : */) {
+      while (isSpace(markup.charCodeAt(at))) at++;
+      if (token === -2 /* name */ && markup.charCodeAt(at) === 0x3a /* : */) {
         const name = text();
         lex();
         lex();
@@ -361,7 +361,7 @@ function end(): void {
 }
 
 /**
- * Parses the source of an output, `markup`, which starts at `offset` in
+ * Parses the markup of an output, `markup`, which starts at `offset` in
  * `within`, the whole template. Throws LiquidSyntaxError, positioned in
  * `within`.
  */

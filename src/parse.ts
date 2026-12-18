@@ -39,7 +39,7 @@ export type Node =
   | { type: 'output'; output: Output; line: number; column: number }
   | { type: 'if'; branches: Branch[] };
 
-interface Block {
+interface OpenBlock {
   name: string;
   branches: Branch[];
   blank: boolean;
@@ -80,7 +80,7 @@ function isBlankText(text: string): boolean {
  */
 export function parse(template: string): Node[] {
   const root: Node[] = [];
-  const stack: Block[] = [];
+  const stack: OpenBlock[] = [];
   let body = root;
   // Tokens arrive in order, so the line of each is found by moving forward
   // from the last.
@@ -117,7 +117,7 @@ export function parse(template: string): Node[] {
     }
     locate(token.start);
     if (token.type === 'output') {
-      const output = parseOutput(token.source, token.offset, template);
+      const output = parseOutput(token.markup, token.offset, template);
       const call = output.filters.at(0);
       if (call) {
         locate(call.start);
@@ -127,13 +127,13 @@ export function parse(template: string): Node[] {
       if (open) open.blank = false;
       continue;
     }
-    const { name, args, offset } = token;
+    const { name, markup, offset } = token;
     if (name === 'if' || name === 'unless') {
       if (stack.length >= limits.depth) {
         throw new LiquidLimitError('depth', limits.depth, line, column);
       }
       const branch: Branch = {
-        test: parseCondition(args, offset, template),
+        test: parseCondition(markup, offset, template),
         negate: name === 'unless',
         body: [],
         line,
@@ -148,7 +148,9 @@ export function parse(template: string): Node[] {
       // has the same keys in the same order, so the renderer sees one shape.
       const branch: Branch = {
         test:
-          name === 'elsif' ? parseCondition(args, offset, template) : undefined,
+          name === 'elsif'
+            ? parseCondition(markup, offset, template)
+            : undefined,
         negate: false,
         body: [],
         line,

@@ -165,7 +165,7 @@ export function lookup(
  * Looks up a variable: `root` in `scope`, then each key in turn, as lookup()
  * does. `evaluate` gives the value of a computed key.
  */
-export function dig(
+export function lookupPath(
   scope: object,
   root: string | Expr,
   keys: Key[],
@@ -293,7 +293,7 @@ export const isEmpty = guard(empty);
 /** Matches nil, false, whitespace-only strings, [] and {}. */
 export const isBlank = guard(blank);
 
-function evaluate(op: CompareOp, left: unknown, right: unknown): boolean {
+function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
   if (op === '==') return same(left, right, 0);
   if (op === '!=') return !same(left, right, 0);
   if (op === 'contains') {
@@ -336,7 +336,7 @@ function evaluate(op: CompareOp, left: unknown, right: unknown): boolean {
  */
 export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   try {
-    return evaluate(op, left, right);
+    return compareValues(op, left, right);
   } catch (cause) {
     fail(`Comparison with ${describeSource(op)} threw an error`, cause);
   }
