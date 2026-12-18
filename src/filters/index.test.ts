@@ -1,3 +1,5 @@
+import { LiquidLimitError } from '../errors.ts';
+import { limits } from '../limits.ts';
 import { ESCAPING, filters, MAX_ARGS } from './index.ts';
 import { append, newlineToBr } from './string.ts';
 
@@ -46,6 +48,17 @@ describe('append()', () => {
 describe('newlineToBr()', () => {
   it('adds <br /> before each line break, dropping the \\r of \\r\\n', () => {
     expect(newlineToBr('<a>\r\nb\n\rc\r')).toBe('<a><br />\nb<br />\n\rc\r');
+  });
+
+  it('rejects text past the length limit before adding tags', () => {
+    const original = limits.length;
+    limits.length = 4;
+    try {
+      expect(newlineToBr('\n\n\n\n')).toBe('<br />\n'.repeat(4));
+      expect(() => newlineToBr('\n'.repeat(5))).toThrow(LiquidLimitError);
+    } finally {
+      limits.length = original;
+    }
   });
 
   it('works on the text of any value', () => {

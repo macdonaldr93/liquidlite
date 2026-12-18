@@ -1,8 +1,6 @@
 // HTML escaping and safe values. Each test regex has no g flag, because a
 // global regex carries lastIndex from one test() call to the next.
-import { LiquidLimitError } from './errors.ts';
-import { limits } from './limits.ts';
-import { position, toText } from './values.ts';
+import { checkLength, toText } from './values.ts';
 
 const SPECIAL = /[&<>"']/;
 const SPECIAL_ALL = /[&<>"']/g;
@@ -46,22 +44,6 @@ export function safe(html: string): SafeHtml {
 /** Whether `value` came from safe(). */
 export const isSafe = (value: unknown): value is SafeHtml =>
   made.has(value as object);
-
-/**
- * Rejects text past the length limit. Escaping can grow text sixfold, and
- * growing a long enough string aborts the engine rather than throwing.
- */
-function checkLength(text: string): string {
-  if (text.length > limits.length) {
-    throw new LiquidLimitError(
-      'length',
-      limits.length,
-      position.line,
-      position.column
-    );
-  }
-  return text;
-}
 
 /** Escapes & < > " and ', returning `text` itself when none is present. */
 export const escapeHtml = (text: string): string =>

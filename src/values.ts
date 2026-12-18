@@ -46,6 +46,23 @@ function check(depth: number): void {
   }
 }
 
+/**
+ * Rejects text past the length limit before it is rewritten. Escaping can
+ * grow text several times over, and growing a long enough string aborts the
+ * engine rather than throwing.
+ */
+export function checkLength(text: string): string {
+  if (text.length > limits.length) {
+    throw new LiquidLimitError(
+      'length',
+      limits.length,
+      position.line,
+      position.column
+    );
+  }
+  return text;
+}
+
 /** A plain or null-prototype object. */
 function isObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null) return false;
@@ -348,7 +365,7 @@ function inspect(value: unknown, seen: unknown[]): string {
   if (typeof value === 'string') {
     // Quotes, controls and line separators get escapes, and #{, #$ and #@
     // a backslash, so the text can't read as interpolation.
-    return `"${value.replace(
+    return `"${checkLength(value).replace(
       // eslint-disable-next-line no-control-regex -- they are what it escapes
       /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
       (c) => {
@@ -411,14 +428,7 @@ function stringify(
         text += stringify(element, true, seen, each);
         // Checked as it grows, so joining fails cleanly before it passes
         // the longest string the engine can hold.
-        if (text.length > limits.length) {
-          throw new LiquidLimitError(
-            'length',
-            limits.length,
-            position.line,
-            position.column
-          );
-        }
+        checkLength(text);
       }
       seen.pop();
       return text;

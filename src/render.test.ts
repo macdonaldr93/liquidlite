@@ -361,6 +361,16 @@ describe('render()', () => {
       });
     });
 
+    it.each([
+      ['{{ a }}', { a: { k: '"'.repeat(11) } }],
+      ['{% if "x" contains a %}y{% endif %}', { a: { k: '"'.repeat(11) } }],
+      ['{{ a | append: "" }}', { a: ['\n'.repeat(11)] }],
+      ['{{ a | newline_to_br }}', { a: '\n'.repeat(11) }],
+    ])('stops %s before it grows a long string', (template, variables) => {
+      limits.length = 10;
+      expect(() => run(template, variables)).toThrow(LiquidLimitError);
+    });
+
     it('counts text toward the length', () => {
       limits.length = 10;
       expect(() => run('123456789{{ a }}', { a: 'xx' })).toThrow(
