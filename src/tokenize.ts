@@ -249,13 +249,13 @@ export function tokenize(template: string): Token[] {
     trimmable = undefined;
   }
 
-  /** The source between `start` and `end` without surrounding spaces. */
   /** The first offset in [from, to) that isn't a space, or `to`. */
   function skip(from: number, to: number): number {
     while (from < to && isSpace(template.charCodeAt(from))) from++;
     return from;
   }
 
+  /** The source between `start` and `end` without surrounding spaces. */
   function strip(start: number, end: number): string {
     const from = skip(start, end);
     let to = end;
