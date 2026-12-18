@@ -8,9 +8,9 @@ import {
 } from './expression.ts';
 
 /** Parses `source` as the whole template, so offsets are columns - 1. */
-const output = (source: string) => parseOutput(source, 0, source);
+const output = (source: string) => parseOutput(source, 0, source.length);
 const expr = (source: string) => output(source).expr;
-const condition = (source: string) => parseCondition(source, 0, source);
+const condition = (source: string) => parseCondition(source, 0, source.length);
 
 const lit = (value: unknown): Expr => ({ kind: 'literal', value });
 const path = (root: string | Expr, ...keys: unknown[]) =>
@@ -261,7 +261,7 @@ describe('parseOutput()', () => {
     });
 
     it('reads a chain, offsetting starts into the template', () => {
-      expect(parseOutput('x | f: 1 | g', 3, '{{ x | f: 1 | g }}')).toEqual({
+      expect(parseOutput('{{ x | f: 1 | g }}', 3, 15)).toEqual({
         expr: path('x'),
         filters: [call('f', 7, [lit(1)]), call('g', 14)],
       });
@@ -357,7 +357,7 @@ describe('parseOutput()', () => {
 
     it('reports positions in the template', () => {
       const template = 'a\n{{ x |\n  }}';
-      const error = syntaxError(() => parseOutput('x |', 5, template));
+      const error = syntaxError(() => parseOutput(template, 5, 8));
       expect([error.line, error.column]).toEqual([2, 7]);
     });
 

@@ -7,20 +7,14 @@ import { describeSource, LiquidSyntaxError } from './errors.ts';
 
 /**
  * Offsets into the template: `start` is where a text begins, an output's
- * `{{` or a tag's name; `offset` is where its `markup` begins: an output's
- * expression or a tag's arguments.
+ * `{{` or a tag's name; [`offset`, `end`) is the markup, an output's
+ * expression or a tag's arguments, without surrounding spaces.
  */
 export type Token =
   // raw marks a raw body, which is never blank text.
   | { type: 'text'; value: string; start: number; raw?: true }
-  | { type: 'output'; markup: string; start: number; offset: number }
-  | {
-      type: 'tag';
-      name: string;
-      markup: string;
-      start: number;
-      offset: number;
-    };
+  | { type: 'output'; start: number; offset: number; end: number }
+  | { type: 'tag'; name: string; start: number; offset: number; end: number };
 
 type TextToken = Extract<Token, { type: 'text' }>;
 
@@ -261,12 +255,10 @@ export function tokenize(template: string): Token[] {
     return from;
   }
 
-  /** The source between `start` and `end` without surrounding spaces. */
-  function strip(start: number, end: number): string {
-    const from = skip(start, end);
-    let to = end;
+  /** `to`, moved back past spaces but not before `from`. */
+  function trimEnd(from: number, to: number): number {
     while (to > from && isSpace(template.charCodeAt(to - 1))) to--;
-    return template.slice(from, to);
+    return to;
   }
 
   function readOutput(open: number): number {
@@ -291,9 +283,9 @@ export function tokenize(template: string): Token[] {
     const offset = skip(markupStart, markupEnd);
     tokens.push({
       type: 'output',
-      markup: strip(offset, markupEnd),
       start: open,
       offset,
+      end: trimEnd(offset, markupEnd),
     });
     trimmable = undefined;
     trimNext = trimRight;
@@ -324,7 +316,7 @@ export function tokenize(template: string): Token[] {
 
     // Errors from here on point at the tag name, whose line Shopify reports.
     if (isName(start, end, 'raw')) {
-      if (strip(end, markupEnd) !== '') {
+      if (skip(end, markupEnd) !== markupEnd) {
         throw syntaxError(start, 'Tag "raw" takes no arguments');
       }
       const bodyEnd = skipBody(close + 2, start, 'raw');
@@ -341,12 +333,13 @@ export function tokenize(template: string): Token[] {
       checkInlineComment(open, start, markupEnd, close);
       return close + 2;
     }
+    const offset = skip(end, markupEnd);
     tokens.push({
       type: 'tag',
       name: template.slice(start, end),
-      markup: strip(end, markupEnd),
       start,
-      offset: skip(end, markupEnd),
+      offset,
+      end: trimEnd(offset, markupEnd),
     });
     return close + 2;
   }

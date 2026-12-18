@@ -117,7 +117,7 @@ export function parse(template: string): Node[] {
     }
     locate(token.start);
     if (token.type === 'output') {
-      const output = parseOutput(token.markup, token.offset, template);
+      const output = parseOutput(template, token.offset, token.end);
       const call = output.filters.at(0);
       if (call) {
         locate(call.start);
@@ -127,13 +127,13 @@ export function parse(template: string): Node[] {
       if (open) open.blank = false;
       continue;
     }
-    const { name, markup, offset } = token;
+    const { name, offset, end } = token;
     if (name === 'if' || name === 'unless') {
       if (stack.length >= limits.depth) {
         throw new LiquidLimitError('depth', limits.depth, line, column);
       }
       const branch: Branch = {
-        test: parseCondition(markup, offset, template),
+        test: parseCondition(template, offset, end),
         negate: name === 'unless',
         body: [],
         line,
@@ -148,9 +148,7 @@ export function parse(template: string): Node[] {
       // has the same keys in the same order, so the renderer sees one shape.
       const branch: Branch = {
         test:
-          name === 'elsif'
-            ? parseCondition(markup, offset, template)
-            : undefined,
+          name === 'elsif' ? parseCondition(template, offset, end) : undefined,
         negate: false,
         body: [],
         line,

@@ -9,9 +9,9 @@ const text = (value: string, start: number): Token => ({
 });
 const output = (markup: string, start: number, offset: number): Token => ({
   type: 'output',
-  markup,
   start,
   offset,
+  end: offset + markup.length,
 });
 const tag = (
   name: string,
@@ -21,9 +21,9 @@ const tag = (
 ): Token => ({
   type: 'tag',
   name,
-  markup,
   start,
   offset,
+  end: offset + markup.length,
 });
 
 /**

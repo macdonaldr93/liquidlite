@@ -33,7 +33,7 @@ describe('parse()', () => {
       'a',
       {
         type: 'output',
-        output: parseOutput('x', 4, template),
+        output: parseOutput(template, 4, 5),
         line: 1,
         column: 2,
       },
@@ -52,14 +52,14 @@ describe('parse()', () => {
         type: 'if',
         branches: [
           {
-            test: parseCondition('a', 6, template),
+            test: parseCondition(template, 6, 7),
             negate: false,
             body: ['1'],
             line: 1,
             column: 4,
           },
           {
-            test: parseCondition('b', 20, template),
+            test: parseCondition(template, 20, 21),
             negate: false,
             body: ['2'],
             line: 1,

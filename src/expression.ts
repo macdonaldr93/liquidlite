@@ -86,10 +86,12 @@ const COMMANDS = new Map<string, Command>(
   ])
 );
 
-let markup = '';
+// The markup being parsed is [offset, markupEnd) in template, and every
+// position is an offset into template.
 let template = '';
 let offset = 0;
-// The current token: its type and [start, pos) in markup.
+let markupEnd = 0;
+// The current token: its type and [start, pos).
 let type = -1; // end
 let start = 0;
 let pos = 0;
@@ -99,12 +101,15 @@ let last = 0;
 let depth = 0;
 
 const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
-const text = () => markup.slice(start, pos);
+const text = () => template.slice(start, pos);
+/** The code at `at`, or NaN past the markup, which no character test matches. */
+const char = (at: number) =>
+  at < markupEnd ? template.charCodeAt(at) : Number.NaN;
 
 function fail(at: number, message: string): never {
-  const { line, column } = lineColumn(template, offset + at);
+  const { line, column } = lineColumn(template, at);
   throw new LiquidSyntaxError(
-    `${message} in ${describeSource(markup)}`,
+    `${message} in ${describeSource(template.slice(offset, markupEnd))}`,
     line,
     column
   );
@@ -126,21 +131,18 @@ function expected(what: string): never {
 function lex(): number {
   const previous = type;
   last = pos;
-  while (isSpace(markup.charCodeAt(pos))) pos++;
+  while (isSpace(char(pos))) pos++;
   start = pos;
-  if (pos >= markup.length) return (type = -1 /* end */);
-  const code = markup.charCodeAt(pos++);
-  const next = markup.charCodeAt(pos);
+  if (pos >= markupEnd) return (type = -1 /* end */);
+  const code = char(pos++);
+  const next = char(pos);
   type = code;
   if (isDigit(code) || (code === 0x2d /* - */ && isDigit(next))) {
     // -?\d+(\.\d+)?, so `1.` and `1..3` leave the dots for later tokens.
-    while (isDigit(markup.charCodeAt(pos))) pos++;
-    if (
-      markup.charCodeAt(pos) === 0x2e /* . */ &&
-      isDigit(markup.charCodeAt(pos + 1))
-    ) {
+    while (isDigit(char(pos))) pos++;
+    if (char(pos) === 0x2e /* . */ && isDigit(char(pos + 1))) {
       pos++;
-      while (isDigit(markup.charCodeAt(pos))) pos++;
+      while (isDigit(char(pos))) pos++;
     }
     type = -3; /* number */
   } else if (code === 0x2e /* . */) {
@@ -162,11 +164,11 @@ function lex(): number {
     type = -5; /* comparison */
   } else if (code === 0x22 || code === 0x27) {
     // Liquid strings have no escapes: the next matching quote ends them.
-    const close = markup.indexOf(markup[start], pos);
-    if (close === -1) {
+    const close = template.indexOf(template[start], pos);
+    if (close === -1 || close >= markupEnd) {
       fail(
         start,
-        `String ${describeSource(markup.slice(start))} was not closed`
+        `String ${describeSource(template.slice(start, markupEnd))} was not closed`
       );
     }
     pos = close + 1;
@@ -176,32 +178,29 @@ function lex(): number {
     code === 0x5f
   ) {
     // [a-zA-Z_][\w-]*\?
-    while (
-      isWord(markup.charCodeAt(pos)) ||
-      markup.charCodeAt(pos) === 0x2d /* - */
-    ) {
+    while (isWord(char(pos)) || char(pos) === 0x2d /* - */) {
       pos++;
     }
-    if (markup.charCodeAt(pos) === 0x3f /* ? */) pos++;
+    if (char(pos) === 0x3f /* ? */) pos++;
     // contains is an operator unless it follows a dot.
     type =
       previous !== 0x2e /* . */ && pos - start === 8 && text() === 'contains'
         ? -5 /* comparison */
         : -2; /* name */
     // A lone ? or - lexes as punctuation that no rule accepts.
-  } else if (!'|:,[]()?-'.includes(markup[start])) {
+  } else if (!'|:,[]()?-'.includes(template[start])) {
     // Quote a whole surrogate pair.
-    if (code >= 0xd800 && code < 0xdc00) pos++;
+    if (code >= 0xd800 && code < 0xdc00 && pos < markupEnd) pos++;
     unexpected();
   }
   return type;
 }
 
-function begin(input: string, at: number, within: string): void {
-  markup = input;
-  offset = at;
+function begin(within: string, from: number, to: number): void {
   template = within;
-  pos = depth = 0;
+  pos = offset = from;
+  markupEnd = to;
+  depth = 0;
   type = -1; /* end */
   lex();
 }
@@ -231,7 +230,7 @@ function dynamic(expr: Expr): boolean {
 function badBound(at: number, end: number): never {
   fail(
     at,
-    `Range bound ${describeSource(markup.slice(at, end))} is not a number`
+    `Range bound ${describeSource(template.slice(at, end))} is not a number`
   );
 }
 
@@ -334,15 +333,15 @@ function filters(): FilterCall[] {
   const calls: FilterCall[] = [];
   while (type === 0x7c /* | */) {
     if (lex() !== -2 /* name */) expected('a filter name');
-    const call: FilterCall = { name: text(), args: [], start: offset + start };
+    const call: FilterCall = { name: text(), args: [], start };
     calls.push(call);
     if (lex() !== 0x3a /* : */) continue;
     do {
       const token = lex();
       // A name followed by a colon is a keyword.
       let at = pos;
-      while (isSpace(markup.charCodeAt(at))) at++;
-      if (token === -2 /* name */ && markup.charCodeAt(at) === 0x3a /* : */) {
+      while (isSpace(char(at))) at++;
+      if (token === -2 /* name */ && char(at) === 0x3a /* : */) {
         const name = text();
         lex();
         lex();
@@ -361,16 +360,11 @@ function end(): void {
 }
 
 /**
- * Parses the markup of an output, `markup`, which starts at `offset` in
- * `within`, the whole template. Throws LiquidSyntaxError, positioned in
- * `within`.
+ * Parses the markup of an output, [`from`, `to`) in `within`, the whole
+ * template. Throws LiquidSyntaxError, positioned in `within`.
  */
-export function parseOutput(
-  markup: string,
-  offset: number,
-  within: string
-): Output {
-  begin(markup, offset, within);
+export function parseOutput(within: string, from: number, to: number): Output {
+  begin(within, from, to);
   const expr = type === -1 /* end */ ? NIL : expression();
   const chain = filters();
   end();
@@ -401,12 +395,8 @@ function comparison(): Expr {
  * Parses an if condition: comparisons joined by and/or, folded from the right without recursion. Same arguments as
  * parseOutput.
  */
-export function parseCondition(
-  markup: string,
-  offset: number,
-  within: string
-): Expr {
-  begin(markup, offset, within);
+export function parseCondition(within: string, from: number, to: number): Expr {
+  begin(within, from, to);
   let node = comparison();
   // The innermost logic node, whose right side the next operator takes over.
   let tail: Logic | undefined;
