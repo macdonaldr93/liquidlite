@@ -12,7 +12,7 @@ import {
   type Output,
 } from './expression.ts';
 import { limits } from './limits.ts';
-import { tokenize } from './tokenize.ts';
+import { isSpace, tokenize } from './tokenize.ts';
 
 /** A position in the template, for errors raised while rendering. */
 interface At {
@@ -67,6 +67,13 @@ const UNSUPPORTED = [
   'doc',
 ];
 
+function isBlankText(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    if (!isSpace(text.charCodeAt(i))) return false;
+  }
+  return true;
+}
+
 /**
  * Parses `template` into nodes. Throws LiquidSyntaxError for a template that
  * isn't valid, and LiquidLimitError when blocks nest too deeply.
@@ -80,18 +87,22 @@ export function parse(template: string): Node[] {
   let line = 1;
   let lineStart = 0;
   let newline = template.indexOf('\n');
+  let column = 1;
 
-  /** The position of `offset`, which must not be before the last one. */
-  function locate(offset: number): At {
+  /**
+   * Moves `line` and `column` to `offset`, which must not be before the last
+   * one.
+   */
+  function locate(offset: number): void {
     while (newline !== -1 && newline < offset) {
       line++;
       lineStart = newline + 1;
       newline = template.indexOf('\n', lineStart);
     }
-    return { line, column: offset - lineStart + 1 };
+    column = offset - lineStart + 1;
   }
 
-  function fail(at: At, message: string): never {
+  function fail(message: string, at: At = { line, column }): never {
     throw new LiquidSyntaxError(message, at.line, at.column);
   }
 
@@ -99,48 +110,50 @@ export function parse(template: string): Node[] {
     const open = stack.at(-1);
     if (token.type === 'text') {
       body.push(token.value);
-      if (open && (token.raw || /[^\t-\r ]/.test(token.value))) {
+      if (open?.blank === true && (token.raw || !isBlankText(token.value))) {
         open.blank = false;
       }
       continue;
     }
-    const at = locate(token.start);
+    locate(token.start);
     if (token.type === 'output') {
       const output = parseOutput(token.source, token.offset, template);
       const call = output.filters.at(0);
       if (call) {
-        fail(locate(call.start), `Unknown filter ${describeSource(call.name)}`);
+        locate(call.start);
+        fail(`Unknown filter ${describeSource(call.name)}`);
       }
-      body.push({ type: 'output', output, line: at.line, column: at.column });
+      body.push({ type: 'output', output, line, column });
       if (open) open.blank = false;
       continue;
     }
     const { name, args, offset } = token;
     if (name === 'if' || name === 'unless') {
       if (stack.length >= limits.depth) {
-        throw new LiquidLimitError('depth', limits.depth, at.line, at.column);
+        throw new LiquidLimitError('depth', limits.depth, line, column);
       }
       const branch: Branch = {
         test: parseCondition(args, offset, template),
         negate: name === 'unless',
         body: [],
-        line: at.line,
-        column: at.column,
+        line,
+        column,
       };
       const branches = [branch];
       body.push({ type: 'if', branches });
       stack.push({ name, branches, blank: true });
       body = branch.body;
     } else if (open && MIDDLE[open.name]?.includes(name) === true) {
-      // Branches after an else are parsed but never reached.
+      // Branches after an else are parsed but never reached. Every branch
+      // has the same keys in the same order, so the renderer sees one shape.
       const branch: Branch = {
+        test:
+          name === 'elsif' ? parseCondition(args, offset, template) : undefined,
         negate: false,
         body: [],
-        line: at.line,
-        column: at.column,
+        line,
+        column,
       };
-      if (name === 'elsif')
-        branch.test = parseCondition(args, offset, template);
       open.branches.push(branch);
       body = branch.body;
     } else if (open && name === `end${open.name}`) {
@@ -159,21 +172,20 @@ export function parse(template: string): Node[] {
         body = root;
       }
     } else if (UNSUPPORTED.includes(name)) {
-      fail(at, `Tag ${describeSource(name)} is not supported`);
+      fail(`Tag ${describeSource(name)} is not supported`);
     } else if (name === 'else' || name === 'elsif' || name.startsWith('end')) {
       fail(
-        at,
         `Unexpected tag ${describeSource(name)}, ${open ? `expected {% end${open.name} %}` : 'no block is open'}`
       );
     } else {
-      fail(at, `Unknown tag ${describeSource(name)}`);
+      fail(`Unknown tag ${describeSource(name)}`);
     }
   }
   const open = stack.at(-1);
   if (open) {
     fail(
-      open.branches[0],
-      `Tag "${open.name}" was never closed with {% end${open.name} %}`
+      `Tag "${open.name}" was never closed with {% end${open.name} %}`,
+      open.branches[0]
     );
   }
   return root;

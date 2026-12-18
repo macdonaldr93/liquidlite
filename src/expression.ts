@@ -31,6 +31,8 @@ export type Expr =
   // `a and (b or c)`.
   | { kind: 'logic'; op: 'and' | 'or'; left: Expr; right: Expr };
 
+type Logic = Extract<Expr, { kind: 'logic' }>;
+
 export type CompareOp = '==' | '!=' | '<' | '>' | '<=' | '>=' | 'contains';
 
 /** size, first or last after a dot, which apply when no key has the name. */
@@ -183,7 +185,7 @@ function lex(): number {
     if (source.charCodeAt(pos) === 0x3f /* ? */) pos++;
     // contains is an operator unless it follows a dot.
     type =
-      previous !== 0x2e /* . */ && text() === 'contains'
+      previous !== 0x2e /* . */ && pos - start === 8 && text() === 'contains'
         ? -5 /* comparison */
         : -2; /* name */
     // A lone ? or - lexes as punctuation that no rule accepts.
@@ -277,7 +279,7 @@ function expression(): Expr {
       if (type === 0x2e /* . */) {
         if (lex() !== -2 /* name */) expected('a name');
         const name = text();
-        keys.push(COMMANDS.get(name) ?? name);
+        keys.push((name.length < 6 ? COMMANDS.get(name) : undefined) ?? name);
         lex();
       } else if (type === 0x5b /* [ */) {
         keys.push(key(bracketed()));
@@ -405,19 +407,23 @@ export function parseCondition(
   within: string
 ): Expr {
   begin(markup, offset, within);
-  const operands = [comparison()];
-  const ops: ('and' | 'or')[] = [];
-  for (;;) {
-    const word = text();
-    if (type !== -2 /* name */ || (word !== 'and' && word !== 'or')) break;
-    ops.push(word);
+  let node = comparison();
+  // The innermost logic node, whose right side the next operator takes over.
+  let tail: Logic | undefined;
+  while (type === -2 /* name */) {
+    const op = text();
+    if (op !== 'and' && op !== 'or') break;
     lex();
-    operands.push(comparison());
+    const next: Logic = {
+      kind: 'logic',
+      op,
+      left: tail ? tail.right : node,
+      right: comparison(),
+    };
+    if (tail) tail.right = next;
+    else node = next;
+    tail = next;
   }
   end();
-  let node = operands[ops.length];
-  for (let i = ops.length; i-- > 0;) {
-    node = { kind: 'logic', op: ops[i], left: operands[i], right: node };
-  }
   return node;
 }
