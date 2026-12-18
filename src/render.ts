@@ -6,9 +6,9 @@ import { limits } from './limits.ts';
 import type { Node } from './parse.ts';
 import {
   compare,
+  dig,
   isBlank,
   isEmpty,
-  lookup,
   position,
   toOutput,
   truthy,
@@ -31,22 +31,8 @@ function evaluate(expr: Expr, scope: object): unknown {
     case 'special':
       // Alone, empty and blank are true; comparisons handle them below.
       return expr;
-    case 'path': {
-      const { root } = expr;
-      let value = lookup(
-        scope,
-        typeof root === 'string' ? root : evaluate(root, scope)
-      );
-      for (const key of expr.keys) {
-        value =
-          typeof key !== 'object'
-            ? lookup(value, key)
-            : 'command' in key
-              ? lookup(value, key.command, true)
-              : lookup(value, evaluate(key, scope));
-      }
-      return value;
-    }
+    case 'path':
+      return dig(scope, expr.root, expr.keys, evaluate);
     case 'range':
       throw new LiquidRenderError(
         'Ranges are only supported in for loops',

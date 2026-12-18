@@ -39,6 +39,97 @@ describe('render()', () => {
     ).toBe('2|3|3|1');
   });
 
+  describe('paths', () => {
+    it('reads string keys through objects, Maps and null prototypes', () => {
+      const bare = Object.assign(Object.create(null) as object, { c: 'd' });
+      const variables = {
+        m: new Map<unknown, unknown>([
+          ['a', { b: bare }],
+          [1, 'one'],
+        ]),
+      };
+      expect(run('{{ m.a.b.c }}|{{ m.x.y }}|{{ m["a"].b.c }}', variables)).toBe(
+        'd||d'
+      );
+    });
+
+    it('gives nil for string keys of arrays, strings and numbers', () => {
+      const variables = { a: [1], s: 'abc', n: 5, nil: null };
+      expect(
+        run('[{{ a.x }}][{{ s.length }}][{{ n.x }}][{{ nil.x }}]', variables)
+      ).toBe('[][][][]');
+    });
+
+    it('treats an array as an array, whatever its prototype', () => {
+      const a = Object.setPrototypeOf([1, 2], Map.prototype) as object;
+      const hidden = new Proxy([], {
+        getPrototypeOf() {
+          throw new Error('boom');
+        },
+      });
+      expect(run('[{{ a.x }}][{{ k }}]', { a, k: hidden })).toBe('[][]');
+    });
+
+    it('calls functions in a path with their owner as this', () => {
+      const owners: unknown[] = [];
+      const map = new Map<string, unknown>();
+      const object = {
+        f(this: unknown) {
+          owners.push(this);
+          return map;
+        },
+      };
+      map.set('g', function (this: unknown) {
+        owners.push(this);
+        return 'x';
+      });
+      expect(run('{{ o.f.g }}', { o: object })).toBe('x');
+      expect(owners).toEqual([object, map]);
+    });
+
+    it('converts instances found in a path, but not plain objects', () => {
+      class Item {
+        toLiquid() {
+          return { name: 'a', toLiquid: () => 'unused' };
+        }
+      }
+      class Json {
+        toJSON() {
+          return { name: 'b' };
+        }
+      }
+      expect(
+        run('{{ x.item.name }}|{{ x.json.name }}', {
+          x: { item: new Item(), json: new Json() },
+        })
+      ).toBe('a|b');
+    });
+
+    it('checks an object again after a computed key runs data code', () => {
+      const a: Record<string, unknown> = { x: 'own' };
+      const key = {
+        get name() {
+          Object.setPrototypeOf(a, Array.prototype);
+          return 'x';
+        },
+      };
+      expect(run('[{{ a[k.name] }}]', { a, k: key })).toBe('[]');
+    });
+
+    it('wraps errors from any step in a LiquidRenderError', () => {
+      const proxy = new Proxy(
+        {},
+        {
+          getPrototypeOf() {
+            throw new Error('boom');
+          },
+        }
+      );
+      const error = renderError('{{ a.b.c }}', { a: { b: proxy } });
+      expect((error.cause as Error).message).toBe('boom');
+    });
+  });
+
   it('prints nothing for an empty output', () => {
     expect(run('[{{ }}]')).toBe('[]');
   });

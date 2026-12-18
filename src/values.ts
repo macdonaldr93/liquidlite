@@ -7,7 +7,7 @@ import {
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
-import type { CompareOp } from './expression.ts';
+import type { CompareOp, Expr, Key } from './expression.ts';
 import { limits } from './limits.ts';
 
 /**
@@ -79,7 +79,10 @@ function convert(value: unknown): unknown {
   if (typeof value !== 'object' || value === null) {
     return typeof value === 'function' ? undefined : value;
   }
-  if (Array.isArray(value) || isHash(value)) return value;
+  return Array.isArray(value) || isHash(value) ? value : instance(value);
+}
+
+function instance(value: object): unknown {
   const { toLiquid, toJSON } = value as Record<string, unknown>;
   return typeof toLiquid === 'function'
     ? (toLiquid.call(value) as unknown)
@@ -156,6 +159,69 @@ export function lookup(
   } catch (cause) {
     fail('Looking up a variable threw an error', cause);
   }
+}
+
+/**
+ * Looks up a variable: `root` in `scope`, then each key in turn, as lookup()
+ * does. `evaluate` gives the value of a computed key.
+ */
+export function dig(
+  scope: object,
+  root: string | Expr,
+  keys: Key[],
+  evaluate: (expr: Expr, scope: object) => unknown
+): unknown {
+  let value: unknown = scope;
+  // Lookups dominate render time, so string keys skip lookup(). `plain`
+  // marks a value already found to be a plain object, with no template or
+  // data code run since.
+  let plain = false;
+  for (let i = -1; i < keys.length; i++) {
+    const key = i < 0 ? root : keys[i];
+    if (typeof key !== 'string') {
+      value =
+        typeof key === 'number'
+          ? lookup(value, key)
+          : 'command' in key
+            ? lookup(value, key.command, true)
+            : lookup(value, evaluate(key, scope));
+      plain = false;
+      continue;
+    }
+    try {
+      if (!plain && !isObject(value)) {
+        value =
+          !Array.isArray(value) && value instanceof Map && value.has(key)
+            ? resolve(value.get(key), value)
+            : undefined;
+        continue;
+      }
+      const object = value as Record<string, unknown>;
+      plain = false;
+      if (!Object.hasOwn(object, key)) {
+        value = undefined;
+        continue;
+      }
+      const found = object[key];
+      if (typeof found === 'function') {
+        value = resolve(found, object);
+      } else if (!Array.isArray(found) && isObject(found)) {
+        value = found;
+        plain = true;
+      } else {
+        value =
+          Array.isArray(found) ||
+          found instanceof Map ||
+          typeof found !== 'object' ||
+          found === null
+            ? found
+            : instance(found);
+      }
+    } catch (cause) {
+      fail('Looking up a variable threw an error', cause);
+    }
+  }
+  return value;
 }
 
 /** Only nil and false are falsy. */
