@@ -1,0 +1,23 @@
+{
+  "output.nil": {
+    "output": "[][][]"
+  },
+  "output.scalars": {
+    "output": "true|false|5|-3|0|1.5|12345678901234567890"
+  },
+  "output.array-flatten": {
+    "output": "123truea"
+  },
+  "output.array-with-hash": {
+    "output": "1{\"a\"=>[4, nil]}"
+  },
+  "output.hash": {
+    "output": "{\"k\"=>1, \"n\"=>[1, {\"z\"=>nil}], \"f\"=>1.5, \"t\"=>true, \"b\"=>12345678901234567890, \"e\"=>{}, \"l\"=>[]}"
+  },
+  "output.hash-strings": {
+    "output": "{\"a\\\"b\"=>\"q\\\"\\\\\", \"c\"=>\"\\u0000\\u0001\\a\\b\\t\\n\\v\\f\\r\\e\\u001F\\u007F\\u0085\\u009F é\\u2028\\u2029😀\", \"d\"=>\"\\#{x} \\#$x \\#@x #x\"}"
+  },
+  "output.hash-nested-in-array": {
+    "output": "{\"a\"=>[[]]}{}"
+  }
+}

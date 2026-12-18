@@ -1,0 +1,128 @@
+{
+  "compare.array-equal": {
+    "output": "y"
+  },
+  "compare.array-unequal": {
+    "output": "n"
+  },
+  "compare.hash-equal": {
+    "output": "y"
+  },
+  "compare.hash-unequal": {
+    "output": "n"
+  },
+  "compare.integer-float": {
+    "output": "y"
+  },
+  "compare.integer-float-variables": {
+    "output": "y"
+  },
+  "compare.string-number": {
+    "output": "n"
+  },
+  "compare.not-equal": {
+    "output": "y"
+  },
+  "compare.nil-nil": {
+    "output": "y"
+  },
+  "compare.strings-lexical": {
+    "output": "y"
+  },
+  "compare.numbers": {
+    "output": "y"
+  },
+  "compare.bigint": {
+    "output": "y"
+  },
+  "compare.number-string": {
+    "error": "Liquid::ArgumentError"
+  },
+  "compare.string-number-order": {
+    "error": "Liquid::ArgumentError"
+  },
+  "compare.number-nil": {
+    "output": "n"
+  },
+  "compare.array-order": {
+    "output": "n"
+  },
+  "compare.empty-string": {
+    "output": "y"
+  },
+  "compare.empty-array": {
+    "output": "y"
+  },
+  "compare.empty-hash": {
+    "output": "y"
+  },
+  "compare.empty-nil": {
+    "output": "n"
+  },
+  "compare.empty-space": {
+    "output": "n"
+  },
+  "compare.empty-not": {
+    "output": "y"
+  },
+  "compare.blank-nil": {
+    "output": "y"
+  },
+  "compare.blank-false": {
+    "output": "y"
+  },
+  "compare.blank-whitespace": {
+    "output": "y"
+  },
+  "compare.blank-array": {
+    "output": "y"
+  },
+  "compare.blank-hash": {
+    "output": "y"
+  },
+  "compare.blank-zero": {
+    "output": "n"
+  },
+  "compare.blank-nbsp": {
+    "output": "n"
+  },
+  "compare.contains-string": {
+    "output": "y"
+  },
+  "compare.contains-string-number": {
+    "output": "y"
+  },
+  "compare.contains-array": {
+    "output": "y"
+  },
+  "compare.contains-array-string": {
+    "output": "n"
+  },
+  "compare.contains-hash-key": {
+    "output": "y"
+  },
+  "compare.contains-nil": {
+    "output": "n"
+  },
+  "compare.contains-number": {
+    "output": "n"
+  },
+  "compare.truthy-zero": {
+    "output": "y"
+  },
+  "compare.truthy-empty-string": {
+    "output": "y"
+  },
+  "compare.truthy-empty-array": {
+    "output": "y"
+  },
+  "compare.truthy-false-string": {
+    "output": "y"
+  },
+  "compare.falsy-false": {
+    "output": "n"
+  },
+  "compare.falsy-nil": {
+    "output": "n"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "lookup.own-size-wins": {
+    "output": "9|9|F|2|"
+  },
+  "lookup.hash-commands": {
+    "output": "2|a1|2|a||0|"
+  },
+  "lookup.array-index": {
+    "output": "1|3|1|||1|3|||0"
+  },
+  "lookup.array-name-keys": {
+    "output": "|||7"
+  },
+  "lookup.string": {
+    "output": "|a|c|3||||"
+  },
+  "lookup.string-astral": {
+    "output": "3|😀|😀"
+  },
+  "lookup.hash-integer-key": {
+    "output": "|zero"
+  },
+  "lookup.number-size": {
+    "output": "8||9||"
+  },
+  "lookup.scalars": {
+    "output": "|||"
+  },
+  "lookup.prototype-names": {
+    "output": "||||||||||"
+  },
+  "lookup.nested": {
+    "output": "C|D"
+  }
+}

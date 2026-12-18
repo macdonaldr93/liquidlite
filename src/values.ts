@@ -1,0 +1,344 @@
+// Value semantics for rendering: lookups, truthiness, comparisons and the
+// text a value prints as. Template-supplied names are checked with
+// Object.hasOwn, so no lookup reaches a prototype.
+import {
+  describeSource,
+  LiquidError,
+  LiquidLimitError,
+  LiquidRenderError,
+} from './errors.ts';
+import type { CompareOp } from './expression.ts';
+
+/**
+ * Shared module state: the renderer sets it before each tag or output, so
+ * errors raised here point at it.
+ */
+export const position = { line: 1, column: 1 };
+
+/**
+ * Throws a LiquidRenderError at `position` with `cause` attached, or
+ * rethrows `cause` when it is already a LiquidError.
+ */
+function fail(message: string, cause?: unknown): never {
+  let known = false;
+  try {
+    // instanceof can itself throw, through a Proxy's getPrototypeOf trap.
+    known = cause instanceof LiquidError;
+  } catch {
+    // Unknown, so it gets wrapped.
+  }
+  if (known) throw cause;
+  throw new LiquidRenderError(message, position.line, position.column, {
+    cause,
+  });
+}
+
+/** Caps how deeply values nest, so hostile data can't overflow the stack. */
+function check(depth: number): void {
+  if (depth >= 100) {
+    throw new LiquidLimitError('depth', 100, position.line, position.column);
+  }
+}
+
+/** A plain or null-prototype object. */
+function isObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) return false;
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === null || proto === Object.prototype;
+}
+
+/** A Liquid hash: a plain or null-prototype object, or a Map. */
+const isHash = (value: unknown): value is object =>
+  value instanceof Map || isObject(value);
+
+const entries = (hash: object): [unknown, unknown][] =>
+  hash instanceof Map ? [...hash] : Object.entries(hash);
+
+const has = (hash: object, key: unknown): boolean =>
+  hash instanceof Map
+    ? hash.has(key)
+    : typeof key === 'string' && Object.hasOwn(hash, key);
+
+const get = (hash: object, key: unknown): unknown =>
+  hash instanceof Map
+    ? hash.get(key)
+    : (hash as Record<string, unknown>)[key as string];
+
+/** Functions are only called by an explicit lookup; elsewhere they are nil. */
+const isNil = (value: unknown): boolean =>
+  value == null || typeof value === 'function';
+
+/** A class instance becomes its toLiquid(), falling back to toJSON(). */
+function convert(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null) {
+    return typeof value === 'function' ? undefined : value;
+  }
+  if (Array.isArray(value) || isHash(value)) return value;
+  const { toLiquid, toJSON } = value as Record<string, unknown>;
+  return typeof toLiquid === 'function'
+    ? (toLiquid.call(value) as unknown)
+    : typeof toJSON === 'function'
+      ? (toJSON.call(value) as unknown)
+      : value;
+}
+
+function resolve(value: unknown, owner: unknown): unknown {
+  return convert(
+    typeof value === 'function'
+      ? (value as (this: unknown) => unknown).call(owner)
+      : value
+  );
+}
+
+function find(object: unknown, key: unknown, command: boolean): unknown {
+  if (isObject(object)) {
+    if (typeof key === 'string' && Object.hasOwn(object, key)) {
+      return resolve(object[key], object);
+    }
+  } else if (Array.isArray(object)) {
+    if (Number.isInteger(key)) return resolve(object.at(key as number), object);
+  } else if (object instanceof Map && object.has(key)) {
+    return resolve(object.get(key), object);
+  }
+  const first = key === 'first';
+  if (!command || (!first && key !== 'last' && key !== 'size')) {
+    return undefined;
+  }
+  if (typeof object === 'string') {
+    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- code points are what Liquid counts
+    const chars = [...object];
+    return key === 'size' ? chars.length : (chars.at(first ? 0 : -1) ?? '');
+  }
+  if (Array.isArray(object)) {
+    return key === 'size'
+      ? object.length
+      : resolve(object.at(first ? 0 : -1), object);
+  }
+  if (isHash(object)) {
+    if (key === 'size') {
+      return object instanceof Map ? object.size : Object.keys(object).length;
+    }
+    return first ? entries(object)[0] : undefined;
+  }
+  if (key === 'size') {
+    if (Number.isInteger(object)) return 8;
+    if (typeof object === 'bigint') {
+      const hex = (object < 0 ? -object : object).toString(16);
+      return Math.max(8, Math.ceil(hex.length / 2));
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Looks up `key` in `object`, giving undefined (nil) when nothing is there.
+ * - Objects match own keys only; Maps match any key.
+ * - Arrays take integer indexes, with negatives counting from the end.
+ * - `command` marks a dotted size, first or last, which applies when no key
+ *   has the name.
+ * - A function found is called with its owner as `this`, and a class
+ *   instance becomes its toLiquid(), falling back to toJSON().
+ * - Anything these throw becomes a LiquidRenderError.
+ */
+export function lookup(
+  object: unknown,
+  key: unknown,
+  command = false
+): unknown {
+  try {
+    return find(object, key, command);
+  } catch (cause) {
+    fail('Looking up a variable threw an error', cause);
+  }
+}
+
+/** Only nil and false are falsy. */
+export const truthy = (value: unknown): boolean =>
+  value != null && value !== false;
+
+const isNumber = (value: unknown): value is number | bigint =>
+  typeof value === 'number' || typeof value === 'bigint';
+
+function same(left: unknown, right: unknown, depth: number): boolean {
+  if (left === right || (isNil(left) && isNil(right))) return true;
+  // Loose == compares a bigint with a number by value.
+  if (isNumber(left) && isNumber(right)) return left == right;
+  const list = Array.isArray(left);
+  if (!(list ? Array.isArray(right) : isHash(left) && isHash(right))) {
+    return false;
+  }
+  check(depth++);
+  if (list) {
+    const other = right as unknown[];
+    return (
+      left.length === other.length &&
+      left.every((item, index) => same(item, other[index], depth))
+    );
+  }
+  const pairs = entries(left as object);
+  return (
+    pairs.length === entries(right as object).length &&
+    pairs.every(
+      ([key, value]) =>
+        has(right as object, key) &&
+        same(value, get(right as object, key), depth)
+    )
+  );
+}
+
+const empty = (value: unknown): boolean =>
+  value === '' ||
+  (Array.isArray(value)
+    ? value.length === 0
+    : value instanceof Map
+      ? value.size === 0
+      : isObject(value) && Object.keys(value).length === 0);
+
+const blank = (value: unknown): boolean =>
+  isNil(value) ||
+  value === false ||
+  (typeof value === 'string' ? !/[^ \t\n\v\f\r]/.test(value) : empty(value));
+
+/** Turns anything `fn` throws into a LiquidRenderError. */
+const guard =
+  <A extends unknown[]>(fn: (...args: A) => boolean) =>
+  (...args: A): boolean => {
+    try {
+      return fn(...args);
+    } catch (cause) {
+      fail('Comparing values threw an error', cause);
+    }
+  };
+
+/** Arrays and hashes compare by value; strings and numbers never match. */
+export const equals = guard((left: unknown, right: unknown) =>
+  same(left, right, 0)
+);
+
+/** Matches '', [] and {}. */
+export const isEmpty = guard(empty);
+
+/** Matches nil, false, whitespace-only strings, [] and {}. */
+export const isBlank = guard(blank);
+
+function evaluate(op: CompareOp, left: unknown, right: unknown): boolean {
+  if (op === '==') return same(left, right, 0);
+  if (op === '!=') return !same(left, right, 0);
+  if (op === 'contains') {
+    if (!truthy(left) || !truthy(right)) return false;
+    if (typeof left === 'string') return left.includes(stringify(right, false));
+    if (Array.isArray(left)) return left.some((item) => same(item, right, 0));
+    return isHash(left) && has(left, right);
+  }
+  const ordered = (value: unknown) =>
+    isNumber(value) || typeof value === 'string';
+  if (!ordered(left) || !ordered(right)) return false;
+  if (isNumber(left) !== isNumber(right)) {
+    fail(
+      `Comparison of ${
+        typeof left === 'string'
+          ? `String with ${String(right)}`
+          : `${Number.isInteger(left) || typeof left === 'bigint' ? 'Integer' : 'Float'} with String`
+      } failed`
+    );
+  }
+  const a = left as number;
+  const b = right as number;
+  return op === '<'
+    ? a < b
+    : op === '>'
+      ? a > b
+      : op === '<='
+        ? a <= b
+        : a >= b;
+}
+
+/**
+ * Evaluates a condition's comparison.
+ * - == and != compare by value, as equals() does.
+ * - <, >, <= and >= give false unless both sides are numbers or strings;
+ *   a number against a string throws.
+ * - contains checks for a substring of a string, an element of an array or
+ *   a key of a hash, and is false when either side is nil or false.
+ */
+export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
+  try {
+    return evaluate(op, left, right);
+  } catch (cause) {
+    fail(`Comparison with ${describeSource(op)} threw an error`, cause);
+  }
+}
+
+function inspect(value: unknown, seen: unknown[]): string {
+  value = convert(value);
+  if (value == null) return 'nil';
+  if (typeof value === 'string') {
+    // Quotes, controls and line separators get escapes, and #{, #$ and #@
+    // a backslash, so the text can't read as interpolation.
+    return `"${value.replace(
+      // eslint-disable-next-line no-control-regex -- they are what it escapes
+      /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
+      (c) => {
+        const named = '"\\#\x07\b\t\n\v\f\r\x1b'.indexOf(c);
+        return named < 0
+          ? `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`
+          : `\\${'"\\#abtnvfre'[named]}`;
+      }
+    )}"`;
+  }
+  const list = Array.isArray(value);
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
+  if (!list && !isHash(value)) return String(value);
+  if (seen.includes(value)) return list ? '[...]' : '{...}';
+  check(seen.push(value) - 1);
+  const text = list
+    ? `[${(value as unknown[]).map((item) => inspect(item, seen)).join(', ')}]`
+    : `{${entries(value)
+        .map(([key, item]) => `${inspect(key, seen)}=>${inspect(item, seen)}`)
+        .join(', ')}}`;
+  seen.pop();
+  return text;
+}
+
+/**
+ * `flat` spreads arrays into the text; otherwise arrays print in inspect
+ * form. `seen` holds the arrays being spread.
+ */
+function stringify(value: unknown, flat: boolean, seen?: unknown[]): string {
+  if (typeof value === 'string') return value;
+  value = convert(value);
+  if (value == null) return '';
+  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
+  if (!Array.isArray(value) && !isHash(value)) return String(value);
+  if (!flat || !Array.isArray(value)) return inspect(value, []);
+  // Shopify overflows the stack here; failing cleanly is deliberate.
+  seen ??= [];
+  if (seen.includes(value)) fail("Array contains itself and can't be printed");
+  check(seen.push(value) - 1);
+  let text = '';
+  for (const item of value) text += stringify(item, true, seen);
+  seen.pop();
+  return text;
+}
+
+function print(value: unknown, flat: boolean): string {
+  if (typeof value === 'string') return value;
+  try {
+    return stringify(value, flat);
+  } catch (cause) {
+    fail('Printing a value threw an error', cause);
+  }
+}
+
+/**
+ * The text of a value inside other text, as `contains` and filters see it:
+ * nil is '', and arrays and hashes print in inspect form, such as
+ * `[1, "a"]` and `{"k"=>nil}`.
+ */
+export const toText = (value: unknown): string => print(value, false);
+
+/**
+ * The text `{{ }}` prints for a value: as toText(), except that arrays are
+ * flattened and joined with nothing.
+ */
+export const toOutput = (value: unknown): string => print(value, true);

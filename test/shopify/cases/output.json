@@ -1,0 +1,98 @@
+[
+  {
+    "id": "output.nil",
+    "template": "[{{ x }}][{{ nil }}][{{ n }}]",
+    "variables": {
+      "n": null
+    }
+  },
+  {
+    "id": "output.scalars",
+    "template": "{{ t }}|{{ f }}|{{ n }}|{{ m }}|{{ z }}|{{ x }}|{{ b }}",
+    "variables": {
+      "t": true,
+      "f": false,
+      "n": 5,
+      "m": -3,
+      "z": 0,
+      "x": {
+        "$float": "1.5"
+      },
+      "b": {
+        "$bigint": "12345678901234567890"
+      }
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "output.array-flatten",
+    "template": "{{ x }}",
+    "variables": {
+      "x": [1, [2, null, [3, [true]]], "a", []]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "output.array-with-hash",
+    "template": "{{ x }}",
+    "variables": {
+      "x": [
+        1,
+        {
+          "a": [4, null]
+        }
+      ]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "output.hash",
+    "template": "{{ h }}",
+    "variables": {
+      "h": {
+        "k": 1,
+        "n": [
+          1,
+          {
+            "z": null
+          }
+        ],
+        "f": {
+          "$float": "1.5"
+        },
+        "t": true,
+        "b": {
+          "$bigint": "12345678901234567890"
+        },
+        "e": {},
+        "l": []
+      }
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "output.hash-strings",
+    "template": "{{ h }}",
+    "variables": {
+      "h": {
+        "a\"b": "q\"\\",
+        "c": "\u0000\u0001\u0007\b\t\n\u000b\f\r\u001b\u001f é  😀",
+        "d": "#{x} #$x #@x #x"
+      }
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "output.hash-nested-in-array",
+    "template": "{{ x }}",
+    "variables": {
+      "x": [
+        {
+          "a": [[]]
+        },
+        [{}]
+      ]
+    },
+    "todo": "needs the 2.0 renderer"
+  }
+]

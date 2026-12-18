@@ -1,0 +1,118 @@
+[
+  {
+    "id": "lookup.own-size-wins",
+    "template": "{{ h.size }}|{{ h[\"size\"] }}|{{ h.first }}|{{ l.size }}|{{ l[\"size\"] }}",
+    "variables": {
+      "h": {
+        "size": 9,
+        "first": "F"
+      },
+      "l": [1, 2]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.hash-commands",
+    "template": "{{ h.size }}|{{ h.first }}|{{ h.first.size }}|{{ h.first[0] }}|{{ h.last }}|{{ e.size }}|{{ e.first }}",
+    "variables": {
+      "h": {
+        "a": 1,
+        "b": 2
+      },
+      "e": {}
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.array-index",
+    "template": "{{ l[0] }}|{{ l[-1] }}|{{ l[-3] }}|{{ l[-4] }}|{{ l[3] }}|{{ l.first }}|{{ l.last }}|{{ e.first }}|{{ e.last }}|{{ e.size }}",
+    "variables": {
+      "l": [1, 2, 3],
+      "e": []
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.array-name-keys",
+    "template": "{{ l[\"0\"] }}|{{ l.length }}|{{ l.a }}|{{ l.first.first }}",
+    "variables": {
+      "l": [[7, 8]]
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.string",
+    "template": "{{ s[0] }}|{{ s.first }}|{{ s.last }}|{{ s.size }}|{{ e.first }}|{{ e.last }}|{{ s.length }}|{{ s[\"size\"] }}",
+    "variables": {
+      "s": "abc",
+      "e": ""
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.string-astral",
+    "template": "{{ u.size }}|{{ u.first }}|{{ u.last }}",
+    "variables": {
+      "u": "😀é😀"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.hash-integer-key",
+    "template": "{{ h[0] }}|{{ h[\"0\"] }}",
+    "variables": {
+      "h": {
+        "0": "zero"
+      }
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.number-size",
+    "template": "{{ n.size }}|{{ f.size }}|{{ b.size }}|{{ n.first }}|{{ n.last }}",
+    "variables": {
+      "n": 5,
+      "f": {
+        "$float": "1.5"
+      },
+      "b": {
+        "$bigint": "1180591620717411303424"
+      }
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.scalars",
+    "template": "{{ x.size }}|{{ t.size }}|{{ t.first }}|{{ missing.a.b }}",
+    "variables": {
+      "t": true
+    }
+  },
+  {
+    "id": "lookup.prototype-names",
+    "template": "{{ h.constructor }}|{{ h.__proto__ }}|{{ h.toString }}|{{ h.hasOwnProperty }}|{{ h.valueOf }}|{{ constructor }}|{{ __proto__ }}|{{ l.constructor }}|{{ s.constructor }}|{{ s.length }}|{{ l.map }}",
+    "variables": {
+      "h": {},
+      "l": [1],
+      "s": "x"
+    },
+    "todo": "needs the 2.0 renderer"
+  },
+  {
+    "id": "lookup.nested",
+    "template": "{{ a.b[0].c }}|{{ a[\"b\"][-1][\"c\"] }}",
+    "variables": {
+      "a": {
+        "b": [
+          {
+            "c": "C"
+          },
+          {
+            "c": "D"
+          }
+        ]
+      }
+    },
+    "todo": "needs the 2.0 renderer"
+  }
+]
