@@ -30,7 +30,9 @@
     "variables": {
       "x": [1, [2, null, [3, [true]]], "a", []]
     },
-    "todo": "needs the 2.0 renderer"
+    "todo": "needs the 2.0 renderer",
+    "escape": false,
+    "note": "Escaping mode escapes each element of a flattened array, which | escape can't express: it prints the array in inspect form."
   },
   {
     "id": "output.array-with-hash",
@@ -43,7 +45,9 @@
         }
       ]
     },
-    "todo": "needs the 2.0 renderer"
+    "todo": "needs the 2.0 renderer",
+    "escape": false,
+    "note": "Escaping mode escapes each element of a flattened array, which | escape can't express: it prints the array in inspect form."
   },
   {
     "id": "output.hash",
@@ -93,6 +97,8 @@
         [{}]
       ]
     },
-    "todo": "needs the 2.0 renderer"
+    "todo": "needs the 2.0 renderer",
+    "escape": false,
+    "note": "Escaping mode escapes each element of a flattened array, which | escape can't express: it prints the array in inspect form."
   }
 ]

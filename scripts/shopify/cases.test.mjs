@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { decodeValue, findDuplicateIds, parseCaseFile } from './cases.mjs';
+import {
+  decodeValue,
+  escapeVariant,
+  findDuplicateIds,
+  parseCaseFile,
+} from './cases.mjs';
 
 describe('parseCaseFile()', () => {
   it('accepts a well-formed case file', () => {
@@ -53,12 +58,87 @@ describe('parseCaseFile()', () => {
     ).toThrow(/a\.json case "a\.x".*vars/);
   });
 
+  it('requires escape: false on a case that assigns or captures', () => {
+    for (const template of [
+      '{% assign a = 1 %}',
+      '{%- capture a -%}{%- endcapture -%}',
+    ]) {
+      const text = JSON.stringify([{ id: 'a.x', template }]);
+      expect(() => parseCaseFile('a.json', text)).toThrow(
+        /a\.json case "a\.x".*escape: false/
+      );
+      const marked = JSON.stringify([{ id: 'a.x', template, escape: false }]);
+      expect(parseCaseFile('a.json', marked)).toHaveLength(1);
+    }
+  });
+
   it('rejects a bad tagged value in the variables', () => {
     const text =
       '[{ "id": "a.x", "template": "", "variables": { "n": { "$bigint": "1e3" } } }]';
     expect(() => parseCaseFile('a.json', text)).toThrow(
       /a\.json case "a\.x".*1e3/
     );
+  });
+});
+
+describe('escapeVariant()', () => {
+  it.each([
+    ['{{ x }}', '{{ x | escape }}'],
+    ['a{{ x | append: y }}b', 'a{{ x | append: y | escape }}b'],
+    ['{{- x -}}|{{x}}', '{{- x | escape -}}|{{x | escape}}'],
+    ['{{ "a|b" | append: "{" }}', '{{ "a|b" | append: "{" | escape }}'],
+    ['{{ x }}{{ y }}', '{{ x | escape }}{{ y | escape }}'],
+    ['{% if a %}{{ x }}{% endif %}', '{% if a %}{{ x | escape }}{% endif %}'],
+  ])('appends escape to %j', (template, variant) => {
+    expect(escapeVariant(template)).toBe(variant);
+  });
+
+  it.each([
+    '{{ x | escape }}',
+    '{{ x | escape_once | append: y }}',
+    '{{ x | raw }}',
+    '{{ x | h }}',
+    '{{ x | newline_to_br | escape }}',
+  ])('leaves %j, which takes charge of escaping, alone', (template) => {
+    expect(escapeVariant(template)).toBe(template);
+  });
+
+  it('escapes the result of newline_to_br like any other filter', () => {
+    expect(escapeVariant('{{ x | newline_to_br | append: y }}')).toBe(
+      '{{ x | newline_to_br | append: y | escape }}'
+    );
+  });
+
+  it('leaves empty outputs, raw bodies and comments alone', () => {
+    const template =
+      '{{ }}{% raw %}{{ x }}{% endraw %}{% comment %}{{ x }}{% endcomment %}';
+    expect(escapeVariant(template)).toBe(template);
+  });
+
+  it.each([
+    [
+      '{% comment %}{% comment %}{{ x }}{% endcomment %}{{ z }}{% endcomment %}{{ y }}',
+      '{% comment %}{% comment %}{{ x }}{% endcomment %}{{ z }}{% endcomment %}{{ y | escape }}',
+    ],
+    [
+      '{% comment %}{% raw %}{{ x }}{% endraw %}{% endcomment %}{{ y }}',
+      '{% comment %}{% raw %}{{ x }}{% endraw %}{% endcomment %}{{ y | escape }}',
+    ],
+    [
+      '{%- raw -%} {{ x }} {%- endraw -%}{{ y }}',
+      '{%- raw -%} {{ x }} {%- endraw -%}{{ y | escape }}',
+    ],
+    ['{{-}}{{ y }}', '{{-}}{{ y | escape }}'],
+    ['{{\n  x\n  | append: y\n}}', '{{\n  x\n  | append: y | escape\n}}'],
+    ['{{\tx\r}}', '{{\tx | escape\r}}'],
+    ['{{ "a|b" }}', '{{ "a|b" | escape }}'],
+  ])('finds the outputs of %j', (template, variant) => {
+    expect(escapeVariant(template)).toBe(variant);
+  });
+
+  it('leaves templates and outputs that do not parse alone', () => {
+    expect(escapeVariant('{{ x')).toBe('{{ x');
+    expect(escapeVariant('{{ x | }}{{ y }}')).toBe('{{ x | }}{{ y | escape }}');
   });
 });
 

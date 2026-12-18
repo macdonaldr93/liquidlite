@@ -1,8 +1,10 @@
 // Records Shopify's output for the golden cases in test/shopify/cases by
 // running them all through render.rb in one Ruby process, then writes
-// test/shopify/expected. With --check it writes nothing and exits 1 if any
-// recorded result differs, so CI fails when cases or the liquid gem change
-// without re-recording.
+// test/shopify/expected. Each case is also rendered as its escapeVariant(),
+// which is what escaping mode must print; that result is recorded as
+// `escape` when the variant differs. With --check it writes nothing and exits
+// 1 if any recorded result differs, so CI fails when cases or the liquid gem
+// change without re-recording.
 //
 // Setup (once): install Ruby 3.3, then in scripts/shopify run
 //   bundle config set --local path vendor/bundle && bundle install
@@ -24,7 +26,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findDuplicateIds, parseCaseFile } from './cases.mjs';
+import { escapeVariant, findDuplicateIds, parseCaseFile } from './cases.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const casesDir = fileURLToPath(
@@ -64,10 +66,27 @@ try {
   fail(error instanceof Error ? error.message : String(error));
 }
 
+/** @param {string} id */
+const variantId = (id) => `${id} (escape)`;
+
+/** @param {import('./cases.mjs').GoldenCase} testCase */
+function variantOf({ template, escape }) {
+  if (escape === false) return undefined;
+  const variant = escapeVariant(template);
+  return variant === template ? undefined : variant;
+}
+
 // Only the fields render.rb reads, so case metadata can't change the result.
-const batch = [...areas.values()]
-  .flat()
-  .map(({ id, template, variables }) => ({ id, template, variables }));
+const batch = [...areas.values()].flat().flatMap((testCase) => {
+  const { id, template, variables } = testCase;
+  const variant = variantOf(testCase);
+  return [
+    { id, template, variables },
+    ...(variant === undefined
+      ? []
+      : [{ id: variantId(id), template: variant, variables }]),
+  ];
+});
 
 // A developer's own Ruby settings mustn't change what loads, and a local run
 // must never rewrite Gemfile.lock.
@@ -115,7 +134,18 @@ const results = /** @type {Record<string, unknown>} */ (JSON.parse(output));
 const drift = [];
 if (!check) mkdirSync(expectedDir, { recursive: true });
 for (const [file, cases] of areas) {
-  const expected = Object.fromEntries(cases.map(({ id }) => [id, results[id]]));
+  const expected = Object.fromEntries(
+    cases.map((testCase) => {
+      const { id } = testCase;
+      const result = /** @type {object} */ (results[id]);
+      return [
+        id,
+        variantOf(testCase) === undefined
+          ? result
+          : { ...result, escape: results[variantId(id)] },
+      ];
+    })
+  );
   const path = `${expectedDir}${file}`;
   if (!check) {
     writeFileSync(path, `${JSON.stringify(expected, null, 2)}\n`);

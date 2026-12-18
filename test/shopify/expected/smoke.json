@@ -3,9 +3,15 @@
     "output": "hello"
   },
   "smoke.output": {
-    "output": "Hi Ryan"
+    "output": "Hi Ryan",
+    "escape": {
+      "output": "Hi Ryan"
+    }
   },
   "smoke.bigint": {
-    "output": "12345678901234567890"
+    "output": "12345678901234567890",
+    "escape": {
+      "output": "12345678901234567890"
+    }
   }
 }

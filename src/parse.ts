@@ -9,10 +9,13 @@ import {
   parseCondition,
   parseOutput,
   type Expr,
+  type FilterCall,
   type Output,
 } from './expression.ts';
+import { ESCAPING, filters, MAX_ARGS, type Filter } from './filters/index.ts';
 import { limits } from './limits.ts';
 import { isSpace, tokenize } from './tokenize.ts';
+import { fail as raise } from './values.ts';
 
 /** A position in the template, for errors raised while rendering. */
 interface At {
@@ -29,14 +32,33 @@ export interface Branch extends At {
   body: Node[];
 }
 
+/** A filter call, bound to the function that runs it. */
+export interface Call {
+  name: string;
+  fn: Filter;
+  args: Expr[];
+  /** In source order; absent when there are none. */
+  keywords?: [string, Expr][];
+  /** Whether it receives a safe value as it is, rather than its text. */
+  safe: boolean;
+}
+
 /**
  * A node of the template. Outputs are positioned at their `{{` and branches
  * at their tag name. A block whose branches hold only whitespace prints
- * nothing, so its whitespace-only text is dropped.
+ * nothing, so its whitespace-only text is dropped. `escape` marks an output
+ * whose result is escaped as it prints.
  */
 export type Node =
   | string
-  | { type: 'output'; output: Output; line: number; column: number }
+  | {
+      type: 'output';
+      expr: Expr;
+      filters: Call[];
+      escape: boolean;
+      line: number;
+      column: number;
+    }
   | { type: 'if'; branches: Branch[] };
 
 interface OpenBlock {
@@ -75,10 +97,59 @@ function isBlankText(text: string): boolean {
 }
 
 /**
- * Parses `template` into nodes. Throws LiquidSyntaxError for a template that
- * isn't valid, and LiquidLimitError when blocks nest too deeply.
+ * The error for a call to `name` with `given` positional arguments, or
+ * undefined when it takes from `min` to `max` of them.
  */
-export function parse(template: string): Node[] {
+export function wrongArguments(
+  name: string,
+  given: number,
+  min: number,
+  max: number
+): string | undefined {
+  if (given >= min && given <= max) return undefined;
+  const expected = min === max ? `${min}` : `${min}..${max}`;
+  return `Wrong number of arguments for filter ${describeSource(name)} (given ${given}, expected ${expected})`;
+}
+
+/**
+ * Binds an output's filters, calling `unknown` for one that doesn't exist,
+ * and decides whether its result is escaped: see ESCAPING.
+ */
+function bindFilters(
+  output: Output,
+  escape: boolean,
+  unknown: (call: FilterCall) => never
+): { filters: Call[]; escape: boolean } {
+  const calls = output.filters.map((call): Call => {
+    const { name, args, keywords } = call;
+    let fn = filters[name] ?? unknown(call);
+    const min = fn.length - 1;
+    const message = wrongArguments(
+      name,
+      args.length + (keywords ? 1 : 0),
+      min,
+      MAX_ARGS[name] ?? min
+    );
+    // Bound as a failing filter, so the error comes only if the output
+    // renders.
+    if (message !== undefined) fn = () => raise(message);
+    return { name, fn, args, keywords, safe: ESCAPING.includes(name) };
+  });
+  return {
+    filters: calls,
+    escape: escape && !calls.some(({ safe }) => safe),
+  };
+}
+
+/**
+ * Parses `template` into nodes. Throws LiquidSyntaxError for a template that
+ * isn't valid, and LiquidLimitError when blocks nest too deeply. With
+ * `escape`, each output escapes HTML unless its filter chain takes charge.
+ */
+export function parse(
+  template: string,
+  { escape = true }: { escape?: boolean } = {}
+): Node[] {
   const root: Node[] = [];
   const stack: OpenBlock[] = [];
   let body = root;
@@ -118,12 +189,16 @@ export function parse(template: string): Node[] {
     locate(token.start);
     if (token.type === 'output') {
       const output = parseOutput(template, token.offset, token.end);
-      const call = output.filters.at(0);
-      if (call) {
-        locate(call.start);
-        fail(`Unknown filter ${describeSource(call.name)}`);
-      }
-      body.push({ type: 'output', output, line, column });
+      body.push({
+        type: 'output',
+        expr: output.expr,
+        ...bindFilters(output, escape, ({ name, start }) => {
+          locate(start);
+          fail(`Unknown filter ${describeSource(name)}`);
+        }),
+        line,
+        column,
+      });
       if (open) open.blank = false;
       continue;
     }

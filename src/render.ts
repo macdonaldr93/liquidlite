@@ -1,11 +1,17 @@
 // Renders the node tree by walking it. Each block recurses, which is safe
 // because parsing caps how deeply blocks nest.
-import { LiquidLimitError, LiquidRenderError } from './errors.ts';
+import {
+  describeSource,
+  LiquidLimitError,
+  LiquidRenderError,
+} from './errors.ts';
+import { escapeHtml, isSafe } from './escape.ts';
 import type { Expr } from './expression.ts';
 import { limits } from './limits.ts';
-import type { Node } from './parse.ts';
+import type { Call, Node } from './parse.ts';
 import {
   compare,
+  fail,
   lookupPath,
   isBlank,
   isEmpty,
@@ -71,6 +77,33 @@ function evaluate(expr: Expr, scope: object): unknown {
   }
 }
 
+/** Escapes what an output prints, item by item, except safe items. */
+const escapeItem = (item: unknown, text: string): string =>
+  isSafe(item) ? text : escapeHtml(text);
+
+function filter(call: Call, input: unknown, scope: object): unknown {
+  const value = call.safe || !isSafe(input) ? input : input.html;
+  const { fn, args, keywords } = call;
+  try {
+    // Most calls pass one argument or none, and skip building an array.
+    if (!keywords && args.length < 2) {
+      return fn(value, args.length > 0 ? evaluate(args[0], scope) : undefined);
+    }
+    const values: unknown[] = [];
+    for (const arg of args) values.push(evaluate(arg, scope));
+    if (keywords) {
+      const options = Object.create(null) as Record<string, unknown>;
+      for (const [name, expr] of keywords) {
+        options[name] = evaluate(expr, scope);
+      }
+      values.push(options);
+    }
+    return fn(value, ...values);
+  } catch (cause) {
+    fail(`Filter ${describeSource(call.name)} threw an error`, cause);
+  }
+}
+
 /** `length` is how much output the enclosing blocks have produced. */
 function renderNodes(nodes: Node[], scope: object, length: number): string {
   let out = '';
@@ -79,9 +112,18 @@ function renderNodes(nodes: Node[], scope: object, length: number): string {
       out += node;
     } else if (node.type === 'output') {
       at(node);
-      const text = toOutput(evaluate(node.output.expr, scope));
+      let value = evaluate(node.expr, scope);
+      for (const call of node.filters) value = filter(call, value, scope);
+      let text: string;
+      if (typeof value === 'string') {
+        text = node.escape ? escapeHtml(value) : value;
+      } else if (node.escape && typeof value !== 'number') {
+        text = toOutput(value, escapeItem);
+      } else {
+        text = toOutput(value);
+      }
       // Checked before appending, which could otherwise pass the longest
-      // string the engine can hold.
+      // string the engine can hold. Escaping checks its input the same way.
       if (length + out.length + text.length > limits.length) {
         throw new LiquidLimitError(
           'length',

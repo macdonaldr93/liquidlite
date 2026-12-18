@@ -547,7 +547,9 @@
     "variables": {
       "a": [1, [2, 3], "x"]
     },
-    "todo": "needs the 2.0 renderer"
+    "todo": "needs the 2.0 renderer",
+    "escape": false,
+    "note": "Escaping mode escapes each element of a flattened array, which | escape can't express: it prints the array in inspect form."
   },
   {
     "id": "control.else-shows-content",

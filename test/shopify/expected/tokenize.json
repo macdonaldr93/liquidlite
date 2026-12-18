@@ -6,10 +6,16 @@
     "output": "a }} b %} c } { d {x"
   },
   "tokenize.output-whitespace": {
-    "output": "X|X"
+    "output": "X|X",
+    "escape": {
+      "output": "X|X"
+    }
   },
   "tokenize.output-multiline": {
-    "output": "X"
+    "output": "X",
+    "escape": {
+      "output": "X"
+    }
   },
   "tokenize.output-empty": {
     "output": "abcd"
@@ -27,7 +33,10 @@
     "error": "Liquid::SyntaxError"
   },
   "tokenize.output-open-brace": {
-    "output": "{"
+    "output": "{",
+    "escape": {
+      "output": "{"
+    }
   },
   "tokenize.output-tag-inside": {
     "error": "Liquid::SyntaxError"
@@ -60,16 +69,25 @@
     "output": "y"
   },
   "tokenize.trim-output": {
-    "output": "aXb"
+    "output": "aXb",
+    "escape": {
+      "output": "aXb"
+    }
   },
   "tokenize.trim-tag": {
     "output": "abc"
   },
   "tokenize.trim-whitespace-set": {
-    "output": "a X b"
+    "output": "a X b",
+    "escape": {
+      "output": "a X b"
+    }
   },
   "tokenize.trim-after-liquid-tag": {
-    "output": "aX"
+    "output": "aX",
+    "escape": {
+      "output": "aX"
+    }
   },
   "tokenize.raw": {
     "output": "{{ x }}"
@@ -114,7 +132,10 @@
     "output": "  |"
   },
   "tokenize.raw-body-not-trimmed-by-next": {
-    "output": "a X"
+    "output": "a X",
+    "escape": {
+      "output": "a X"
+    }
   },
   "tokenize.comment": {
     "output": "ab"

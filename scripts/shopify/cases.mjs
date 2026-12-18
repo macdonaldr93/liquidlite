@@ -1,6 +1,9 @@
 // Reads and checks golden case files. Shared by batch.mjs, which must reject a
 // malformed case before Ruby sees it, and by the replay tests, which decode
 // variables the same way render.rb does.
+import { parseOutput } from '../../src/expression.ts';
+import { ESCAPING } from '../../src/filters/index.ts';
+import { tokenize } from '../../src/tokenize.ts';
 
 /**
  * @typedef {object} GoldenCase
@@ -10,10 +13,13 @@
  * @property {number} [deviation] Number of the documented deviation from
  *   Shopify; the case then asserts `deviationOutput` instead of the recorded
  *   result.
- * @property {string} [note] Why the deviation exists.
+ * @property {string} [note] Why the case is unusual: why it deviates, or why
+ *   it needs escape: false.
  * @property {string} [deviationOutput]
- * @property {boolean} [escape] `false` checks only escaping-off mode, once the
- *   engine can escape.
+ * @property {boolean} [escape] `false` checks only escaping-off mode, for a
+ *   case whose escapeVariant() can't say what escaping mode prints: one that
+ *   assigns or captures, since those store safe values, or one that prints an
+ *   array.
  * @property {string} [todo] Why this case can't pass yet; until it does, the
  *   test must fail.
  */
@@ -103,6 +109,14 @@ export function parseCaseFile(file, text) {
       }
       if (!valid(field)) throw new Error(`${where}: ${key} has the wrong type`);
     }
+    if (
+      value.escape !== false &&
+      /{%-?\s*(assign|capture)\b/.test(value.template)
+    ) {
+      throw new Error(
+        `${where}: a case that assigns or captures needs escape: false`
+      );
+    }
     try {
       decodeValue(value.variables);
     } catch (error) {
@@ -111,6 +125,43 @@ export function parseCaseFile(file, text) {
     }
     return /** @type {GoldenCase} */ (value);
   });
+}
+
+/**
+ * The template whose Shopify output is what escaping mode must print for
+ * `template`: each output whose chain has no ESCAPING filter escapes its
+ * result. Anything that doesn't parse is left as it is, since Shopify fails on
+ * it either way.
+ * @param {string} template
+ * @returns {string}
+ */
+export function escapeVariant(template) {
+  /** @type {import('../../src/tokenize.ts').Token[]} */
+  let tokens;
+  try {
+    tokens = tokenize(template);
+  } catch {
+    return template;
+  }
+  /** @type {number[]} */
+  const ends = [];
+  for (const token of tokens) {
+    if (token.type !== 'output' || token.offset === token.end) continue;
+    /** @type {import('../../src/expression.ts').FilterCall[]} */
+    let calls;
+    try {
+      calls = parseOutput(template, token.offset, token.end).filters;
+    } catch {
+      continue;
+    }
+    if (calls.some(({ name }) => ESCAPING.includes(name))) continue;
+    ends.push(token.end);
+  }
+  let variant = template;
+  for (const end of ends.reverse()) {
+    variant = `${variant.slice(0, end)} | escape${variant.slice(end)}`;
+  }
+  return variant;
 }
 
 /**

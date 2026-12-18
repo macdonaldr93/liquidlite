@@ -9,7 +9,13 @@ export type { GoldenCase } from '../scripts/shopify/cases.mjs';
 const shopifyDir = new URL('shopify/', import.meta.url);
 
 /** What Shopify's gem produced; error messages differ, so only the class is kept. */
-export type GoldenResult = { output: string } | { error: string };
+export type GoldenOutcome = { output: string } | { error: string };
+
+/**
+ * A case's recorded outcome. `escape` is what escaping mode must give, when
+ * the case's escapeVariant() differs from it.
+ */
+export type GoldenResult = GoldenOutcome & { escape?: GoldenOutcome };
 
 interface Golden {
   cases: GoldenCase[];
@@ -68,6 +74,13 @@ const rubyErrors: Partial<Record<string, readonly string[]>> = {
 export function rubyErrorClass(error: unknown): readonly string[] {
   return error instanceof Error ? (rubyErrors[error.name] ?? []) : [];
 }
+
+/**
+ * Whether renderGolden() can render in escaping mode. While it is false, each
+ * case's escape test is expected to fail; set it to true once the engine
+ * escapes, and those tests must pass unless the case has a todo.
+ */
+export const goldenEscapes = false as boolean;
 
 /**
  * The one place the golden tests call the engine. For now that is 1.x

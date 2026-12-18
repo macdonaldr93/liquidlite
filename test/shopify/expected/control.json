@@ -129,7 +129,10 @@
     "output": "a\n\n  \n\nb"
   },
   "control.blank-with-output": {
-    "output": "a\n\n  \n\nb"
+    "output": "a\n\n  \n\nb",
+    "escape": {
+      "output": "a\n\n  \n\nb"
+    }
   },
   "control.blank-with-raw": {
     "output": "   |"
@@ -225,19 +228,34 @@
     "error": "Liquid::FileSystemError"
   },
   "control.replacement-dollar-quote": {
-    "output": "<li>$'</li><li>$'</li><li>$'</li>"
+    "output": "<li>$'</li><li>$'</li><li>$'</li>",
+    "escape": {
+      "output": "<li>$&#39;</li><li>$&#39;</li><li>$&#39;</li>"
+    }
   },
   "control.replacement-dollar-backtick": {
-    "output": "<a title=\"$`\">"
+    "output": "<a title=\"$`\">",
+    "escape": {
+      "output": "<a title=\"$`\">"
+    }
   },
   "control.replacement-dollar-amp": {
-    "output": "[$&]"
+    "output": "[$&]",
+    "escape": {
+      "output": "[$&amp;]"
+    }
   },
   "control.value-holds-output": {
-    "output": "{{ b }}|x"
+    "output": "{{ b }}|x",
+    "escape": {
+      "output": "{{ b }}|x"
+    }
   },
   "control.value-holds-tag": {
-    "output": "{% if true %}x{% endif %}"
+    "output": "{% if true %}x{% endif %}",
+    "escape": {
+      "output": "{% if true %}x{% endif %}"
+    }
   },
   "control.true-literal": {
     "output": "y"
@@ -270,7 +288,10 @@
     "output": "y"
   },
   "control.output-zero-false": {
-    "output": "0|false"
+    "output": "0|false",
+    "escape": {
+      "output": "0|false"
+    }
   },
   "control.output-array-join": {
     "output": "123x"
@@ -294,7 +315,10 @@
     "output": "[]"
   },
   "control.constructor-output": {
-    "output": "[]"
+    "output": "[]",
+    "escape": {
+      "output": "[]"
+    }
   },
   "control.constructor-condition": {
     "output": "n"

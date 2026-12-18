@@ -1,0 +1,197 @@
+{
+  "escape.default": {
+    "output": "<a href=\"x\">'&'</a>",
+    "escape": {
+      "output": "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;"
+    }
+  },
+  "escape.entities": {
+    "output": "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;"
+  },
+  "escape.h-alias": {
+    "output": "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;"
+  },
+  "escape.twice": {
+    "output": "&amp;lt;&amp;amp;&amp;gt;"
+  },
+  "escape.non-strings": {
+    "output": "5|1.5|true|||"
+  },
+  "escape.array": {
+    "output": "[1, &quot;&lt;&quot;, [2, nil]]|1<2"
+  },
+  "escape.hash": {
+    "output": "{&quot;a&quot;=&gt;&quot;&lt;&quot;, &quot;b&quot;=&gt;[1]}|{\"a\"=>\"<\", \"b\"=>[1]}",
+    "escape": {
+      "output": "{&quot;a&quot;=&gt;&quot;&lt;&quot;, &quot;b&quot;=&gt;[1]}|{&quot;a&quot;=&gt;&quot;&lt;&quot;, &quot;b&quot;=&gt;[1]}"
+    }
+  },
+  "escape.unicode": {
+    "output": "é `=   \u0000 😀 &lt;"
+  },
+  "escape.once-entities": {
+    "output": "&amp; &lt; &#123; &amp;#x27; &amp; &lt; &gt; &quot; &#39; &nbsp;x &AMP; &amp;a1; &amp;#; &amp;#12a; &amp;&amp;"
+  },
+  "escape.once-non-strings": {
+    "output": "|5|[&quot;&lt;&quot;, 1]|"
+  },
+  "escape.once-then-escape": {
+    "output": "&amp;amp; &amp;lt;|&amp;amp; &lt;"
+  },
+  "escape.append": {
+    "output": "<i><b>",
+    "escape": {
+      "output": "&lt;i&gt;&lt;b&gt;"
+    }
+  },
+  "escape.append-after-escape": {
+    "output": "&lt;i&gt;<b>"
+  },
+  "escape.append-values": {
+    "output": "x|1.5|23|[1, [\"b\"]]{\"k\"=>nil}|xx",
+    "escape": {
+      "output": "x|1.5|23|[1, [&quot;b&quot;]]{&quot;k&quot;=&gt;nil}|xx"
+    }
+  },
+  "escape.append-quoted-bar": {
+    "output": "a|b<|>||{",
+    "escape": {
+      "output": "a|b&lt;|&gt;||{"
+    }
+  },
+  "escape.append-keyword": {
+    "output": "<{\"a\"=>1}",
+    "escape": {
+      "output": "&lt;{&quot;a&quot;=&gt;1}"
+    }
+  },
+  "escape.newline-to-br": {
+    "output": "<a><br />\nb<br />\n\rc\r",
+    "escape": {
+      "output": "&lt;a&gt;&lt;br /&gt;\nb&lt;br /&gt;\n\rc\r"
+    }
+  },
+  "escape.escape-then-br": {
+    "output": "&lt;a&gt;<br />\nb"
+  },
+  "escape.br-then-escape": {
+    "output": "&lt;a&gt;&lt;br /&gt;\nb"
+  },
+  "escape.br-then-append": {
+    "output": "<a><br />\nb<b>",
+    "escape": {
+      "output": "&lt;a&gt;&lt;br /&gt;\nb&lt;b&gt;"
+    }
+  },
+  "escape.br-twice": {
+    "output": "<a><br /><br />\nb",
+    "escape": {
+      "output": "&lt;a&gt;&lt;br /&gt;&lt;br /&gt;\nb"
+    }
+  },
+  "escape.br-values": {
+    "output": "[1, \"\\n<\"]||5|",
+    "escape": {
+      "output": "[1, &quot;\\n&lt;&quot;]||5|"
+    }
+  },
+  "escape.append-then-br": {
+    "output": "<a><br />\n<b>",
+    "escape": {
+      "output": "&lt;a&gt;&lt;br /&gt;\n&lt;b&gt;"
+    }
+  },
+  "escape.append-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "escape.append-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "escape.escape-extra-argument": {
+    "error": "Liquid::ArgumentError"
+  },
+  "escape.escape-once-extra-argument": {
+    "error": "Liquid::ArgumentError"
+  },
+  "escape.br-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "escape.escape-keyword": {
+    "error": "Liquid::ArgumentError"
+  },
+  "escape.arity-not-rendered": {
+    "output": "ok",
+    "escape": {
+      "output": "ok"
+    }
+  },
+  "escape.unknown-filter": {
+    "error": "Liquid::UndefinedFilter",
+    "escape": {
+      "error": "Liquid::UndefinedFilter"
+    }
+  },
+  "escape.prototype-filters": {
+    "error": "Liquid::UndefinedFilter",
+    "escape": {
+      "error": "Liquid::UndefinedFilter"
+    }
+  },
+  "escape.prototype-filters-proto": {
+    "error": "Liquid::UndefinedFilter",
+    "escape": {
+      "error": "Liquid::UndefinedFilter"
+    }
+  },
+  "escape.prototype-filters-to-string": {
+    "error": "Liquid::UndefinedFilter",
+    "escape": {
+      "error": "Liquid::UndefinedFilter"
+    }
+  },
+  "escape.prototype-filters-has-own": {
+    "error": "Liquid::UndefinedFilter",
+    "escape": {
+      "error": "Liquid::UndefinedFilter"
+    }
+  },
+  "escape.whitespace-control": {
+    "output": "a<i>\"b<i>c",
+    "escape": {
+      "output": "a&lt;i&gt;&quot;b&lt;i&gt;c"
+    }
+  },
+  "escape.raw-block": {
+    "output": "{{ x }}|<i>",
+    "escape": {
+      "output": "{{ x }}|&lt;i&gt;"
+    }
+  },
+  "escape.empty-output": {
+    "output": "|&|&|",
+    "escape": {
+      "output": "|&amp;|&amp;|"
+    }
+  },
+  "escape.text-is-not-escaped": {
+    "output": "<p class=\"a\">&amp;</p>'",
+    "escape": {
+      "output": "<p class=\"a\">&amp;</p>&#39;"
+    }
+  },
+  "escape.literal": {
+    "output": "<b>|\"&'",
+    "escape": {
+      "output": "&lt;b&gt;|&quot;&amp;&#39;"
+    }
+  }
+}

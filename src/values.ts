@@ -20,7 +20,7 @@ export const position = { line: 1, column: 1 };
  * Throws a LiquidRenderError at `position` with `cause` attached, or
  * rethrows `cause` when it is already a LiquidError.
  */
-function fail(message: string, cause?: unknown): never {
+export function fail(message: string, cause?: unknown): never {
   let known = false;
   try {
     // instanceof can itself throw, through a Proxy's getPrototypeOf trap.
@@ -377,27 +377,60 @@ function inspect(value: unknown, seen: unknown[]): string {
  * `flat` spreads arrays into the text; otherwise arrays print in inspect
  * form. `seen` holds the arrays being spread.
  */
-function stringify(value: unknown, flat: boolean, seen?: unknown[]): string {
-  if (typeof value === 'string') return value;
-  value = convert(value);
-  if (value == null) return '';
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
-  if (!Array.isArray(value) && !isHash(value)) return String(value);
-  if (!flat || !Array.isArray(value)) return inspect(value, []);
-  // Shopify overflows the stack here; failing cleanly is deliberate.
-  seen ??= [];
-  if (seen.includes(value)) fail("Array contains itself and can't be printed");
-  check(seen.push(value) - 1);
-  let text = '';
-  for (const item of value) text += stringify(item, true, seen);
-  seen.pop();
-  return text;
+/** Rewrites the text of one item that isn't an array, given the item. */
+type Each = (item: unknown, text: string) => string;
+
+function stringify(
+  value: unknown,
+  flat: boolean,
+  seen?: unknown[],
+  each?: Each
+): string {
+  const item = value;
+  let text: string;
+  if (typeof value === 'string') {
+    text = value;
+  } else {
+    value = convert(value);
+    if (value == null) {
+      text = '';
+    } else if (!Array.isArray(value) && !isHash(value)) {
+      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
+      text = String(value);
+    } else if (!flat || !Array.isArray(value)) {
+      text = inspect(value, []);
+    } else {
+      // Shopify overflows the stack here; failing cleanly is deliberate.
+      seen ??= [];
+      if (seen.includes(value)) {
+        fail("Array contains itself and can't be printed");
+      }
+      check(seen.push(value) - 1);
+      text = '';
+      for (const element of value) {
+        text += stringify(element, true, seen, each);
+        // Checked as it grows, so joining fails cleanly before it passes
+        // the longest string the engine can hold.
+        if (text.length > limits.length) {
+          throw new LiquidLimitError(
+            'length',
+            limits.length,
+            position.line,
+            position.column
+          );
+        }
+      }
+      seen.pop();
+      return text;
+    }
+  }
+  return each ? each(item, text) : text;
 }
 
-function print(value: unknown, flat: boolean): string {
-  if (typeof value === 'string') return value;
+function print(value: unknown, flat: boolean, each?: Each): string {
+  if (typeof value === 'string' && !each) return value;
   try {
-    return stringify(value, flat);
+    return stringify(value, flat, undefined, each);
   } catch (cause) {
     fail('Printing a value threw an error', cause);
   }
@@ -412,6 +445,8 @@ export const toText = (value: unknown): string => print(value, false);
 
 /**
  * The text `{{ }}` prints for a value: as toText(), except that arrays are
- * flattened and joined with nothing.
+ * flattened and joined with nothing. `each` rewrites the text of the value,
+ * or of each item a flattened array holds.
  */
-export const toOutput = (value: unknown): string => print(value, true);
+export const toOutput = (value: unknown, each?: Each): string =>
+  print(value, true, each);

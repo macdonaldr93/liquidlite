@@ -1,7 +1,9 @@
 import { thrown } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidSyntaxError } from './errors.ts';
+import { escape, escapeOnce, raw } from './escape.ts';
 import { parseCondition, parseOutput } from './expression.ts';
-import { parse, type Node } from './parse.ts';
+import { filters } from './filters/index.ts';
+import { parse, wrongArguments, type Node } from './parse.ts';
 
 function syntaxError(template: string): LiquidSyntaxError {
   const error = thrown(() => parse(template));
@@ -19,6 +21,19 @@ function failure(template: string) {
   };
 }
 
+const outputNode = (node: Node | undefined) => {
+  if (typeof node !== 'object' || node.type !== 'output') {
+    throw new Error('expected an output node');
+  }
+  return node;
+};
+
+/** The escape decision for the template's only output, and its filters. */
+function decision(template: string, escaping = true) {
+  const node = outputNode(parse(template, { escape: escaping })[0]);
+  return { escape: node.escape, filters: node.filters.map(({ fn }) => fn) };
+}
+
 const ifNode = (node: Node | undefined) => {
   if (typeof node !== 'object' || node.type !== 'if') {
     throw new Error('expected an if node');
@@ -33,12 +48,100 @@ describe('parse()', () => {
       'a',
       {
         type: 'output',
-        output: parseOutput(template, 4, 5),
+        expr: parseOutput(template, 4, 5).expr,
+        filters: [],
+        escape: true,
         line: 1,
         column: 2,
       },
       'b',
     ]);
+  });
+
+  it('binds each filter to its function and arguments', () => {
+    const template = '{{ x | append: "a" | escape }}';
+    const { filters: calls } = outputNode(parse(template)[0]);
+    const [append, escaping] = parseOutput(template, 3, 28).filters;
+    expect(calls).toEqual([
+      { name: 'append', fn: filters.append, args: append.args, safe: false },
+      { name: 'escape', fn: escape, args: [], safe: true },
+    ]);
+    expect(escaping.name).toBe('escape');
+  });
+
+  it('keeps keyword arguments in source order', () => {
+    const { filters: calls } = outputNode(
+      parse('{{ x | append: b: 1, a: 2 }}')[0]
+    );
+    expect(calls[0].keywords?.map(([name]) => name)).toEqual(['b', 'a']);
+  });
+
+  describe('wrongArguments()', () => {
+    it('accepts a count within the range', () => {
+      expect(wrongArguments('f', 0, 0, 0)).toBeUndefined();
+      expect(wrongArguments('f', 1, 0, 2)).toBeUndefined();
+      expect(wrongArguments('f', 2, 0, 2)).toBeUndefined();
+    });
+
+    it('describes a count outside it', () => {
+      expect(wrongArguments('f', 1, 0, 0)).toBe(
+        'Wrong number of arguments for filter "f" (given 1, expected 0)'
+      );
+      expect(wrongArguments('f', 3, 1, 2)).toBe(
+        'Wrong number of arguments for filter "f" (given 3, expected 1..2)'
+      );
+      expect(wrongArguments('f', 0, 1, 2)).toBe(
+        'Wrong number of arguments for filter "f" (given 0, expected 1..2)'
+      );
+    });
+  });
+
+  describe('escaping', () => {
+    it('escapes an output by default', () => {
+      expect(decision('{{ x }}')).toEqual({ escape: true, filters: [] });
+      expect(decision('{{ x | append: y }}')).toEqual({
+        escape: true,
+        filters: [filters.append],
+      });
+    });
+
+    it.each([
+      ['{{ x | escape }}', [escape]],
+      ['{{ x | h }}', [escape]],
+      ['{{ x | escape_once }}', [escapeOnce]],
+      ['{{ x | raw }}', [raw]],
+      ['{{ x | escape | append: y }}', [escape, filters.append]],
+      ['{{ x | append: y | raw }}', [filters.append, raw]],
+      ['{{ x | escape | newline_to_br }}', [escape, filters.newline_to_br]],
+      ['{{ x | newline_to_br | escape }}', [filters.newline_to_br, escape]],
+    ])('leaves %s to its author', (template, fns) => {
+      expect(decision(template)).toEqual({ escape: false, filters: fns });
+    });
+
+    it('escapes the result of newline_to_br like any other filter', () => {
+      expect(decision('{{ x | newline_to_br | append: y }}')).toEqual({
+        escape: true,
+        filters: [filters.newline_to_br, filters.append],
+      });
+    });
+
+    it('leaves every output alone when escaping is off', () => {
+      expect(decision('{{ x }}', false)).toEqual({
+        escape: false,
+        filters: [],
+      });
+      expect(decision('{{ x | newline_to_br }}', false)).toEqual({
+        escape: false,
+        filters: [filters.newline_to_br],
+      });
+    });
+
+    it('marks the filters that see safe values as they are', () => {
+      const { filters: calls } = outputNode(
+        parse('{{ x | append: y | newline_to_br | escape_once | raw }}')[0]
+      );
+      expect(calls.map(({ safe }) => safe)).toEqual([false, false, true, true]);
+    });
   });
 
   it('parses an empty template to no nodes', () => {
@@ -247,6 +350,17 @@ describe('parse()', () => {
         column: 8,
       });
     });
+
+    it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+      'rejects %s, which only a prototype has, as an unknown filter',
+      (name) => {
+        expect(failure(`{{ x | append: 1 | ${name} }}`)).toEqual({
+          message: `Unknown filter "${name}"`,
+          line: 1,
+          column: 20,
+        });
+      }
+    );
   });
 
   describe('depth', () => {

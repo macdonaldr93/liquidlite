@@ -1,14 +1,20 @@
 import { thrown } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
+import { safe } from './escape.ts';
 import { limits } from './limits.ts';
 import { parse } from './parse.ts';
 import { render } from './render.ts';
 
+/** Renders as Shopify does, without escaping. */
 const run = (template: string, variables: object = {}) =>
+  render(parse(template, { escape: false }), variables);
+
+/** Renders with escaping on. */
+const escaped = (template: string, variables: object = {}) =>
   render(parse(template), variables);
 
-function renderError(template: string, variables: object = {}) {
-  const error = thrown(() => run(template, variables));
+function renderError(template: string, variables: object = {}, render = run) {
+  const error = thrown(() => render(template, variables));
   expect(error).toBeInstanceOf(LiquidRenderError);
   return error as LiquidRenderError;
 }
@@ -23,6 +29,8 @@ function best(fn: () => unknown): number {
   }
   return fastest;
 }
+
+const escape2 = (text: string) => text.replaceAll('&', '&amp;');
 
 describe('render()', () => {
   it('prints text and outputs', () => {
@@ -649,6 +657,201 @@ describe('render()', () => {
           }
           return throwing;
         },
+      });
+      expect(error).toMatchObject({ line: 2, column: 3 });
+    });
+  });
+
+  describe('escaping', () => {
+    const x = '<a href="x">\'&\'</a>';
+    const entities = '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;';
+
+    it('escapes outputs by default', () => {
+      expect(escaped('<p>{{ x }}</p>', { x })).toBe(`<p>${entities}</p>`);
+      expect(escaped('{{ "<b>" }}')).toBe('&lt;b&gt;');
+    });
+
+    it('escapes what the output prints', () => {
+      expect(
+        escaped('{{ a }}|{{ h }}|{{ n }}', {
+          a: ['<', ['>']],
+          h: { k: '<' },
+          n: null,
+        })
+      ).toBe('&lt;&gt;|{&quot;k&quot;=&gt;&quot;&lt;&quot;}|');
+    });
+
+    it.each([
+      ['{{ x | escape }}', entities],
+      ['{{ x | escape_once }}', entities],
+      ['{{ x | raw }}', x],
+      ['{{ x | escape | append: y }}', `${entities}<b>`],
+      ['{{ x | append: y }}', `${entities}&lt;b&gt;`],
+      ['{{ x | escape | escape }}', escape2(entities)],
+    ])('escapes %s once, as its chain says', (template, output) => {
+      expect(escaped(template, { x, y: '<b>' })).toBe(output);
+    });
+
+    it.each([
+      ['{{ x | escape | newline_to_br }}', '&lt;i&gt;<br />\n&amp;'],
+      ['{{ x | newline_to_br }}', '&lt;i&gt;&lt;br /&gt;\n&amp;'],
+      ['{{ x | newline_to_br | escape }}', '&lt;i&gt;&lt;br /&gt;\n&amp;'],
+      [
+        '{{ x | newline_to_br | append: y }}',
+        '&lt;i&gt;&lt;br /&gt;\n&amp;&lt;b&gt;',
+      ],
+    ])('escapes %s once around newline_to_br', (template, output) => {
+      expect(escaped(template, { x: '<i>\n&', y: '<b>' })).toBe(output);
+    });
+
+    it('escapes each element of a flattened array', () => {
+      expect(escaped('{{ a }}', { a: ['<a>', 'b'] })).toBe('&lt;a&gt;b');
+      expect(escaped('{{ a }}', { a: [1, ['<', [null]], { k: '>' }] })).toBe(
+        '1&lt;{&quot;k&quot;=&gt;&quot;&gt;&quot;}'
+      );
+    });
+
+    it('prints safe elements of an array as they are', () => {
+      const items = [safe('<b>'), '<i>', [safe('<u>'), '&']];
+      expect(escaped('{{ items }}', { items })).toBe('<b>&lt;i&gt;<u>&amp;');
+      expect(run('{{ items }}', { items })).toBe('<b><i><u>&');
+    });
+
+    it('prints a safe value as it is', () => {
+      const html = safe('<b>');
+      expect(escaped('{{ html }}|{{ a.b }}', { html, a: { b: html } })).toBe(
+        '<b>|<b>'
+      );
+      expect(escaped('{{ html }}', { html: { html: '<b>' } })).toBe(
+        '{&quot;html&quot;=&gt;&quot;&lt;b&gt;&quot;}'
+      );
+    });
+
+    it('leaves a safe value unchanged through escape and escape_once', () => {
+      const html = safe('<b>&amp;');
+      for (const render of [run, escaped]) {
+        expect(
+          render('{{ s | escape }}|{{ s | escape_once }}|{{ s | h }}', {
+            s: html,
+          })
+        ).toBe('<b>&amp;|<b>&amp;|<b>&amp;');
+      }
+    });
+
+    it('gives other filters the text of a safe value', () => {
+      const s = safe('<b>');
+      expect(escaped('{{ s | append: s }}', { s })).toBe('&lt;b&gt;&lt;b&gt;');
+      expect(run('{{ s | append: "!" }}', { s })).toBe('<b>!');
+      expect(escaped('{{ s | newline_to_br }}', { s: safe('<b>\n') })).toBe(
+        '&lt;b&gt;&lt;br /&gt;\n'
+      );
+    });
+
+    it('turns off only default escaping with escape: false', () => {
+      expect(run('{{ x }}|{{ x | newline_to_br }}', { x: '<i>\n' })).toBe(
+        '<i>\n|<i><br />\n'
+      );
+      expect(
+        run('{{ x | escape }}|{{ x | escape_once }}', { x: '<&amp;' })
+      ).toBe('&lt;&amp;amp;|&lt;&amp;');
+    });
+
+    describe('the length limit', () => {
+      const original = limits.length;
+      afterEach(() => {
+        limits.length = original;
+      });
+
+      it('prints text as long as the limit', () => {
+        limits.length = 10;
+        expect(escaped('{{ x }}', { x: 'a'.repeat(10) })).toBe('a'.repeat(10));
+      });
+
+      it('rejects longer text before escaping it', () => {
+        limits.length = 10;
+        expect(() => escaped('{{ x }}', { x: '<'.repeat(11) })).toThrow(
+          LiquidLimitError
+        );
+      });
+
+      it('checks an array as its elements are joined', () => {
+        limits.length = 10;
+        const a = ['a'.repeat(6), ['a'.repeat(6)]];
+        for (const render of [run, escaped]) {
+          expect(() => render('{{ a }}', { a })).toThrow(LiquidLimitError);
+        }
+        expect(() => escaped('{{ a }}', { a: ['<', '<', '<'] })).toThrow(
+          LiquidLimitError
+        );
+      });
+
+      it.each([
+        '{{ x | escape | append: "" }}',
+        '{{ x | h | append: "" }}',
+        '{{ x | escape_once | append: "" }}',
+      ])('rejects longer text before %s escapes it', (template) => {
+        limits.length = 10;
+        expect(() => escaped(template, { x: '<'.repeat(11) })).toThrow(
+          LiquidLimitError
+        );
+      });
+    });
+
+    it.todo('treats capture results as safe');
+    it.todo('treats an assign whose chain escapes as safe');
+
+    it('passes keyword arguments as one final hash', () => {
+      expect(run('{{ x | append: b: 1, a: 2, b: 3 }}', { x: '<' })).toBe(
+        '<{"b"=>3, "a"=>2}'
+      );
+    });
+  });
+
+  describe('filters', () => {
+    it.each([
+      ['{{ x | append }}', 'given 0, expected 1'],
+      ['{{ x | append: 1, 2 }}', 'given 2, expected 1'],
+      ['{{ x | escape: 1 }}', 'given 1, expected 0'],
+      ['{{ x | escape: a: 1 }}', 'given 1, expected 0'],
+      ['{{ x | newline_to_br: 1 }}', 'given 1, expected 0'],
+    ])(
+      'rejects %s, with the wrong number of arguments, when rendered',
+      (template, counts) => {
+        const error = renderError(`\n {{ y }}${template}`);
+        expect(error.message).toMatch(
+          /^Wrong number of arguments for filter "\w+" \(/
+        );
+        expect(error.message).toContain(`(${counts})`);
+        expect(error).toMatchObject({ line: 2, column: 9 });
+        expect(run(`{% if false %}${template}{% endif %}ok`)).toBe('ok');
+      }
+    );
+
+    it('rejects arguments to newline_to_br with escaping on', () => {
+      expect(
+        renderError('{{ x | newline_to_br: 1 }}', {}, escaped).message
+      ).toMatch(
+        /^Wrong number of arguments for filter "newline_to_br" \(given 1, expected 0\)/
+      );
+    });
+
+    it('turns a native error from a filter into a LiquidRenderError', () => {
+      // Each side is half the longest string the engine can hold.
+      const half = 'a'.repeat(2 ** 28);
+      const error = renderError('{{ x | append: x }}', { x: half });
+      expect(error.message).toMatch(/^Filter "append" threw an error/);
+      expect(error.cause).toBeInstanceOf(RangeError);
+    });
+
+    it('positions errors raised inside a filter at the output', () => {
+      const throwing = new (class {
+        toString(): string {
+          throw new Error('boom');
+        }
+      })();
+      const error = renderError('\n  {{ x | append: y }}', {
+        x: 'a',
+        y: throwing,
       });
       expect(error).toMatchObject({ line: 2, column: 3 });
     });
