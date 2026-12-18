@@ -1,0 +1,11 @@
+{
+  "smoke.text": {
+    "output": "hello"
+  },
+  "smoke.output": {
+    "output": "Hi Ryan"
+  },
+  "smoke.bigint": {
+    "output": "12345678901234567890"
+  }
+}

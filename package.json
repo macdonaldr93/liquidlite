@@ -58,6 +58,7 @@
     "format": "prettier --write --no-error-on-unmatched-pattern src test scripts bench .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
     "typecheck": "tsc",
     "size": "size-limit",
+    "shopify:golden": "node scripts/shopify/batch.mjs",
     "check:package": "publint --pack npm && attw --pack . --profile node16"
   },
   "devDependencies": {

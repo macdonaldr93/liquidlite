@@ -1,0 +1,13 @@
+[
+  { "id": "smoke.text", "template": "hello" },
+  {
+    "id": "smoke.output",
+    "template": "Hi {{ name }}",
+    "variables": { "name": "Ryan" }
+  },
+  {
+    "id": "smoke.bigint",
+    "template": "{{ n }}",
+    "variables": { "n": { "$bigint": "12345678901234567890" } }
+  }
+]

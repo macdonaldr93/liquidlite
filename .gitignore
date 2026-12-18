@@ -5,6 +5,10 @@ npm-debug.log*
 # Dependencies
 node_modules/
 
+# Shopify golden harness (bundler installs)
+scripts/shopify/vendor/
+scripts/shopify/.bundle/
+
 # Build output
 dist/
 *.tgz
