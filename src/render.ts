@@ -8,7 +8,7 @@ import {
 import { escapeHtml, isSafe } from './escape.ts';
 import type { Expr } from './expression.ts';
 import { limits } from './limits.ts';
-import type { Call, Node } from './parse.ts';
+import type { Call, IfNode, Node, OutputNode } from './parse.ts';
 import {
   compare,
   renderError,
@@ -111,43 +111,44 @@ function filter(call: Call, input: unknown, scope: object): unknown {
 function renderNodes(nodes: Node[], scope: object, length: number): string {
   let out = '';
   for (const node of nodes) {
-    if (typeof node === 'string') {
-      out += node;
-    } else if (node.type === 'output') {
-      at(node);
-      let value = evaluate(node.expr, scope);
-      for (const call of node.filters) value = filter(call, value, scope);
-      let text: string;
-      if (typeof value === 'string') {
-        text = node.escape ? escapeHtml(value) : value;
-      } else if (node.escape && typeof value !== 'number') {
-        text = toOutput(value, escapeItem);
-      } else {
-        text = toOutput(value);
-      }
-      // Checked before appending, which could otherwise pass the longest
-      // string the engine can hold. Escaping checks its input the same way.
-      if (length + out.length + text.length > limits.length) {
-        throw new LiquidLimitError(
-          'length',
-          limits.length,
-          node.line,
-          node.column
-        );
-      }
-      out += text;
-    } else {
-      for (const branch of node.branches) {
-        if (branch.test) {
-          at(branch);
-          if (truthy(evaluate(branch.test, scope)) === branch.negate) continue;
-        }
-        out += renderNodes(branch.body, scope, length + out.length);
-        break;
-      }
-    }
+    if (typeof node === 'string') out += node;
+    else if (node.type === 'output')
+      out += renderOutput(node, scope, length + out.length);
+    else out += renderIf(node, scope, length + out.length);
   }
   return out;
+}
+
+/** `length` is how much output precedes this one. */
+function renderOutput(node: OutputNode, scope: object, length: number): string {
+  at(node);
+  let value = evaluate(node.expr, scope);
+  for (const call of node.filters) value = filter(call, value, scope);
+  let text: string;
+  if (typeof value === 'string') {
+    text = node.escape ? escapeHtml(value) : value;
+  } else if (node.escape && typeof value !== 'number') {
+    text = toOutput(value, escapeItem);
+  } else {
+    text = toOutput(value);
+  }
+  // Checked before appending, which could otherwise pass the longest string
+  // the engine can hold. Escaping checks its input the same way.
+  if (length + text.length > limits.length) {
+    throw new LiquidLimitError('length', limits.length, node.line, node.column);
+  }
+  return text;
+}
+
+function renderIf(node: IfNode, scope: object, length: number): string {
+  for (const branch of node.branches) {
+    if (branch.test) {
+      at(branch);
+      if (truthy(evaluate(branch.test, scope)) === branch.negate) continue;
+    }
+    return renderNodes(branch.body, scope, length);
+  }
+  return '';
 }
 
 /**

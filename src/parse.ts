@@ -14,7 +14,7 @@ import {
 } from './expression.ts';
 import { ESCAPING, filters, MAX_ARGS, type Filter } from './filters/index.ts';
 import { limits } from './limits.ts';
-import { isSpace, tokenize } from './tokenize.ts';
+import { isSpace, tokenize, type Token } from './tokenize.ts';
 import { renderError } from './values.ts';
 
 /** A position in the template, for errors raised while rendering. */
@@ -49,17 +49,24 @@ export interface Call {
  * nothing, so its whitespace-only text is dropped. `escape` marks an output
  * whose result is escaped as it prints.
  */
-export type Node =
-  | string
-  | {
-      type: 'output';
-      expr: Expr;
-      filters: Call[];
-      escape: boolean;
-      line: number;
-      column: number;
-    }
-  | { type: 'if'; branches: Branch[] };
+export type Node = string | OutputNode | IfNode;
+
+export interface OutputNode extends At {
+  type: 'output';
+  expr: Expr;
+  filters: Call[];
+  escape: boolean;
+}
+
+/** An if or unless: the first branch whose test passes renders. */
+export interface IfNode {
+  type: 'if';
+  branches: Branch[];
+}
+
+type TextToken = Extract<Token, { type: 'text' }>;
+type OutputToken = Extract<Token, { type: 'output' }>;
+type TagToken = Extract<Token, { type: 'tag' }>;
 
 interface OpenBlock {
   name: string;
@@ -157,6 +164,8 @@ export function parse(
 ): Node[] {
   const root: Node[] = [];
   const stack: OpenBlock[] = [];
+  /** The innermost open block. */
+  let open: OpenBlock | undefined;
   let body = root;
   // Tokens arrive in order, so the line of each is found by moving forward
   // from the last.
@@ -181,101 +190,121 @@ export function parse(
   const syntaxError = (at: At, message: string) =>
     new LiquidSyntaxError(message, at.line, at.column);
 
-  for (const token of tokenize(template)) {
-    const open = stack.at(-1);
-    if (token.type === 'text') {
-      body.push(token.value);
-      if (open?.blank === true && (token.raw || !isBlankText(token.value))) {
-        open.blank = false;
-      }
-      continue;
-    }
-    locate(token.start);
-    if (token.type === 'output') {
-      const output = parseOutput(template, token.offset, token.end);
-      body.push({
-        type: 'output',
-        expr: output.expr,
-        ...bindFilters(output, escape, ({ name, start }) => {
-          locate(start);
-          return syntaxError(
-            { line, column },
-            `Unknown filter ${describeSource(name)}`
-          );
-        }),
-        line,
-        column,
-      });
-      if (open) open.blank = false;
-      continue;
-    }
-    const { name, offset, end } = token;
-    if (name === 'if' || name === 'unless') {
-      if (stack.length >= limits.depth) {
-        throw new LiquidLimitError('depth', limits.depth, line, column);
-      }
-      const branch: Branch = {
-        test: parseCondition(template, offset, end),
-        negate: name === 'unless',
-        body: [],
-        line,
-        column,
-      };
-      const branches = [branch];
-      body.push({ type: 'if', branches });
-      stack.push({ name, branches, blank: true });
-      body = branch.body;
-    } else if (open && MIDDLE[open.name]?.includes(name) === true) {
-      // Branches after an else are parsed but never reached. Every branch
-      // has the same keys in the same order, so the renderer sees one shape.
-      const branch: Branch = {
-        test:
-          name === 'elsif' ? parseCondition(template, offset, end) : undefined,
-        negate: false,
-        body: [],
-        line,
-        column,
-      };
-      open.branches.push(branch);
-      body = branch.body;
-    } else if (open && name === `end${open.name}`) {
-      stack.pop();
-      // A block that prints only whitespace prints nothing at all.
-      if (open.blank) {
-        for (const branch of open.branches) {
-          branch.body = branch.body.filter((node) => typeof node !== 'string');
-        }
-      }
-      const parent = stack.at(-1);
-      if (parent) {
-        parent.blank &&= open.blank;
-        body = parent.branches[parent.branches.length - 1].body;
-      } else {
-        body = root;
-      }
-    } else if (UNSUPPORTED.includes(name)) {
-      throw syntaxError(
-        { line, column },
-        `Tag ${describeSource(name)} is not supported`
-      );
-    } else if (name === 'else' || name === 'elsif' || name.startsWith('end')) {
-      throw syntaxError(
-        { line, column },
-        `Unexpected tag ${describeSource(name)}, ${open ? `expected {% end${open.name} %}` : 'no block is open'}`
-      );
-    } else {
-      throw syntaxError(
-        { line, column },
-        `Unknown tag ${describeSource(name)}`
-      );
+  function appendText({ value, raw }: TextToken): void {
+    body.push(value);
+    if (open?.blank === true && (raw || !isBlankText(value))) {
+      open.blank = false;
     }
   }
-  const open = stack.at(-1);
-  if (open) {
-    throw syntaxError(
+
+  function appendOutput({ offset, end }: OutputToken): void {
+    const output = parseOutput(template, offset, end);
+    body.push({
+      type: 'output',
+      expr: output.expr,
+      ...bindFilters(output, escape, ({ name, start }) => {
+        locate(start);
+        return syntaxError(
+          { line, column },
+          `Unknown filter ${describeSource(name)}`
+        );
+      }),
+      line,
+      column,
+    });
+    if (open) open.blank = false;
+  }
+
+  function parseTag(tag: TagToken): void {
+    const { name } = tag;
+    if (name === 'if' || name === 'unless') {
+      openIf(tag);
+    } else if (open && MIDDLE[open.name]?.includes(name) === true) {
+      continueBlock(open, tag);
+    } else if (open && name === `end${open.name}`) {
+      closeBlock(open);
+    } else {
+      throw tagError(name);
+    }
+  }
+
+  function openIf({ name, offset, end }: TagToken): void {
+    if (stack.length >= limits.depth) {
+      throw new LiquidLimitError('depth', limits.depth, line, column);
+    }
+    const branch: Branch = {
+      test: parseCondition(template, offset, end),
+      negate: name === 'unless',
+      body: [],
+      line,
+      column,
+    };
+    const branches = [branch];
+    body.push({ type: 'if', branches });
+    stack.push((open = { name, branches, blank: true }));
+    body = branch.body;
+  }
+
+  /** Starts the next branch of `open`, such as an elsif or else. */
+  function continueBlock(
+    open: OpenBlock,
+    { name, offset, end }: TagToken
+  ): void {
+    // Branches after an else are parsed but never reached. Every branch has
+    // the same keys in the same order, so the renderer sees one shape.
+    const branch: Branch = {
+      test:
+        name === 'elsif' ? parseCondition(template, offset, end) : undefined,
+      negate: false,
+      body: [],
+      line,
+      column,
+    };
+    open.branches.push(branch);
+    body = branch.body;
+  }
+
+  function closeBlock(closed: OpenBlock): void {
+    stack.pop();
+    // A block that prints only whitespace prints nothing at all.
+    if (closed.blank) {
+      for (const branch of closed.branches) {
+        branch.body = branch.body.filter((node) => typeof node !== 'string');
+      }
+    }
+    open = stack.at(-1);
+    if (open) {
+      open.blank &&= closed.blank;
+      body = open.branches[open.branches.length - 1].body;
+    } else {
+      body = root;
+    }
+  }
+
+  function tagError(name: string): LiquidSyntaxError {
+    const message = UNSUPPORTED.includes(name)
+      ? `Tag ${describeSource(name)} is not supported`
+      : name === 'else' || name === 'elsif' || name.startsWith('end')
+        ? `Unexpected tag ${describeSource(name)}, ${open ? `expected {% end${open.name} %}` : 'no block is open'}`
+        : `Unknown tag ${describeSource(name)}`;
+    return syntaxError({ line, column }, message);
+  }
+
+  const unclosedBlock = (open: OpenBlock) =>
+    syntaxError(
       open.branches[0],
       `Tag "${open.name}" was never closed with {% end${open.name} %}`
     );
+
+  for (const token of tokenize(template)) {
+    if (token.type === 'text') {
+      appendText(token);
+      continue;
+    }
+    locate(token.start);
+    if (token.type === 'output') appendOutput(token);
+    else parseTag(token);
   }
+  if (open) throw unclosedBlock(open);
   return root;
 }
