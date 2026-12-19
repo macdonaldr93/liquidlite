@@ -63,9 +63,13 @@ import {
 
 /**
  * A custom filter: called with the value before the pipe, then its
- * arguments. Keyword arguments arrive last, as one object. Safe values arrive
- * as their HTML and ranges as arrays. Its result is escaped unless it comes
- * from safe().
+ * arguments, and with `this` undefined. Keyword arguments arrive last, as
+ * one null-prototype object. Values arrive as plain JS, inside arrays and
+ * hashes too: safe values as their HTML, ranges as arrays, whole floats
+ * such as 2.0 as numbers, and integers past Number.MAX_SAFE_INTEGER as
+ * BigInt, so arithmetic on an input that may be large must handle both.
+ * Host objects arrive as they are, not copied. Its result is escaped unless
+ * it comes from safe().
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- so a filter can declare the types it expects, such as (input: string) => string
 export type Filter = (input: any, ...args: any[]) => unknown;
@@ -167,34 +171,38 @@ export const MAX_ARGS = table<number>({
 
 /**
  * The filters that escape, or that leave escaping to the template's author.
- * With escaping on, an output whose chain has one of them after any DECODING
- * filter prints exactly what its filters return, and every other output's
- * result is escaped.
+ * With escaping on, an output whose chain has one of them after its last
+ * DECODING or custom filter prints exactly what its filters return, and
+ * every other output's result is escaped. This is a trap: the author who
+ * writes escape owns the rest of the chain, so `{{ x | escape | append: y }}`
+ * and `{{ x | escape | default: y }}` print y unescaped.
  *
- * A safe value is HTML that is already escaped, or trusted, so it prints as it
- * is. These filters receive it as it is and never escape it again. A capture
- * stores a safe value because its body was escaped as it printed, and an
- * assign whose chain has one of these filters stores one because the author
- * took charge of escaping. Storing either as plain text would escape it a
- * second time when printed.
+ * A safe value is HTML that is already escaped, or trusted, so it prints as
+ * it is. These filters receive it as it is and never escape it again. A
+ * capture stores a safe value because its body was escaped as it printed,
+ * and an assign whose chain takes charge this way stores one because the
+ * author took charge of escaping. Storing either as plain text would escape
+ * it a second time when printed.
  *
  * Any other built-in filter receives a safe value's HTML, and its string
  * result, or each string of an array result, stays safe, so a chain such as
  * `title | strip` doesn't escape twice. Input that prints no HTML, such as
- * nil or a number, counts as safe, so `nil | default: html` stays safe. To keep the input and arguments the
- * same kind of text, string arguments are escaped first. An argument holding
- * an array or hash could carry text that wasn't escaped, so then the result
- * is not safe and is escaped when printed. A DECODING filter's result is
- * never safe. With escaping off nothing is made safe.
+ * nil or a number, counts as safe, so `nil | default: html` stays safe. To
+ * keep the input and arguments the same kind of text, string arguments are
+ * escaped first. An argument holding an array, hash or host object could
+ * carry text that wasn't escaped, so then the result is not safe and is
+ * escaped when printed. A DECODING filter's result is never safe. With
+ * escaping off nothing is made safe.
  *
  * A custom filter gets safe values as their HTML and engine values as plain
  * JS. Its result is never kept safe: the engine can't know what it did with
  * the HTML, so only safe() can vouch for it.
  *
  * An array whose items are all safe or print no HTML, such as the parts a
- * safe value splits into, joins as a safe value would: join receives each item's HTML, and its
- * result stays safe. No other filter is given one this way, since printing
- * the array in inspect form would add quotes that aren't escaped.
+ * safe value splits into, joins as a safe value would: join receives each
+ * item's HTML, and its result stays safe. No other filter is given one this
+ * way, since printing the array in inspect form would add quotes that
+ * aren't escaped.
  */
 export const ESCAPING: readonly string[] = Object.freeze([
   'escape',

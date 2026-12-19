@@ -463,11 +463,7 @@ function filterArgument(call: FilterCall): void {
   }
 }
 
-/**
- * Parses the markup of an output, [`from`, `to`) in `within`, the whole
- * template. Throws LiquidSyntaxError, positioned in `within`. `names` are the
- * variables enclosing loops set, whose paths become locals.
- */
+/** Parses markup, as parseOutput does. */
 type Parser<T> = (
   within: string,
   from: number,
@@ -492,6 +488,11 @@ function output(): Output {
   return { expr, filters: filters() };
 }
 
+/**
+ * Parses the markup of an output, [`from`, `to`) in `within`, the whole
+ * template. Throws LiquidSyntaxError, positioned in `within`. `names` are the
+ * variables enclosing loops set, whose paths become locals.
+ */
 export const parseOutput = parser(output);
 
 /** The name an assign or capture sets. */

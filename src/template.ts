@@ -14,7 +14,10 @@ import { render as renderNodes } from './render.ts';
 /**
  * Renders a compiled template. With a type argument the variables are
  * checked against it, and they can be left out only when every key is
- * optional.
+ * optional. Templates read only own keys of plain objects, and any key of a
+ * Map. A function found is called with its owner as `this`, and a class
+ * instance becomes its toLiquid(), falling back to toJSON(); one with
+ * neither has no keys a template can read.
  */
 export type Template<V extends object = object> = (
   ...variables: Partial<V> extends V ? [variables?: V | null] : [variables: V]
@@ -152,8 +155,10 @@ function templateFor(template: string, options: Options | undefined): Template {
 /**
  * Parses `template` into a function that renders it. Throws
  * LiquidSyntaxError for a template that isn't valid, and LiquidLimitError
- * for one that is too long or nests too deeply. The options are read once,
- * here. compile() never caches: render() does.
+ * for one that is too long or nests too deeply. A filter called with the
+ * wrong number of arguments throws LiquidRenderError only when its output
+ * renders. The options are read once, here. compile() never caches:
+ * render() does.
  * @example
  * const card = compile<{ name: string }>('<h2>{{ name }}</h2>');
  * card({ name: 'Mug' }); // '<h2>Mug</h2>'

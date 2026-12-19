@@ -869,7 +869,7 @@ type Each = (item: unknown, text: string) => string;
 
 /**
  * `flat` spreads arrays into the text; otherwise arrays print in inspect
- * form. `seen` holds the arrays being spread.
+ * form. `walk` holds the arrays being spread.
  */
 function stringify(
   value: unknown,

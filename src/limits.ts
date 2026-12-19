@@ -9,7 +9,8 @@ import { hasMoreDigits } from './numbers.ts';
 export interface Limits {
   /**
    * Block nesting when parsing; data nesting when printing or comparing.
-   * Default 100, from 1 to 1000.
+   * Default 100, from 1 to 1000. Brackets and parentheses in one expression
+   * nest at most 100 deep whatever it is, since parsing them recurses.
    */
   depth: number;
   /**
@@ -18,16 +19,18 @@ export interface Limits {
    */
   iterations: number;
   /**
-   * The length of any one value created, the output included, and the
-   * number of array items filters make in one render. Default 10,000,000.
-   * A value above 2^29 - 24, the longest string the engine can hold,
-   * Infinity included, becomes that. Also caps the template's own length.
+   * Caps, each on its own: the length of any one string created, the
+   * output included; the array items filters make in one render; the items
+   * one walk of nested arrays and hashes reads; the digits of an integer;
+   * and the template's own length. Default 10,000,000. A value above
+   * 2^29 - 24, the longest string V8 can hold, Infinity included, becomes
+   * that.
    */
   length: number;
   /**
-   * Work per render. Each output, condition tested, loop pass and filter
-   * call costs one unit, plus one per character, item or key it reads or
-   * makes; listing a wide object's keys, and arithmetic on very large
+   * Work per render. Each output, condition tested and filter call costs
+   * one unit, plus one per character, item or key it reads or makes, and
+   * each loop pass one unit for its loop and one for each loop around it; listing a wide object's keys, and arithmetic on very large
    * numbers, cost more. A render started inside another counts toward both.
    * Default 100,000,000.
    */
