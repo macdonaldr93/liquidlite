@@ -375,7 +375,8 @@ export interface Items {
 /**
  * The items a for loop visits, from index `start` up to `end`: an array's
  * elements, a range's integers, or a hash's [key, value] pairs. A non-empty
- * string is one item whatever the indexes, and anything else has none.
+ * string or safe value is one item whatever the indexes, and the item a safe
+ * value gives stays safe. Anything else has none.
  * Neither index may be negative. Only the first `most` items are copied, so
  * a huge or hostile collection costs no more than the passes it gets;
  * `length` still counts them all.
@@ -388,8 +389,8 @@ export function loopItems(
   most: number
 ): Items {
   try {
-    if (typeof collection === 'string') {
-      return collection === '' ? [] : [collection];
+    if (typeof collection === 'string' || isSafe(collection)) {
+      return plain(collection) === '' ? [] : [collection];
     }
     const all = collectionOf(collection);
     const span = Math.min(end, all.length) - start;
@@ -596,6 +597,10 @@ function same(left: unknown, right: unknown, walk?: Walk): boolean {
     return left === right;
   }
   if (left === right || (isNil(left) && isNil(right))) return true;
+  // Safe values inside arrays and hashes compare as their text.
+  if (isSafe(left) || isSafe(right)) {
+    return same(plain(left), plain(right), walk);
+  }
   // Loose == compares a bigint with a number by value.
   if (isNumber(left) && isNumber(right)) {
     return left.valueOf() == right.valueOf();
@@ -854,7 +859,8 @@ const scalarText = (value: unknown): string =>
       : String(value);
 
 function inspect(value: unknown, walk: Walk): string {
-  value = convert(value);
+  // A safe value inspects as the string it stands for.
+  value = convert(plain(value));
   if (value == null) return 'nil';
   if (typeof value === 'string') return inspectString(value);
   const list = Array.isArray(value);

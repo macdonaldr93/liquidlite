@@ -816,6 +816,42 @@ describe('render()', () => {
       expect(escaped('{{ s | append: (1..2) }}', { s })).toBe('<b>1..2');
     });
 
+    it('keeps safe arguments safe when the input prints no HTML', () => {
+      const s = safe('<b>');
+      expect(escaped('{{ nil | default: s }}|{{ 0 | append: s }}', { s })).toBe(
+        '<b>|0<b>'
+      );
+      expect(escaped('{{ nil | default: "<" }}')).toBe('&lt;');
+    });
+
+    it('joins safe items and numbers as safe', () => {
+      expect(escaped('{{ a | join: "," }}', { a: [safe('<b>'), 1] })).toBe(
+        '<b>,1'
+      );
+    });
+
+    it('keeps a safe value safe as the item of a loop over it', () => {
+      expect(
+        escaped('{% for x in s %}{{ x }}{% endfor %}', { s: safe('<b>') })
+      ).toBe('<b>');
+    });
+
+    it('compares safe values inside arrays and hashes as their text', () => {
+      const variables = { a: [safe('<b>')], h: [{ k: safe('<b>') }] };
+      expect(
+        escaped(
+          '{% if a contains "<b>" %}y{% endif %}{{ h | where: "k", "<b>" | size }}',
+          variables
+        )
+      ).toBe('y1');
+    });
+
+    it('inspects a safe value inside an array as a string', () => {
+      expect(run('{{ a | append: "" }}', { a: [safe('<b>'), 'i'] })).toBe(
+        '["<b>", "i"]'
+      );
+    });
+
     it('escapes a safe value given a hash argument, which may hold HTML', () => {
       const s = safe('<b>');
       expect(escaped('{{ s | append: h }}', { s, h: { k: '<' } })).toBe(

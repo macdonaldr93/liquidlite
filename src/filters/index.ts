@@ -180,7 +180,8 @@ export const MAX_ARGS = table<number>({
  *
  * Any other built-in filter receives a safe value's HTML, and its string
  * result, or each string of an array result, stays safe, so a chain such as
- * `title | strip` doesn't escape twice. To keep the input and arguments the
+ * `title | strip` doesn't escape twice. Input that prints no HTML, such as
+ * nil or a number, counts as safe, so `nil | default: html` stays safe. To keep the input and arguments the
  * same kind of text, string arguments are escaped first. An argument holding
  * an array or hash could carry text that wasn't escaped, so then the result
  * is not safe and is escaped when printed. A DECODING filter's result is
@@ -190,8 +191,8 @@ export const MAX_ARGS = table<number>({
  * JS. Its result is never kept safe: the engine can't know what it did with
  * the HTML, so only safe() can vouch for it.
  *
- * An array whose items are all safe, such as the parts a safe value splits
- * into, joins as a safe value would: join receives each item's HTML, and its
+ * An array whose items are all safe or print no HTML, such as the parts a
+ * safe value splits into, joins as a safe value would: join receives each item's HTML, and its
  * result stays safe. No other filter is given one this way, since printing
  * the array in inspect form would add quotes that aren't escaped.
  */

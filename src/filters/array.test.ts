@@ -527,7 +527,7 @@ describe('array filters with escaping on', () => {
 
   it('escape a safe array that other filters print in inspect form', () => {
     expect(renderTemplate(`${capture}{{ p | append: "" }}`)).toBe(
-      '[&lt;b&gt;, &lt;i&gt;]'
+      '[&quot;&lt;b&gt;&quot;, &quot;&lt;i&gt;&quot;]'
     );
   });
 

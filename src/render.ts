@@ -263,6 +263,18 @@ const keepSafe = (value: unknown): unknown =>
         )
       : value;
 
+/**
+ * Whether printing `value` could give HTML that no one escaped: text, or an
+ * array, hash or host object, which can hold text. A whole float or a range
+ * prints only digits.
+ */
+const mayHoldHtml = (value: unknown): boolean =>
+  typeof value === 'string' ||
+  (typeof value === 'object' &&
+    value !== null &&
+    !(value instanceof WholeFloat) &&
+    !(value instanceof Range));
+
 /** Where `call`'s name is, worked out only for an error. */
 const callAt = ({ template, start }: Call) => lineColumn(template, start);
 
@@ -289,10 +301,16 @@ function applyEscaping(call: Call, input: unknown, context: Context): unknown {
       ? filterSafe(call, input.html, context)
       : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
   }
+  // Input that prints no HTML, such as nil or a number, is as safe as safe
+  // input, so `nil | default: html` keeps html safe.
+  if (call.keepsSafe && !mayHoldHtml(input)) {
+    return filterSafe(call, input, context);
+  }
   const items =
     call.keepsSafe && call.fn === join ? joinItems(input) : undefined;
   if (items === undefined) return apply(call, input, evaluatePlain, context);
-  return items.length > 0 && items.every(isSafe)
+  return items.length > 0 &&
+    items.every((item) => isSafe(item) || !mayHoldHtml(item))
     ? filterSafe(call, items.map(plain), context)
     : apply(call, items, evaluatePlain, context);
 }
@@ -362,8 +380,6 @@ function filter(call: Call, input: unknown, context: Context): unknown {
 }
 
 function filterSafe(call: Call, input: unknown, context: Context): unknown {
-  // Arrays, hashes and host objects may hold text that wasn't escaped. A
-  // whole float or a range prints only digits.
   let data = 0;
   const result = apply(
     call,
@@ -372,14 +388,7 @@ function filterSafe(call: Call, input: unknown, context: Context): unknown {
       const value = evaluate(expr, context);
       if (isSafe(value)) return value.html;
       if (typeof value === 'string') return escapeHtml(value);
-      if (
-        typeof value === 'object' &&
-        value !== null &&
-        !(value instanceof WholeFloat) &&
-        !(value instanceof Range)
-      ) {
-        data++;
-      }
+      if (mayHoldHtml(value)) data++;
       return value;
     },
     context
@@ -559,7 +568,7 @@ const loopOffset = (node: ForNode, context: Context): number | bigint =>
 function renderFor(node: ForNode, context: Context): string {
   at(node);
   const from = loopOffset(node, context);
-  const collection = evaluatePlain(node.collection, context);
+  const collection = evaluate(node.collection, context);
   const limit = loopAttribute(node.limit, 'Limit', context);
   // One more item than passes remain, so the pass past the limit throws.
   const items = loopItems(
