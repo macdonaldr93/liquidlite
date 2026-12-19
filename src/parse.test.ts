@@ -484,6 +484,9 @@ describe('parse()', () => {
       expect(failure('{% for x in a %}{% endif %}').message).toBe(
         'Unexpected tag "endif", expected {% endfor %}'
       );
+      expect(
+        failure('{% for x in a %}{% else %}{% elsif b %}{% endfor %}').message
+      ).toBe('Unexpected tag "elsif", expected {% endfor %}');
     });
 
     it('positions an unclosed loop at its tag', () => {

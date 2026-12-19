@@ -1,5 +1,3 @@
-// Builds the node tree from tokens. Open blocks live on an explicit stack
-// rather than the call stack, so parsing never recurses.
 import {
   describeSource,
   LiquidLimitError,
@@ -129,22 +127,30 @@ type BlockNode = IfNode | ForNode | CaseNode | CaptureNode;
 
 interface OpenBlock extends At {
   name: string;
+  /** The name of its end tag. */
+  end: string;
+  block: Block;
   node: BlockNode;
   /** One per clause, in order; the last is the one being parsed. */
   bodies: Node[][];
-  /** The tags allowed next, before the end tag. */
-  nextTags: readonly string[];
   blank: boolean;
 }
 
-const BRANCHES = ['elsif', 'else'];
-/** The tags each block allows between its opening and end tags. */
-const CLAUSES: Partial<Record<string, readonly string[]>> = {
-  if: BRANCHES,
-  unless: BRANCHES,
-  for: ['else'],
-  case: ['when', 'else'],
-};
+type TagHandler = (tag: TagToken) => void;
+type OpenHandler = (tag: TagToken, block: Block) => void;
+type ClauseHandler = (open: OpenBlock, tag: TagToken) => void;
+
+interface Block {
+  open: OpenHandler;
+  /** The tags allowed before the end tag, in the order errors list them. */
+  clauses: Map<string, ClauseHandler>;
+  /** Returns whether the block leaves its parent blank. */
+  close?: (closed: OpenBlock) => boolean;
+}
+
+/** A Map, so no template-supplied name reaches a prototype. */
+const table = <T>(entries: Record<string, T>): Map<string, T> =>
+  new Map(Object.entries(entries));
 
 const UNSUPPORTED = [
   'render',
@@ -266,6 +272,8 @@ export function parse(
   }: { escape?: boolean; filters?: FilterTable } = {}
 ): Node[] {
   const root: Node[] = [];
+  // Open blocks live here rather than on the call stack, so parsing never
+  // recurses.
   const stack: OpenBlock[] = [];
   /** What enclosing loop bodies set: their variables and forloop. */
   let locals: string[] = [];
@@ -337,42 +345,71 @@ export function parse(
     });
   }
 
+  const branches = table({ elsif: addBranch, else: addElse });
+  const BLOCKS = table<Block>({
+    if: { open: openIf, clauses: branches },
+    unless: { open: openIf, clauses: branches },
+    for: {
+      open: openFor,
+      clauses: table({ else: addLoopElse }),
+      close: leaveLoop,
+    },
+    case: {
+      open: openCase,
+      clauses: table({ when: addWhen, else: addCaseElse }),
+    },
+    capture: { open: openCapture, clauses: table({}), close: keepText },
+  });
+
+  const STANDALONE = table<TagHandler>({
+    assign: appendAssign,
+    break: appendInterrupt,
+    continue: appendInterrupt,
+  });
+
   function parseTag(tag: TagToken): void {
     const { name } = tag;
-    if (name === 'if' || name === 'unless') {
-      openIf(tag);
-    } else if (name === 'for') {
-      openFor(tag);
-    } else if (name === 'case') {
-      openCase(tag);
-    } else if (name === 'capture') {
-      openCapture(tag);
-    } else if (name === 'assign') {
-      appendAssign(tag);
-    } else if (open?.nextTags.includes(name) === true) {
-      continueBlock(open, tag);
-    } else if (open && name === `end${open.name}`) {
+    // Compared before any lookup, as hashing a new name is a measurable share
+    // of parsing.
+    if (name === open?.end) {
       closeBlock(open);
-    } else if (name === 'break' || name === 'continue') {
-      appendInterrupt(name);
-    } else {
-      throw tagError(name);
+      return;
     }
+    const block = BLOCKS.get(name);
+    if (block) {
+      openBlock(block, tag);
+      return;
+    }
+    const clause = open?.block.clauses.get(name);
+    if (open && clause) {
+      continueBlock(open, clause, tag);
+      return;
+    }
+    const standalone = STANDALONE.get(name);
+    if (!standalone) throw tagError(name);
+    standalone(tag);
   }
 
-  function checkDepth(): void {
+  function openBlock(block: Block, tag: TagToken): void {
     if (stack.length >= limits.depth) {
       throw new LiquidLimitError('depth', limits.depth, line, column);
     }
+    block.open(tag, block);
   }
 
-  function openBlock(name: string, node: BlockNode, first: Node[]): void {
+  function enterBlock(
+    { name }: TagToken,
+    block: Block,
+    node: BlockNode,
+    first: Node[]
+  ): void {
     body.push(node);
     open = {
       name,
+      end: `end${name}`,
+      block,
       node,
       bodies: [first],
-      nextTags: CLAUSES[name] ?? [],
       blank: true,
       line,
       column,
@@ -381,8 +418,8 @@ export function parse(
     body = first;
   }
 
-  function openIf({ name, offset, end }: TagToken): void {
-    checkDepth();
+  function openIf(tag: TagToken, block: Block): void {
+    const { name, offset, end } = tag;
     const branch: Branch = {
       test: parseCondition(template, offset, end, locals),
       negate: name === 'unless',
@@ -390,11 +427,11 @@ export function parse(
       line,
       column,
     };
-    openBlock(name, { type: 'if', branches: [branch] }, branch.body);
+    enterBlock(tag, block, { type: 'if', branches: [branch] }, branch.body);
   }
 
-  function openFor({ offset, end }: TagToken): void {
-    checkDepth();
+  function openFor(tag: TagToken, block: Block): void {
+    const { offset, end } = tag;
     const node: ForNode = {
       type: 'for',
       // Parsed before the loop opens, so its collection can't see its own
@@ -405,55 +442,45 @@ export function parse(
       line,
       column,
     };
-    openBlock('for', node, node.body);
+    enterBlock(tag, block, node, node.body);
     updateLocals();
   }
 
   /** Text and tags before the first when are parsed, then never rendered. */
-  function openCase({ offset, end }: TagToken): void {
-    checkDepth();
-    const subject = parseCase(template, offset, end, locals);
-    openBlock('case', { type: 'case', subject, branches: [] }, []);
+  function openCase(tag: TagToken, block: Block): void {
+    const subject = parseCase(template, tag.offset, tag.end, locals);
+    enterBlock(tag, block, { type: 'case', subject, branches: [] }, []);
   }
 
-  function openCapture({ offset, end }: TagToken): void {
-    checkDepth();
+  function openCapture(tag: TagToken, block: Block): void {
     const node: CaptureNode = {
       type: 'capture',
-      name: parseCapture(template, offset, end),
+      name: parseCapture(template, tag.offset, tag.end),
       body: [],
       safe: escape,
     };
-    openBlock('capture', node, node.body);
+    enterBlock(tag, block, node, node.body);
   }
 
   /** Collects the names set inside the open loop bodies. */
   function updateLocals(): void {
     locals = [];
-    for (const { node, bodies } of stack) {
-      if (node.type === 'for' && bodies.length === 1) {
+    for (const { node } of stack) {
+      if (node.type === 'for' && node.else === undefined) {
         locals.push(node.variable, 'forloop');
       }
     }
   }
 
   /** Starts the next clause of `open`, such as an elsif or else. */
-  function continueBlock(open: OpenBlock, tag: TagToken): void {
-    const { node } = open;
+  function continueBlock(
+    open: OpenBlock,
+    clause: ClauseHandler,
+    tag: TagToken
+  ): void {
     body = [];
-    if (node.type === 'for') {
-      node.else = body;
-      // A loop takes one else.
-      open.nextTags = [];
-    } else if (tag.name === 'when') {
-      appendWhen(node as CaseNode, tag);
-    } else {
-      // Branches after an else are parsed but never reached.
-      (node as IfNode).branches.push(branch(elseOrElsif(node, tag)));
-    }
     open.bodies.push(body);
-    // A loop's else is outside its scope.
-    if (node.type === 'for') updateLocals();
+    clause(open, tag);
   }
 
   /**
@@ -468,53 +495,83 @@ export function parse(
     column,
   });
 
-  /** The test of an elsif; a case's else takes no markup. */
-  function elseOrElsif(
-    node: BlockNode,
-    { name, offset, end }: TagToken
-  ): Expr | undefined {
-    if (name === 'elsif') return parseCondition(template, offset, end, locals);
-    if (node.type === 'case') parseNothing(template, offset, end);
-    return undefined;
+  function addBranch({ node }: OpenBlock, { offset, end }: TagToken): void {
+    const test = parseCondition(template, offset, end, locals);
+    (node as IfNode).branches.push(branch(test));
+  }
+
+  /** Branches after an else are parsed but never reached. */
+  function addElse({ node }: OpenBlock): void {
+    (node as IfNode | CaseNode).branches.push(branch(undefined));
+  }
+
+  /** Unlike an if's else, a case's else takes no markup. */
+  function addCaseElse(open: OpenBlock, { offset, end }: TagToken): void {
+    parseNothing(template, offset, end);
+    addElse(open);
   }
 
   /** Adds a branch for each value of a when. */
-  function appendWhen(node: CaseNode, { offset, end }: TagToken): void {
-    const { subject } = node;
+  function addWhen({ node }: OpenBlock, { offset, end }: TagToken): void {
+    const { subject, branches } = node as CaseNode;
     for (const value of parseWhen(template, offset, end, locals)) {
-      node.branches.push(
+      branches.push(
         branch({ kind: 'compare', op: '==', left: subject, right: value })
       );
     }
   }
 
+  /** A loop takes one else, which is outside its scope. */
+  function addLoopElse(open: OpenBlock, { name }: TagToken): void {
+    const node = open.node as ForNode;
+    if (node.else) throw tagError(name);
+    node.else = body;
+    updateLocals();
+  }
+
   function closeBlock(closed: OpenBlock): void {
     stack.pop();
-    if (closed.node.type === 'for') updateLocals();
-    // A capture keeps its text, and prints nothing where it stands.
-    const capture = closed.node.type === 'capture';
-    // A block that prints only whitespace prints nothing at all.
-    if (closed.blank && !capture) closed.bodies.forEach(dropText);
+    const blank = (closed.block.close ?? dropBlankText)(closed);
     open = stack.at(-1);
     if (open) {
-      open.blank &&= closed.blank || capture;
+      open.blank &&= blank;
       body = open.bodies[open.bodies.length - 1];
     } else {
       body = root;
     }
   }
 
-  function appendInterrupt(type: InterruptNode['type']): void {
-    body.push({ type });
+  /** A block that prints only whitespace prints nothing at all. */
+  function dropBlankText({ blank, bodies }: OpenBlock): boolean {
+    if (blank) bodies.forEach(dropText);
+    return blank;
+  }
+
+  function leaveLoop(closed: OpenBlock): boolean {
+    updateLocals();
+    return dropBlankText(closed);
+  }
+
+  /** A capture keeps its text, and prints nothing where it stands. */
+  function keepText(): boolean {
+    return true;
+  }
+
+  function appendInterrupt({ name }: TagToken): void {
+    body.push({ type: name as InterruptNode['type'] });
     if (open) open.blank = false;
   }
+
+  /** The clauses `open` still takes: a loop's else is its last. */
+  const clausesLeft = ({ block, node }: OpenBlock): string[] =>
+    node.type === 'for' && node.else ? [] : [...block.clauses.keys()];
 
   /**
    * Such as `{% when %}, {% else %} or {% endcase %}` for a misplaced clause,
    * or only the end tag for a mismatched end.
    */
-  function expectedTags({ name, nextTags }: OpenBlock, end: boolean): string {
-    const tags = [...(end ? [] : nextTags), `end${name}`].map(
+  function expectedTags(open: OpenBlock, end: boolean): string {
+    const tags = [...(end ? [] : clausesLeft(open)), open.end].map(
       (tag) => `{% ${tag} %}`
     );
     const last = tags.pop() ?? '';
