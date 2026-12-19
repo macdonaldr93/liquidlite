@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["bench/*.{ts,mjs}", "scripts/**/*.mjs", "test/*.mjs"],
+  // limits starts as DEFAULT_LIMITS but each template swaps in its own.
+  "ignoreIssues": { "src/limits.ts": ["duplicates"] },
+}

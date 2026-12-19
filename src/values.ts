@@ -775,7 +775,7 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
  * Orders text by code point, as UTF-8 bytes do. Comparing UTF-16 units
  * would put an emoji before U+FFFF.
  */
-export function compareText(left: string, right: string): number {
+function compareText(left: string, right: string): number {
   const shorter = Math.min(left.length, right.length);
   let i = 0;
   while (i < shorter && left.charCodeAt(i) === right.charCodeAt(i)) i++;

@@ -59,7 +59,7 @@ export function numberText(value: number): string {
  * Charges for turning `count` digits into a BigInt or back. Both slow
  * faster than the digits grow, so long numbers cost more than their length.
  */
-export function chargeDigits(count: number): void {
+function chargeDigits(count: number): void {
   meter.workSpent += count > 1000 ? count + count ** 2 / 10_000 : count;
 }
 

@@ -35,7 +35,7 @@ interface At {
 }
 
 /** One if, elsif or else of an if or unless, or one value of a when. */
-export interface Branch extends At {
+interface Branch extends At {
   /** Undefined for else. */
   test: Expr | undefined;
   /** True for the first branch of an unless. */

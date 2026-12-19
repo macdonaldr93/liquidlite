@@ -674,7 +674,7 @@ export function validTemplate({ maxRange = 6 }: GrammarOptions = {}) {
 }
 
 /** Mostly valid templates; about one in ten is broken. */
-export function template(options: GrammarOptions = {}) {
+function template(options: GrammarOptions = {}) {
   const valid = validTemplate(options);
   return fc.oneof(
     { arbitrary: valid, weight: 9 },
