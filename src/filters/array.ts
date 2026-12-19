@@ -26,7 +26,7 @@ function counted<T>(items: T[]): T[] {
 }
 
 /** What propertyOf() gives for an item that has no properties at all. */
-const NO_PROPERTIES = Symbol();
+const NO_PROPERTIES = Symbol('no props');
 
 const NO_PROPERTY = "Can't select that property";
 

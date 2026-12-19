@@ -322,6 +322,8 @@ function expression(): Expr {
       return numberLiteral();
     case 0x28 /* ( */:
       return range();
+    default:
+      break;
   }
   throw new LiquidSyntaxError(
     expected('an expression'),

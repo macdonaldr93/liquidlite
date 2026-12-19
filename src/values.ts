@@ -162,7 +162,7 @@ export function codePoints(text: string): number {
   return count;
 }
 
-const MISSING = Symbol();
+const MISSING = Symbol('missing');
 
 /**
  * What `key` holds in `object` itself, or MISSING. Object keys are checked

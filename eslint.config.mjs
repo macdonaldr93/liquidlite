@@ -28,7 +28,44 @@ export default defineConfig(
         'error',
         { allowNumber: true },
       ],
-      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { requireDefaultForNonUnion: true },
+      ],
+      curly: ['error', 'multi-line'],
+      'no-else-return': ['error', { allowElseIf: false }],
+      'object-shorthand': 'error',
+      'logical-assignment-operators': [
+        'error',
+        'always',
+        { enforceForIfStatements: true },
+      ],
+      'symbol-description': 'error',
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          selector: 'default',
+          format: ['camelCase'],
+          leadingUnderscore: 'allow',
+        },
+        {
+          selector: 'variable',
+          modifiers: ['const'],
+          format: ['camelCase', 'UPPER_CASE', 'PascalCase'],
+        },
+        { selector: 'typeLike', format: ['PascalCase'] },
+        { selector: 'parameter', modifiers: ['destructured'], format: null },
+        // Filter names and template data follow Liquid's snake_case.
+        {
+          selector: [
+            'objectLiteralProperty',
+            'objectLiteralMethod',
+            'typeProperty',
+            'import',
+          ],
+          format: null,
+        },
+      ],
       'func-style': ['error', 'declaration'],
       // [\t-\r ] is ASCII whitespace, and shorter than listing it.
       'regexp/no-obscure-range': [
@@ -58,6 +95,14 @@ export default defineConfig(
       complexity: ['error', 15],
       'max-depth': ['error', 3],
       'max-params': ['error', 5],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['node:*'], message: 'The library runs in browsers.' },
+          ],
+        },
+      ],
     },
   },
   {
