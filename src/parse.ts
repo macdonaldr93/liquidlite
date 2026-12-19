@@ -26,7 +26,8 @@ import {
   type Filter,
 } from './filters/index.ts';
 import { limits, position } from './limits.ts';
-import { isSpace, lineColumn, tokenize, type Token } from './tokenize.ts';
+import { isSpace, lineColumn } from './text.ts';
+import { tokenize, type Token } from './tokenize.ts';
 
 /** A position in the template, for errors raised while rendering. */
 interface At {

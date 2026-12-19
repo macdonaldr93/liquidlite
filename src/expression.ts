@@ -1,6 +1,6 @@
 import { describeSource, LiquidSyntaxError } from './errors.ts';
 import { toFloat } from './numbers.ts';
-import { isWord, lineColumn, skipSpace } from './tokenize.ts';
+import { isWord, lineColumn, skipSpace } from './text.ts';
 
 export type Expr =
   | {

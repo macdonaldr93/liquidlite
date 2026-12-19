@@ -30,7 +30,7 @@ import type {
   Node,
   OutputNode,
 } from './parse.ts';
-import { lineColumn } from './tokenize.ts';
+import { lineColumn } from './text.ts';
 import {
   compare,
   lookupPath,

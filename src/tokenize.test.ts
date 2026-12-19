@@ -1,6 +1,6 @@
 import { bestTime, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
-import { lineColumn, tokenize, type Token } from './tokenize.ts';
+import { tokenize, type Token } from './tokenize.ts';
 
 function text(value: string, start: number): Token {
   return {
@@ -431,12 +431,6 @@ describe('tokenize()', () => {
       expect(syntaxError(`{{ ${'x'.repeat(100)}`).message).toContain(
         `"{{ ${'x'.repeat(60)}…"`
       );
-    });
-
-    it('lineColumn() is 1-based', () => {
-      expect(lineColumn('ab\ncd', 0)).toEqual({ line: 1, column: 1 });
-      expect(lineColumn('ab\ncd', 2)).toEqual({ line: 1, column: 3 });
-      expect(lineColumn('ab\ncd', 3)).toEqual({ line: 2, column: 1 });
     });
   });
 

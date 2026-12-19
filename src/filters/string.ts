@@ -1,7 +1,7 @@
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { addItems, isTooLong, limits, position } from '../limits.ts';
 import { toInteger } from '../numbers.ts';
-import { isStripSpace } from '../tokenize.ts';
+import { isStripSpace } from '../text.ts';
 import {
   applyCommand,
   codePoints,
