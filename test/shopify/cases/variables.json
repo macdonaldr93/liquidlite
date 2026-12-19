@@ -78,6 +78,10 @@
     "template": "{% case nil %}{% when nil %}a{% when blank %}b{% when empty %}c{% endcase %}"
   },
   {
+    "id": "variables.case-nil-when-missing",
+    "template": "{% case nil %}{% when x %}a{% endcase %}|{% case x %}{% when nil %}b{% endcase %}|{% case x %}{% when y.z %}c{% endcase %}"
+  },
+  {
     "id": "variables.case-paths",
     "template": "{% case a.b %}{% when c[0] %}a{% endcase %}",
     "variables": {

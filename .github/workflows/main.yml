@@ -52,3 +52,4 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run shopify:golden -- --check
+      - run: npm run shopify:fuzz

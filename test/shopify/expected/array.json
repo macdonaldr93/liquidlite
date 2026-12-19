@@ -275,6 +275,12 @@
       "error": "Liquid::ArgumentError"
     }
   },
+  "array.uniq-property-on-one-item": {
+    "output": "10|5|7|1|1",
+    "escape": {
+      "output": "10|5|7|1|1"
+    }
+  },
   "array.uniq-inputs": {
     "output": "0|aa|1|1 2 3|5|1|1 2",
     "escape": {

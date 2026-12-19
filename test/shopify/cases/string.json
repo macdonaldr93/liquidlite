@@ -527,6 +527,13 @@
     "deviationOutput": "77+9|77-9"
   },
   {
+    "id": "string.base64-decode-number-text",
+    "template": "{{ 4567 | base64_url_safe_decode }}é",
+    "deviation": 13,
+    "deviationOutput": "㞻é",
+    "note": "Decoded bytes keep the encoding of the text they came from. A number's text is ASCII, so Ruby keeps non-ASCII bytes as binary and raises when they meet other non-ASCII text. A JS string holds text rather than bytes."
+  },
+  {
     "id": "string.base64-decode-invalid-unpadded",
     "template": "{{ s | base64_decode }}",
     "variables": {

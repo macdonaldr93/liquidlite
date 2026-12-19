@@ -521,6 +521,13 @@
     }
   },
   {
+    "id": "for.offset-continue-nested",
+    "template": "{% for x in (1..3) %}{% for y in a limit: 1 offset: continue %}{{ y }}{% endfor %}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
     "id": "for.offset-continue-first",
     "template": "{% for x in a offset: continue %}{{ x }}{% endfor %}",
     "variables": {
@@ -678,6 +685,10 @@
   {
     "id": "for.else-twice",
     "template": "{% for i in (1..0) %}a{% else %}b{% else %}c{% endfor %}"
+  },
+  {
+    "id": "for.else-twice-ends-loop",
+    "template": "[{% for x in (1..2) %}a{% else %}b{% else %}c]|[{% for x in e %}a{% else %}b{% else %}{{ x }}c]|{% for x in (1..2) %}{% for y in e %}{% else %}{{ x }}{% else %}{{ x }}{% endfor %}"
   },
   {
     "id": "for.elsif",

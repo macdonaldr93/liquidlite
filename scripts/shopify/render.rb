@@ -30,7 +30,11 @@ end
 # not (FloatDomainError, say), is Shopify's real behaviour and gets recorded.
 def render(source, variables)
   template = Liquid::Template.parse(source, error_mode: :strict)
-  { 'output' => template.render!(variables, strict_filters: true) }
+  output = template.render!(variables, strict_filters: true)
+  # Bytes that aren't UTF-8, as base64_decode can make, can't go into JSON.
+  # They're kept apart, scrubbed, so nothing mistakes them for text.
+  text = output.dup.force_encoding(Encoding::UTF_8)
+  text.valid_encoding? ? { 'output' => output } : { 'invalid_utf8' => text.scrub }
 rescue StandardError => e
   { 'error' => e.class.name }
 end

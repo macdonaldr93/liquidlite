@@ -389,6 +389,12 @@
       "output": "12|34|5|E"
     }
   },
+  "for.offset-continue-nested": {
+    "output": "123",
+    "escape": {
+      "output": "123"
+    }
+  },
   "for.offset-continue-first": {
     "output": "123",
     "escape": {
@@ -547,6 +553,12 @@
   },
   "for.else-twice": {
     "error": "Liquid::SyntaxError"
+  },
+  "for.else-twice-ends-loop": {
+    "output": "[aac]|[c]|12",
+    "escape": {
+      "output": "[aac]|[c]|12"
+    }
   },
   "for.elsif": {
     "error": "Liquid::SyntaxError"

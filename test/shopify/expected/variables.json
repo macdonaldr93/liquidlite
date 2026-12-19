@@ -35,6 +35,9 @@
   "variables.case-nil": {
     "output": "ab"
   },
+  "variables.case-nil-when-missing": {
+    "output": "a|b|c"
+  },
   "variables.case-paths": {
     "output": "a"
   },

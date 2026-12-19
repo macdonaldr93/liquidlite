@@ -24,6 +24,10 @@
     "template": "{{ 1 | divided_by: n }}"
   },
   {
+    "id": "math.modulo-negative-zero",
+    "template": "{{ -0.0 | modulo: 0.1 }}|{{ -0.0 | modulo: -3 }}|{{ 0 | divided_by: -0.25 | modulo: 3 }}|{{ 0.0 | modulo: -0.1 }}|{{ -4 | modulo: 2.0 }}|{{ 0.3 | modulo: -0.1 }}"
+  },
+  {
     "id": "math.modulo-zero",
     "template": "{{ 1 | modulo: 0 }}"
   },

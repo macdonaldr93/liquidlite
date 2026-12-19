@@ -127,10 +127,7 @@ export function parseCaseFile(file, text) {
         `${where}: a deviation needs a note and either deviationOutput or deviationError, and only a deviation has them`
       );
     }
-    if (
-      value.escape !== false &&
-      /{%-?\s*(assign|capture)\b/.test(value.template)
-    ) {
+    if (value.escape !== false && storesSafeValue(value.template)) {
       throw new Error(
         `${where}: a case that assigns or captures needs escape: false`
       );
@@ -183,6 +180,26 @@ export function escapeVariant(template) {
     variant = `${variant.slice(0, end)} | escape${variant.slice(end)}`;
   }
   return variant;
+}
+
+/**
+ * Whether `template` assigns or captures. Those store safe values, so
+ * escapeVariant() can't say what escaping mode prints for it.
+ * @param {string} template
+ */
+export function storesSafeValue(template) {
+  return /{%-?\s*(assign|capture)\b/.test(template);
+}
+
+/**
+ * The template whose Shopify output escaping mode must print for `testCase`,
+ * or undefined when that is the case's own output or can't be expressed.
+ * @param {Pick<GoldenCase, 'template' | 'escape'>} testCase
+ */
+export function variantOf({ template, escape }) {
+  if (escape === false) return undefined;
+  const variant = escapeVariant(template);
+  return variant === template ? undefined : variant;
 }
 
 /**

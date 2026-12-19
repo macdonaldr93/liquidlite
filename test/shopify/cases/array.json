@@ -606,6 +606,16 @@
     }
   },
   {
+    "id": "array.uniq-property-on-one-item",
+    "template": "{{ 10 | uniq: \"a\" | join }}|{{ one | uniq: \"a\" | join }}|{{ nested | uniq: \"a\" | join }}|{{ flag | uniq: \"a\" | size }}|{{ nothing | uniq: \"a\" | size }}",
+    "variables": {
+      "one": [5],
+      "nested": [[7]],
+      "flag": [true],
+      "nothing": [null]
+    }
+  },
+  {
     "id": "array.uniq-inputs",
     "template": "{{ nil | uniq | size }}|{{ \"aa\" | uniq | join }}|{{ h | uniq | size }}|{{ (1..3) | uniq | join }}|{{ 5 | uniq | first }}|{{ h | uniq: \"k\" | size }}|{{ nums | uniq: nil | join }}",
     "variables": {

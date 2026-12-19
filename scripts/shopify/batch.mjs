@@ -13,22 +13,18 @@
 // Recording needs bundle on PATH; it isn't supported on Windows.
 /* eslint-disable @typescript-eslint/no-unsafe-assignment --
    JSON.parse() returns any; the JSDoc casts type it. */
-import { spawnSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { escapeVariant, findDuplicateIds, parseCaseFile } from './cases.mjs';
+import { findDuplicateIds, parseCaseFile, variantOf } from './cases.mjs';
+import { renderWithShopify } from './ruby.mjs';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
 const casesDir = fileURLToPath(
   new URL('../../test/shopify/cases/', import.meta.url)
 );
@@ -36,7 +32,6 @@ const expectedDir = fileURLToPath(
   new URL('../../test/shopify/expected/', import.meta.url)
 );
 const check = process.argv.includes('--check');
-const timeout = 300_000;
 
 /** @param {string} dir */
 const jsonFiles = (dir) =>
@@ -69,14 +64,6 @@ try {
 /** @param {string} id */
 const variantId = (id) => `${id} (escape)`;
 
-/** @param {import('./cases.mjs').GoldenCase} testCase */
-function variantOf({ template, escape }) {
-  if (escape === false) return undefined;
-  const variant = escapeVariant(template);
-  return variant === template ? undefined : variant;
-}
-
-// Only the fields render.rb reads, so case metadata can't change the result.
 const batch = [...areas.values()].flat().flatMap((testCase) => {
   const { id, template, variables } = testCase;
   const variant = variantOf(testCase);
@@ -88,47 +75,13 @@ const batch = [...areas.values()].flat().flatMap((testCase) => {
   ];
 });
 
-// A developer's own Ruby settings mustn't change what loads, and a local run
-// must never rewrite Gemfile.lock.
-/** @type {NodeJS.ProcessEnv} */
-const env = { ...process.env, BUNDLE_FROZEN: 'true' };
-delete env.RUBYOPT;
-delete env.RUBYLIB;
-delete env.BUNDLE_GEMFILE;
-
-const tempDir = mkdtempSync(join(tmpdir(), 'liquidlite-golden-'));
-const outputPath = join(tempDir, 'results.json');
-const ruby = spawnSync('bundle', ['exec', 'ruby', 'render.rb', outputPath], {
-  cwd: here,
-  env,
-  input: JSON.stringify(batch),
-  encoding: 'utf8',
-  timeout,
-  stdio: ['pipe', 'inherit', 'inherit'],
-});
-let output = '';
+/** @type {Record<string, unknown>} */
+let results = {};
 try {
-  if (ruby.status === 0) output = readFileSync(outputPath, 'utf8');
-} finally {
-  rmSync(tempDir, { recursive: true, force: true });
+  results = renderWithShopify(batch);
+} catch (error) {
+  fail(error instanceof Error ? error.message : String(error));
 }
-
-const code = /** @type {NodeJS.ErrnoException | undefined} */ (ruby.error)
-  ?.code;
-if (code === 'ENOENT') {
-  fail(
-    'Could not run bundle. Install Ruby 3.3, then in scripts/shopify run: bundle config set --local path vendor/bundle && bundle install'
-  );
-}
-if (code === 'ETIMEDOUT') fail(`render.rb timed out after ${timeout / 1000} s`);
-if (ruby.error !== undefined) throw ruby.error;
-if (ruby.signal !== null) fail(`render.rb was killed by ${ruby.signal}`);
-if (ruby.status !== 0) {
-  fail(
-    `render.rb exited with ${String(ruby.status)}; if gems are missing, run bundle install in scripts/shopify`
-  );
-}
-const results = /** @type {Record<string, unknown>} */ (JSON.parse(output));
 
 /** @type {string[]} */
 const drift = [];

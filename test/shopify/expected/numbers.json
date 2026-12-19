@@ -1,4 +1,10 @@
 {
+  "numbers.whole-floats": {
+    "output": "3.0|100.0|5.0|2.0",
+    "escape": {
+      "output": "3.0|100.0|5.0|2.0"
+    }
+  },
   "numbers.float-literals": {
     "output": "3.0|-0.0|0.0|1.5|-1.0|100.0|0.0001|1.0e-05|1.5e-05",
     "escape": {

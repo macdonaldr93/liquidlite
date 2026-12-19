@@ -235,8 +235,9 @@ export function decimalMath(a: Decimal, b: Decimal, op: Operator): Decimal {
   }
   const scale = Math.max(a.scale, b.scale);
   const digits = calculate(rescale(a, scale), rescale(b, scale), op);
-  // A floored modulo of zero is positive zero.
-  return new Decimal(op === '%' && digits == 0 ? 0 : digits, scale);
+  // A floored modulo of zero is positive zero, unless -0 was divided.
+  const zero = Object.is(a.digits, -0) ? -0 : 0;
+  return new Decimal(op === '%' && digits == 0 ? zero : digits, scale);
 }
 
 /** The float nearest to `decimal`. */

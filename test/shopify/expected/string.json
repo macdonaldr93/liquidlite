@@ -566,6 +566,12 @@
       "output": "/w==|_w=="
     }
   },
+  "string.base64-decode-number-text": {
+    "error": "Encoding::CompatibilityError",
+    "escape": {
+      "error": "Encoding::CompatibilityError"
+    }
+  },
   "string.base64-decode-invalid-unpadded": {
     "error": "Liquid::ArgumentError",
     "escape": {

@@ -549,14 +549,16 @@ export function parse(
     }
   }
 
-  /** A loop takes one else, which is outside its scope. */
-  function addLoopElse(open: OpenBlock, { name }: TagToken): void {
+  /**
+   * A loop's else is outside its scope. A second else empties it and ends
+   * the loop, so what follows belongs to the enclosing body.
+   */
+  function addLoopElse(open: OpenBlock): void {
     const node = open.node as ForNode;
-    if (node.else) {
-      throw new LiquidSyntaxError(badTagMessage(name), { line, column });
-    }
+    const ended = node.else !== undefined;
     node.else = body;
-    updateLocals();
+    if (ended) closeBlock(open);
+    else updateLocals();
   }
 
   function closeBlock(closed: OpenBlock): void {

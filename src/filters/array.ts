@@ -238,6 +238,9 @@ function firstSeen(): (key: unknown) => boolean {
 
 export function uniq(input: unknown, property: unknown = null): unknown {
   const items = itemsOf(input);
+  // One item has nothing to compare with, so its property is never read and
+  // an item without one can't fail or make the result nil.
+  if (items.length < 2) return counted(items);
   const keys = keysOf(items, property);
   if (!keys) return undefined;
   const isNew = firstSeen();

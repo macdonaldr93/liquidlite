@@ -481,13 +481,17 @@ describe('parse()', () => {
       expect(node).toMatchObject({ body: [' ', { type: 'break' }, ' '] });
     });
 
-    it('allows one else', () => {
+    it('ends at a second else, emptying the else', () => {
+      expect(parse('{% for x in a %}a{% else %}b{% else %}c')).toMatchObject([
+        { type: 'for', body: ['a'], else: [] },
+        'c',
+      ]);
       expect(
         failure('{% for x in a %}{% else %}{% else %}{% endfor %}')
       ).toEqual({
-        message: 'Unexpected tag "else", expected {% endfor %}',
+        message: 'Unexpected tag "endfor", no block is open',
         line: 1,
-        column: 30,
+        column: 40,
       });
     });
 

@@ -35,6 +35,12 @@
       "error": "Liquid::ZeroDivisionError"
     }
   },
+  "math.modulo-negative-zero": {
+    "output": "-0.0|-0.0|-0.0|0.0|0.0|0.0",
+    "escape": {
+      "output": "-0.0|-0.0|-0.0|0.0|0.0|0.0"
+    }
+  },
   "math.modulo-zero": {
     "error": "Liquid::ZeroDivisionError",
     "escape": {
