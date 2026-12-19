@@ -81,13 +81,13 @@ function join(parts: readonly string[]): string {
   return parts.join('');
 }
 
-function pieces(from: readonly string[], maxLength: number) {
+function joinedPieces(from: readonly string[], maxLength: number) {
   return fc.array(fc.constantFrom(...from), { maxLength }).map(join);
 }
 
 // Values
 
-const dataString = pieces(DATA_PIECES, 6);
+const dataString = joinedPieces(DATA_PIECES, 6);
 
 const safeInteger = fc.oneof(
   { arbitrary: fc.integer({ min: -10, max: 100 }), weight: 4 },
@@ -143,7 +143,7 @@ const item = fc.record(
   { requiredKeys: [], noNullPrototype: true }
 );
 
-const variables = fc.record(
+const anyVariables = fc.record(
   {
     s: dataString,
     t: dataString,
@@ -165,7 +165,7 @@ function quoted(text: string, quote: string): string {
 }
 
 const stringLiteral = fc
-  .tuple(pieces(LITERAL_PIECES, 4), fc.constantFrom("'", '"'))
+  .tuple(joinedPieces(LITERAL_PIECES, 4), fc.constantFrom("'", '"'))
   .map(([text, quote]) => quoted(text, quote));
 
 const integerLiteral = fc.oneof(
@@ -443,7 +443,7 @@ function output(context: Context, maxRange: number) {
 }
 
 /** Author text that can't open a tag or output by itself or next to one. */
-const text = pieces(TEXT_PIECES, 4).map((t) =>
+const text = joinedPieces(TEXT_PIECES, 4).map((t) =>
   t.replace(/\{(?=[{%]|$)/g, '{ ')
 );
 
@@ -569,7 +569,7 @@ function makeGrammar(maxRange: number): Grammar {
     ]);
   }
 
-  const rawText = pieces(
+  const rawText = joinedPieces(
     [...TEXT_PIECES, '{{ a }}', '{% if %}', '{{', '%}'],
     4
   );
@@ -674,7 +674,7 @@ export function validTemplate({ maxRange = 6 }: GrammarOptions = {}) {
 }
 
 /** Mostly valid templates; about one in ten is broken. */
-function template(options: GrammarOptions = {}) {
+function anyTemplate(options: GrammarOptions = {}) {
   const valid = validTemplate(options);
   return fc.oneof(
     { arbitrary: valid, weight: 9 },
@@ -686,7 +686,10 @@ function template(options: GrammarOptions = {}) {
 export function liquidCase(
   options: GrammarOptions = {}
 ): fc.Arbitrary<FuzzCase> {
-  return fc.record({ template: template(options), variables });
+  return fc.record({
+    template: anyTemplate(options),
+    variables: anyVariables,
+  });
 }
 
 /**
@@ -705,7 +708,7 @@ export function chainCase(): fc.Arbitrary<FuzzCase> {
     );
   return fc.record({
     template: fc.array(chain, { minLength: 1, maxLength: 3 }).map(join),
-    variables,
+    variables: anyVariables,
   });
 }
 
@@ -722,9 +725,9 @@ function piecesOf(template: string): string[] {
 // eslint-disable-next-line regexp/no-super-linear-backtracking -- only reads short generated cases
 const OUTPUT = /^(\{\{-?\s*)(.*?)((?:\s*\|[^|]*?)*)(\s*-?\}\})$/s;
 
-/** `output` with each of its filters left out in turn. */
-function withoutEachFilter(output: string): string[] {
-  const parts = OUTPUT.exec(output);
+/** `markup` with each of its filters left out in turn. */
+function withoutEachFilter(markup: string): string[] {
+  const parts = OUTPUT.exec(markup);
   if (!parts) return [];
   const [, open, expr, chain, close] = parts;
   // eslint-disable-next-line regexp/no-super-linear-backtracking -- as OUTPUT
@@ -758,8 +761,8 @@ export function smallerCases({ template, variables }: FuzzCase): FuzzCase[] {
     }
   }
   pieces.forEach((piece, at) => {
-    for (const output of withoutEachFilter(piece)) {
-      smaller.push(withPieces(pieces.with(at, output)));
+    for (const shorter of withoutEachFilter(piece)) {
+      smaller.push(withPieces(pieces.with(at, shorter)));
     }
     const [first, ...rest] = piece;
     if (rest.length > 0 && first !== '{') {

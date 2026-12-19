@@ -140,7 +140,7 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
   if (op === '==') return same(left, right);
   if (op === '!=') return !same(left, right);
   if (op === 'contains') return contains(left, right);
-  return order(op, left, right);
+  return compareOrder(op, left, right);
 }
 
 function contains(left: unknown, right: unknown): boolean {
@@ -178,7 +178,7 @@ function typeName(value: unknown) {
       : 'Float';
 }
 
-function order(op: CompareOp, left: unknown, right: unknown): boolean {
+function compareOrder(op: CompareOp, left: unknown, right: unknown): boolean {
   if (!isOrdered(left) || !isOrdered(right)) return false;
   if (isNumber(left) !== isNumber(right)) {
     throw new LiquidRenderError(

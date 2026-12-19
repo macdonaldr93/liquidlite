@@ -296,11 +296,11 @@ export function tokenize(template: string): Token[] {
     return close + 2;
   }
 
-  function pushTag(start: number, nameEnd: number, markupEnd: number): void {
-    const offset = skipSpace(template, nameEnd, markupEnd);
+  function pushTag(start: number, afterName: number, markupEnd: number): void {
+    const offset = skipSpace(template, afterName, markupEnd);
     tokens.push({
       type: 'tag',
-      name: template.slice(start, nameEnd),
+      name: template.slice(start, afterName),
       start,
       offset,
       end: trimEnd(offset, markupEnd),

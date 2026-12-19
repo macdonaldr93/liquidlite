@@ -21,7 +21,7 @@ import {
 import {
   DECODING,
   ESCAPING,
-  filters,
+  filters as builtInFilters,
   MAX_ARGS,
   type Filter,
   type FilterTable,
@@ -223,7 +223,7 @@ export function arityMessage(
  */
 function builtIn(call: FilterCall): Filter {
   const { name, args, keywords, start } = call;
-  const fn = filters[name];
+  const fn = builtInFilters[name];
   if (!fn) {
     throw new LiquidSyntaxError(
       `Unknown filter ${describeSource(name)}`,
@@ -465,14 +465,14 @@ function enterBlock(
 
 function openIf(tag: TagToken, block: Block): void {
   const { name, offset, end } = tag;
-  const branch: Branch = {
+  const first: Branch = {
     test: parseCondition(template, offset, end, locals),
     negate: name === 'unless',
     body: [],
     line,
     column,
   };
-  enterBlock(tag, block, { type: 'if', branches: [branch] }, branch.body);
+  enterBlock(tag, block, { type: 'if', branches: [first] }, first.body);
 }
 
 function openFor(tag: TagToken, block: Block): void {
@@ -522,15 +522,15 @@ function updateLocals(): void {
   }
 }
 
-/** Starts the next clause of `open`, such as an elsif or else. */
+/** Starts the next clause of `block`, such as an elsif or else. */
 function continueBlock(
-  open: OpenBlock,
+  block: OpenBlock,
   clause: ClauseHandler,
   tag: TagToken
 ): void {
   body = [];
-  open.bodies.push(body);
-  clause(open, tag);
+  block.bodies.push(body);
+  clause(block, tag);
 }
 
 /**
@@ -558,9 +558,9 @@ function addElse({ node }: OpenBlock): void {
 }
 
 /** Unlike an if's else, a case's else takes no markup. */
-function addCaseElse(open: OpenBlock, { offset, end }: TagToken): void {
+function addCaseElse(block: OpenBlock, { offset, end }: TagToken): void {
   parseNothing(template, offset, end);
-  addElse(open);
+  addElse(block);
 }
 
 /** Adds a branch for each value of a when. */
@@ -577,11 +577,11 @@ function addWhen({ node }: OpenBlock, { offset, end }: TagToken): void {
  * A loop's else is outside its scope. A second else empties it and ends
  * the loop, so what follows belongs to the enclosing body.
  */
-function addLoopElse(open: OpenBlock): void {
-  const node = open.node as ForNode;
+function addLoopElse(block: OpenBlock): void {
+  const node = block.node as ForNode;
   const ended = node.else !== undefined;
   node.else = body;
-  if (ended) closeBlock(open);
+  if (ended) closeBlock(block);
   else updateLocals();
 }
 
@@ -618,7 +618,7 @@ function appendInterrupt({ name }: TagToken): void {
   if (open) open.blank = false;
 }
 
-/** The clauses `open` still takes: a loop's else is its last. */
+/** The clauses a block still takes: a loop's else is its last. */
 function clausesLeft({ block, node }: OpenBlock): string[] {
   return node.type === 'for' && node.else ? [] : [...block.clauses.keys()];
 }
@@ -627,8 +627,8 @@ function clausesLeft({ block, node }: OpenBlock): string[] {
  * Such as `{% when %}, {% else %} or {% endcase %}` for a misplaced clause,
  * or only the end tag for a mismatched end.
  */
-function expectedTags(open: OpenBlock, end: boolean): string {
-  const tags = [...(end ? [] : clausesLeft(open)), open.end].map(
+function expectedTags(block: OpenBlock, end: boolean): string {
+  const tags = [...(end ? [] : clausesLeft(block)), block.end].map(
     (tag) => `{% ${tag} %}`
   );
   const last = tags.pop() ?? '';

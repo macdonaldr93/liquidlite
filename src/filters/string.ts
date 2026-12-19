@@ -386,15 +386,15 @@ function splitOn(text: string, separator: string): string[] {
   return parts;
 }
 
-/** [from, to) for `length` of `size` items from `offset`, if in range. */
+/** [from, to) for `length` of `count` items from `offset`, if in range. */
 function sliceRange(
-  size: number,
+  count: number,
   offset: number,
   length: number
 ): [number, number] | undefined {
-  const from = offset < 0 ? size + offset : offset;
-  if (from < 0 || from > size || length < 0) return undefined;
-  return [from, Math.min(from + length, size)];
+  const from = offset < 0 ? count + offset : offset;
+  if (from < 0 || from > count || length < 0) return undefined;
+  return [from, Math.min(from + length, count)];
 }
 
 /** Code points of a string or items of an array; negative offsets count back. */

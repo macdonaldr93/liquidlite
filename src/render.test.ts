@@ -801,9 +801,9 @@ describe('render()', () => {
 
     it('leaves a safe value unchanged through escape and escape_once', () => {
       const html = safe('<b>&amp;');
-      for (const render of [run, escaped]) {
+      for (const renderWith of [run, escaped]) {
         expect(
-          render('{{ s | escape }}|{{ s | escape_once }}|{{ s | h }}', {
+          renderWith('{{ s | escape }}|{{ s | escape_once }}|{{ s | h }}', {
             s: html,
           })
         ).toBe('<b>&amp;|<b>&amp;|<b>&amp;');
@@ -925,8 +925,8 @@ describe('render()', () => {
       it('checks an array as its elements are joined', () => {
         swapLimits({ ...DEFAULT_LIMITS, length: 10 });
         const a = ['a'.repeat(6), ['a'.repeat(6)]];
-        for (const render of [run, escaped]) {
-          expect(() => render('{{ a }}', { a })).toThrow(LiquidLimitError);
+        for (const renderWith of [run, escaped]) {
+          expect(() => renderWith('{{ a }}', { a })).toThrow(LiquidLimitError);
         }
         expect(() => escaped('{{ a }}', { a: ['<', '<', '<'] })).toThrow(
           LiquidLimitError

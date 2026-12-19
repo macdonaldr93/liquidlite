@@ -68,6 +68,8 @@ export default defineConfig(
       'no-new-func': 'error',
       'no-implied-eval': 'error',
       'no-proto': 'error',
+      'no-shadow': 'off',
+      '@typescript-eslint/no-shadow': 'error',
       '@typescript-eslint/naming-convention': [
         'error',
         {

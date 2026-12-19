@@ -390,16 +390,16 @@ describe('custom filters', () => {
         {},
         { getPrototypeOf: () => LiquidRenderError.prototype }
       );
-      for (const thrown of [forged, proxy]) {
+      for (const forgery of [forged, proxy]) {
         const filters = {
           boom: () => {
             // eslint-disable-next-line @typescript-eslint/only-throw-error -- a forgery is what is tested
-            throw thrown;
+            throw forgery;
           },
         };
         const error = renderFailure('{{ x | boom }}', {}, { filters });
         expect(error.message).toMatch(/^Filter "boom" threw an error/);
-        expect(error.cause).toBe(thrown);
+        expect(error.cause).toBe(forgery);
       }
     });
 

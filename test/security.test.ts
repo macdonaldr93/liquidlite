@@ -526,12 +526,12 @@ describe('native errors', () => {
 
   it('loops over a range too long for a float to count', () => {
     const s = '1'.repeat(400);
-    const options = { limits: { iterations: Infinity } };
+    const unlimited = { limits: { iterations: Infinity } };
     expect(
       renderTemplate(
         '{% for i in (1..s) %}{% break %}{% endfor %}{% for i in (1..s) offset: continue limit: 1 %}{% endfor %}',
         { s },
-        options
+        unlimited
       )
     ).toBe('');
   });
