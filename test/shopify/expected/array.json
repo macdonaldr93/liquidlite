@@ -1,0 +1,674 @@
+{
+  "array.join": {
+    "output": "x <y>  3 1.5 true 99999999999999999999|x, <y>, , 3, 1.5, true, 99999999999999999999|x<y>31.5true99999999999999999999|x1<y>11311.51true199999999999999999999|x<y>31.5true99999999999999999999|x{\"x\"=>1}<y>{\"x\"=>1}{\"x\"=>1}3{\"x\"=>1}1.5{\"x\"=>1}true{\"x\"=>1}99999999999999999999",
+    "escape": {
+      "output": "x &lt;y&gt;  3 1.5 true 99999999999999999999|x, &lt;y&gt;, , 3, 1.5, true, 99999999999999999999|x&lt;y&gt;31.5true99999999999999999999|x1&lt;y&gt;11311.51true199999999999999999999|x&lt;y&gt;31.5true99999999999999999999|x{&quot;x&quot;=&gt;1}&lt;y&gt;{&quot;x&quot;=&gt;1}{&quot;x&quot;=&gt;1}3{&quot;x&quot;=&gt;1}1.5{&quot;x&quot;=&gt;1}true{&quot;x&quot;=&gt;1}99999999999999999999"
+    }
+  },
+  "array.join-nested": {
+    "output": "1-2-3-4-|",
+    "escape": {
+      "output": "1-2-3-4-|"
+    }
+  },
+  "array.join-hashes": {
+    "output": "{\"k\"=>\"v\", \"j\"=>2}|{\"a\"=>1},{\"b\"=>nil}",
+    "escape": {
+      "output": "{&quot;k&quot;=&gt;&quot;v&quot;, &quot;j&quot;=&gt;2}|{&quot;a&quot;=&gt;1},{&quot;b&quot;=&gt;nil}"
+    }
+  },
+  "array.join-inputs": {
+    "output": "|abc|5|1+2+3|1.5|99999999999999999999|",
+    "escape": {
+      "output": "|abc|5|1+2+3|1.5|99999999999999999999|"
+    }
+  },
+  "array.join-escapes": {
+    "output": "<a> & b&|<a><br>b&",
+    "escape": {
+      "output": "&lt;a&gt; &amp; b&amp;|&lt;a&gt;&lt;br&gt;b&amp;"
+    }
+  },
+  "array.join-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.first-last": {
+    "output": "x|z|||1,2|3",
+    "escape": {
+      "output": "x|z|||1,2|3"
+    }
+  },
+  "array.first-last-strings": {
+    "output": "a|c|||😀|😀|x|z",
+    "escape": {
+      "output": "a|c|||😀|😀|x|z"
+    }
+  },
+  "array.first-last-hashes": {
+    "output": "k=v||k=v||",
+    "escape": {
+      "output": "k=v||k=v||"
+    }
+  },
+  "array.first-last-others": {
+    "output": "1|3|3|1|||||",
+    "escape": {
+      "output": "1|3|3|1|||||"
+    }
+  },
+  "array.first-agrees-with-lookup": {
+    "output": "1=1|2=2|k=k",
+    "escape": {
+      "output": "1=1|2=2|k=k"
+    }
+  },
+  "array.first-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.last-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.reverse": {
+    "output": "3,,x|4,3,2,1|abc|1|3 2 1|0|5|0",
+    "escape": {
+      "output": "3,,x|4,3,2,1|abc|1|3 2 1|0|5|0"
+    }
+  },
+  "array.reverse-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-strings": {
+    "output": ",A,B,C,a,ab,b,É,é,￿,😀,",
+    "escape": {
+      "output": ",A,B,C,a,ab,b,É,é,￿,😀,"
+    }
+  },
+  "array.sort-numbers": {
+    "output": "-99999999999999999999,-3,0.5,1,2.5,3.25,7,99999999999999999999,",
+    "escape": {
+      "output": "-99999999999999999999,-3,0.5,1,2.5,3.25,7,99999999999999999999,"
+    }
+  },
+  "array.sort-nested": {
+    "output": "0,1,1,2,3,5",
+    "escape": {
+      "output": "0,1,1,2,3,5"
+    }
+  },
+  "array.sort-inputs": {
+    "output": "0|cba|5|1|1 2 3|0|{\"a\"=>1}",
+    "escape": {
+      "output": "0|cba|5|1|1 2 3|0|{&quot;a&quot;=&gt;1}"
+    }
+  },
+  "array.sort-number-and-string": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-string-and-number": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-booleans": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-same-booleans": {
+    "output": "true true",
+    "escape": {
+      "output": "true true"
+    }
+  },
+  "array.sort-hashes": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-equal-hashes": {
+    "output": "2",
+    "escape": {
+      "output": "2"
+    }
+  },
+  "array.sort-property": {
+    "output": "C,a,b,|a,b,C,|a,C,b,",
+    "escape": {
+      "output": "C,a,b,|a,b,C,|a,C,b,"
+    }
+  },
+  "array.sort-property-mixed": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-own-properties": {
+    "output": "b,C,a|b,C,a|b,C,a|b,C,a",
+    "escape": {
+      "output": "b,C,a|b,C,a|b,C,a|b,C,a"
+    }
+  },
+  "array.sort-property-arrays": {
+    "output": "2,1,0",
+    "escape": {
+      "output": "2,1,0"
+    }
+  },
+  "array.sort-property-incomparable-arrays": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-property-without-properties": {
+    "output": "0||5|0|1,2,3|1,2,3",
+    "escape": {
+      "output": "0||5|0|1,2,3|1,2,3"
+    }
+  },
+  "array.sort-property-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-property-hash-input": {
+    "output": "1",
+    "escape": {
+      "output": "1"
+    }
+  },
+  "array.sort-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-natural": {
+    "output": "1,10,2.5,99999999999999999999,_,A1,a2,b,true,É,é,",
+    "escape": {
+      "output": "1,10,2.5,99999999999999999999,_,A1,a2,b,true,É,é,"
+    }
+  },
+  "array.sort-natural-property": {
+    "output": "a,b,C,|b,C,,a|b,C,a,",
+    "escape": {
+      "output": "a,b,C,|b,C,,a|b,C,a,"
+    }
+  },
+  "array.sort-natural-hashes": {
+    "output": "2,1",
+    "escape": {
+      "output": "2,1"
+    }
+  },
+  "array.sort-natural-inputs": {
+    "output": "0|b|0|1,10,9|0",
+    "escape": {
+      "output": "0|b|0|1,10,9|0"
+    }
+  },
+  "array.sort-natural-property-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-natural-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.uniq": {
+    "output": "1,1,,a,true,1.5,false,99999999999999999999",
+    "escape": {
+      "output": "1,1,,a,true,1.5,false,99999999999999999999"
+    }
+  },
+  "array.uniq-hashes": {
+    "output": "8|4|0,2,4,6",
+    "escape": {
+      "output": "8|4|0,2,4,6"
+    }
+  },
+  "array.uniq-own-properties": {
+    "output": "1|1|1|1",
+    "escape": {
+      "output": "1|1|1|1"
+    }
+  },
+  "array.uniq-property-strings": {
+    "output": "ab,b|ab,b",
+    "escape": {
+      "output": "ab,b|ab,b"
+    }
+  },
+  "array.uniq-property-without-properties": {
+    "output": "0||0",
+    "escape": {
+      "output": "0||0"
+    }
+  },
+  "array.uniq-property-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.uniq-inputs": {
+    "output": "0|aa|1|1 2 3|5|1|1 2",
+    "escape": {
+      "output": "0|aa|1|1 2 3|5|1|1 2"
+    }
+  },
+  "array.uniq-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.compact": {
+    "output": "1,2,false,|4|0|1|x|1 2",
+    "escape": {
+      "output": "1,2,false,|4|0|1|x|1 2"
+    }
+  },
+  "array.compact-property": {
+    "output": "2|1|0|0|0|4",
+    "escape": {
+      "output": "2|1|0|0|0|4"
+    }
+  },
+  "array.compact-property-without-properties": {
+    "output": "0||ab",
+    "escape": {
+      "output": "0||ab"
+    }
+  },
+  "array.compact-property-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.compact-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat": {
+    "output": "3,1,1,,,2|5|4|2",
+    "escape": {
+      "output": "3,1,1,,,2|5|4|2"
+    }
+  },
+  "array.concat-inputs": {
+    "output": "3,1|x,3,1|3|1,2,3,1|5,3,1",
+    "escape": {
+      "output": "3,1|x,3,1|3|1,2,3,1|5,3,1"
+    }
+  },
+  "array.concat-string": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat-hash": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat-nil": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat-missing": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat-range": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat-number": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.concat-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.map": {
+    "output": "1,1.5,1,|b,C,,|,,,|4|,,,|,,,",
+    "escape": {
+      "output": "1,1.5,1,|b,C,,|,,,|4|,,,|,,,"
+    }
+  },
+  "array.map-own-properties": {
+    "output": ",|,|,|,|2",
+    "escape": {
+      "output": ",|,|,|,|2"
+    }
+  },
+  "array.map-without-properties": {
+    "output": "1,,2,|,1",
+    "escape": {
+      "output": "1,,2,|,1"
+    }
+  },
+  "array.map-strings": {
+    "output": "a,,|a,b,|b,b,|,,|😀|bc",
+    "escape": {
+      "output": "a,,|a,b,|b,b,|,,|😀|bc"
+    }
+  },
+  "array.map-inputs": {
+    "output": "1|0|b|1,0,1|1,1,1|1,2",
+    "escape": {
+      "output": "1|0|b|1,0,1|1,1,1|1,2"
+    }
+  },
+  "array.map-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.map-nil-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.map-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.where": {
+    "output": "2|1|2|2|0|0",
+    "escape": {
+      "output": "2|1|2|2|0|0"
+    }
+  },
+  "array.where-booleans": {
+    "output": "b|C|b",
+    "escape": {
+      "output": "b|C|b"
+    }
+  },
+  "array.where-numbers": {
+    "output": "1|1|1|1|1",
+    "escape": {
+      "output": "1|1|1|1|1"
+    }
+  },
+  "array.where-values": {
+    "output": "1|1",
+    "escape": {
+      "output": "1|1"
+    }
+  },
+  "array.where-own-properties": {
+    "output": "0|0|0|0",
+    "escape": {
+      "output": "0|0|0|0"
+    }
+  },
+  "array.where-inputs": {
+    "output": "1|1|0|0|0|1|0||1,2,3",
+    "escape": {
+      "output": "1|1|0|0|0|1|0||1,2,3"
+    }
+  },
+  "array.where-range": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.where-integer": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.where-without-properties": {
+    "output": "|0",
+    "escape": {
+      "output": "|0"
+    }
+  },
+  "array.where-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.where-too-many-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.reject": {
+    "output": "C,,|3|3|4|0|0|0",
+    "escape": {
+      "output": "C,,|3|3|4|0|0|0"
+    }
+  },
+  "array.reject-without-properties": {
+    "output": "|0",
+    "escape": {
+      "output": "|0"
+    }
+  },
+  "array.reject-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.reject-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.find": {
+    "output": "C||b|C|||1||abc",
+    "escape": {
+      "output": "C||b|C|||1||abc"
+    }
+  },
+  "array.find-stops-at-first-match": {
+    "output": "1||",
+    "escape": {
+      "output": "1||"
+    }
+  },
+  "array.find-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.find-on-integers-after-a-match": {
+    "output": "1",
+    "escape": {
+      "output": "1"
+    }
+  },
+  "array.find-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.find-index": {
+    "output": "1||0|||0||0|0|",
+    "escape": {
+      "output": "1||0|||0||0|0|"
+    }
+  },
+  "array.find-index-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.find-index-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.has": {
+    "output": "true|false|true|false|false|true|false|true|true||nil",
+    "escape": {
+      "output": "true|false|true|false|false|true|false|true|true||nil"
+    }
+  },
+  "array.has-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.has-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sum": {
+    "output": "6|15.25|4.0|0|0|3|0|10|6",
+    "escape": {
+      "output": "6|15.25|4.0|0|0|3|0|10|6"
+    }
+  },
+  "array.sum-floats": {
+    "output": "0.3|1.0|1.0|1.0e+300",
+    "escape": {
+      "output": "0.3|1.0|1.0|1.0e+300"
+    }
+  },
+  "array.sum-bigints": {
+    "output": "199999999999999999998|9007199254740992|1.0e+20",
+    "escape": {
+      "output": "199999999999999999998|9007199254740992|1.0e+20"
+    }
+  },
+  "array.sum-property": {
+    "output": "3.5|0|0|0|3.5|0|4|0",
+    "escape": {
+      "output": "3.5|0|0|0|3.5|0|4|0"
+    }
+  },
+  "array.sum-property-on-integers": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sum-arguments": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.sort-ties": {
+    "output": "0,2,4,6,8,10,12,14,16,18,9,1,11,3,19,5,13,7,17,15|a a a A a a A a a A a a A a a A a a A A",
+    "escape": {
+      "output": "0,2,4,6,8,10,12,14,16,18,9,1,11,3,19,5,13,7,17,15|a a a A a a A a a A a a A a a A a a A A"
+    }
+  },
+  "array.uniq-float-and-integer": {
+    "output": "1.0,1",
+    "escape": {
+      "output": "1.0,1"
+    }
+  },
+  "array.property-float-index": {
+    "output": "b|c|b|1,0|1",
+    "escape": {
+      "output": "b|c|b|1,0|1"
+    }
+  },
+  "array.concat-chained": {
+    "output": "1,2,x,3,|5",
+    "escape": {
+      "output": "1,2,x,3,|5"
+    }
+  },
+  "array.map-commands": {
+    "output": "1,|,3|,|first,|,|f,",
+    "escape": {
+      "output": "1,|,3|,|first,|,|f,"
+    }
+  },
+  "array.where-nested": {
+    "output": "2|x,z|1",
+    "escape": {
+      "output": "2|x,z|1"
+    }
+  },
+  "array.find-falsy-targets": {
+    "output": "1|2|true|true|4|4|2|1",
+    "escape": {
+      "output": "1|2|true|true|4|4|2|1"
+    }
+  },
+  "array.split-sort-uniq-join": {
+    "output": "B-a-b-c|b a",
+    "escape": {
+      "output": "B-a-b-c|b a"
+    }
+  },
+  "array.escapes-results": {
+    "output": "<b>|\"&|\"&,<b>|<i>|<i>|0",
+    "escape": {
+      "output": "&lt;b&gt;|&quot;&amp;|&quot;&amp;,&lt;b&gt;|&lt;i&gt;|&lt;i&gt;|0"
+    }
+  },
+  "array.prints-arrays": {
+    "output": "\"&<b>|\"&<b>|<b>\"&|<i>|<b>\"&{\"a\"=>\"<i>\"}"
+  },
+  "array.assigns-results": {
+    "output": "<b>|<b>+a|2"
+  }
+}

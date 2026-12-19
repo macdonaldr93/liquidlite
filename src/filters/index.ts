@@ -1,5 +1,23 @@
 import { escape, escapeOnce, raw } from '../escape.ts';
 import {
+  compact,
+  concat,
+  find,
+  findIndex,
+  first,
+  has,
+  join,
+  last,
+  map,
+  reject,
+  reverse,
+  sort,
+  sortNatural,
+  sum,
+  uniq,
+  where,
+} from './array.ts';
+import {
   abs,
   atLeast,
   atMost,
@@ -66,41 +84,57 @@ export const filters = table<Filter>({
   base64_url_safe_encode: base64UrlSafeEncode,
   capitalize,
   ceil,
+  compact,
+  concat,
   default: defaultTo,
   divided_by: dividedBy,
   downcase,
   escape,
   escape_once: escapeOnce,
+  find,
+  find_index: findIndex,
+  first,
   floor,
   h: escape,
+  has,
+  join,
+  last,
   lstrip,
+  map,
   minus,
   modulo,
   newline_to_br: newlineToBr,
   plus,
   prepend,
   raw,
+  reject,
   remove: replace,
   remove_first: replaceFirst,
   remove_last: removeLast,
   replace,
   replace_first: replaceFirst,
   replace_last: replaceLast,
+  reverse,
   round,
   rstrip,
   size,
   slice,
+  sort,
+  sort_natural: sortNatural,
   split,
   squish,
   strip,
   strip_html: stripHtml,
   strip_newlines: stripNewlines,
+  sum,
   times,
   truncate,
   truncatewords,
+  uniq,
   upcase,
   url_decode: urlDecode,
   url_encode: urlEncode,
+  where,
 });
 
 /**
@@ -108,13 +142,24 @@ export const filters = table<Filter>({
  * Every other filter takes exactly its required ones.
  */
 export const MAX_ARGS = table<number>({
+  compact: 1,
   default: 2,
+  find: 2,
+  find_index: 2,
+  has: 2,
+  join: 1,
+  reject: 2,
   replace: 2,
   replace_first: 2,
   round: 1,
   slice: 2,
+  sort: 1,
+  sort_natural: 1,
+  sum: 1,
   truncate: 2,
   truncatewords: 2,
+  uniq: 1,
+  where: 2,
 });
 
 /**
@@ -137,6 +182,11 @@ export const MAX_ARGS = table<number>({
  * an array or hash could carry text that wasn't escaped, so then the result
  * is not safe and is escaped when printed. A DECODING filter's result is
  * never safe. With escaping off nothing is made safe.
+ *
+ * An array whose items are all safe, such as the parts a safe value splits
+ * into, joins as a safe value would: join receives each item's HTML, and its
+ * result stays safe. No other filter is given one this way, since printing
+ * the array in inspect form would add quotes that aren't escaped.
  */
 export const ESCAPING: readonly string[] = Object.freeze([
   'escape',

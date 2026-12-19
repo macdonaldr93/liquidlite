@@ -1,6 +1,7 @@
 import { describeSource } from './errors.ts';
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr } from './expression.ts';
+import { join } from './filters/array.ts';
 import { limits } from './limits.ts';
 import { calculate, leadingInteger, toInteger } from './numbers.ts';
 import type {
@@ -25,7 +26,7 @@ import {
   limitError,
   position,
   loopItems,
-  splitUsage,
+  itemUsage,
   Range,
   type Items,
   toOutput,
@@ -212,16 +213,46 @@ const keepSafe = (value: unknown): unknown =>
         )
       : value;
 
+/** An array of safe items only, such as the parts a safe value splits into. */
+const filterError = (call: Call, cause: unknown) =>
+  renderError(`Filter ${describeSource(call.name)} threw an error`, cause);
+
+/**
+ * The items of an array join is given, or undefined for anything else. They
+ * are read once, so a getter can't give a safe item when they are checked
+ * and another when they are joined.
+ */
+function joinItems(call: Call, input: unknown): unknown[] | undefined {
+  try {
+    if (!Array.isArray(input)) return undefined;
+    if (input.length > limits.length) throw limitError('length');
+    return Array.from(input as unknown[]);
+  } catch (cause) {
+    throw filterError(call, cause);
+  }
+}
+
+/** See ESCAPING. */
+function applyEscaping(call: Call, input: unknown, context: Context): unknown {
+  if (isSafe(input)) {
+    return call.keepsSafe
+      ? filterSafe(call, input.html, context)
+      : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
+  }
+  const items =
+    call.keepsSafe && call.fn === join ? joinItems(call, input) : undefined;
+  if (items === undefined) return apply(call, input, evaluatePlain, context);
+  return items.length > 0 && items.every(isSafe)
+    ? filterSafe(call, items.map(plain), context)
+    : apply(call, items, evaluatePlain, context);
+}
+
 /**
  * Checks the length of every string or BigInt result here, so no filter,
  * built-in or custom, can build one past the length limit.
  */
 function filter(call: Call, input: unknown, context: Context): unknown {
-  const result = !isSafe(input)
-    ? apply(call, input, evaluatePlain, context)
-    : call.keepsSafe
-      ? filterSafe(call, input.html, context)
-      : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
+  const result = applyEscaping(call, input, context);
   const value = plain(result);
   if (
     typeof value === 'string'
@@ -233,13 +264,12 @@ function filter(call: Call, input: unknown, context: Context): unknown {
   return result;
 }
 
-/** See ESCAPING. */
-function filterSafe(call: Call, html: string, context: Context): unknown {
+function filterSafe(call: Call, input: unknown, context: Context): unknown {
   // Arrays and hashes may hold strings that weren't escaped.
   let data = 0;
   const result = apply(
     call,
-    html,
+    input,
     (expr) => {
       const value = evaluate(expr, context);
       if (isSafe(value)) return value.html;
@@ -269,10 +299,7 @@ function apply(
     }
     return fn(input, ...argumentsOf(call, argument, context));
   } catch (cause) {
-    throw renderError(
-      `Filter ${describeSource(call.name)} threw an error`,
-      cause
-    );
+    throw filterError(call, cause);
   }
 }
 
@@ -526,8 +553,8 @@ export function render(nodes: Node[], variables: object): string {
   // A getter or function can render another template while this one is
   // evaluating, so the position is put back however this render ends.
   const { line, column } = position;
-  const { parts } = splitUsage;
-  splitUsage.parts = 0;
+  const { items } = itemUsage;
+  itemUsage.items = 0;
   try {
     return renderNodes(nodes, {
       variables,
@@ -541,6 +568,6 @@ export function render(nodes: Node[], variables: object): string {
   } finally {
     position.line = line;
     position.column = column;
-    splitUsage.parts = parts;
+    itemUsage.items = items;
   }
 }

@@ -1,0 +1,1664 @@
+[
+  {
+    "id": "array.join",
+    "template": "{{ a | join }}|{{ a | join: \", \" }}|{{ a | join: nil }}|{{ a | join: 1 }}|{{ a | join: missing }}|{{ a | join: x: 1 }}",
+    "variables": {
+      "a": [
+        "x",
+        "<y>",
+        null,
+        3,
+        1.5,
+        true,
+        {
+          "$bigint": "99999999999999999999"
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.join-nested",
+    "template": "{{ n | join: \"-\" }}|{{ e | join: \"-\" }}",
+    "variables": {
+      "n": [[1, 2], [3, [4]], null, [], [[]]],
+      "e": []
+    }
+  },
+  {
+    "id": "array.join-hashes",
+    "template": "{{ h | join }}|{{ hs | join: \",\" }}",
+    "variables": {
+      "h": {
+        "k": "v",
+        "j": 2
+      },
+      "hs": [
+        {
+          "a": 1
+        },
+        {
+          "b": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.join-inputs",
+    "template": "{{ nil | join }}|{{ \"abc\" | join: \",\" }}|{{ 5 | join }}|{{ (1..3) | join: \"+\" }}|{{ 1.5 | join }}|{{ big | join }}|{{ missing | join }}",
+    "variables": {
+      "big": {
+        "$bigint": "99999999999999999999"
+      }
+    }
+  },
+  {
+    "id": "array.join-escapes",
+    "template": "{{ e | join: \" & \" }}|{{ e | join: s }}",
+    "variables": {
+      "e": ["<a>", "b&"],
+      "s": "<br>"
+    }
+  },
+  {
+    "id": "array.join-arguments",
+    "template": "{{ a | join: \",\", \"\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.first-last",
+    "template": "{{ a | first }}|{{ a | last }}|{{ e | first }}|{{ e | last }}|{{ n | first | join: \",\" }}|{{ n | last }}",
+    "variables": {
+      "a": ["x", 2, "z"],
+      "e": [],
+      "n": [[1, 2], 3]
+    }
+  },
+  {
+    "id": "array.first-last-strings",
+    "template": "{{ \"abc\" | first }}|{{ \"abc\" | last }}|{{ \"\" | first }}|{{ \"\" | last }}|{{ \"😀a😀\" | first }}|{{ \"😀a😀\" | last }}|{{ s.first }}|{{ s.last }}",
+    "variables": {
+      "s": "xyz"
+    }
+  },
+  {
+    "id": "array.first-last-hashes",
+    "template": "{{ h | first | join: \"=\" }}|{{ h | last }}|{{ h.first | join: \"=\" }}|{{ h.last }}|{{ e | first }}",
+    "variables": {
+      "h": {
+        "k": "v",
+        "j": 2
+      },
+      "e": {}
+    }
+  },
+  {
+    "id": "array.first-last-others",
+    "template": "{{ (1..3) | first }}|{{ (1..3) | last }}|{{ (3..1) | first }}|{{ (3..1) | last }}|{{ 5 | first }}|{{ nil | last }}|{{ missing | first }}|{{ true | last }}|{{ 1.5 | first }}"
+  },
+  {
+    "id": "array.first-agrees-with-lookup",
+    "template": "{{ a.first }}={{ a | first }}|{{ a.last }}={{ a | last }}|{{ h.first.first }}={{ h | first | first }}",
+    "variables": {
+      "a": [1, 2],
+      "h": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.first-arguments",
+    "template": "{{ a | first: 1 }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.last-arguments",
+    "template": "{{ a | last: 1 }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.reverse",
+    "template": "{{ a | reverse | join: \",\" }}|{{ n | reverse | join: \",\" }}|{{ \"abc\" | reverse | join }}|{{ h | reverse | size }}|{{ (1..3) | reverse | join }}|{{ nil | reverse | size }}|{{ 5 | reverse | first }}|{{ e | reverse | size }}",
+    "variables": {
+      "a": ["x", null, 3],
+      "n": [
+        [1, 2],
+        [3, [4]]
+      ],
+      "h": {
+        "k": 1
+      },
+      "e": []
+    }
+  },
+  {
+    "id": "array.reverse-arguments",
+    "template": "{{ a | reverse: 1 }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.sort-strings",
+    "template": "{{ s | sort | join: \",\" }}",
+    "variables": {
+      "s": ["b", "A", "a", "C", null, "B", "é", "É", "😀", "￿", "ab", ""]
+    }
+  },
+  {
+    "id": "array.sort-numbers",
+    "template": "{{ n | sort | join: \",\" }}",
+    "variables": {
+      "n": [
+        2.5,
+        1,
+        3.25,
+        -3,
+        {
+          "$bigint": "99999999999999999999"
+        },
+        null,
+        0.5,
+        {
+          "$bigint": "-99999999999999999999"
+        },
+        7
+      ]
+    }
+  },
+  {
+    "id": "array.sort-nested",
+    "template": "{{ n | sort | join: \",\" }}",
+    "variables": {
+      "n": [
+        [2, 1],
+        [1, 3],
+        [5, [0]]
+      ]
+    }
+  },
+  {
+    "id": "array.sort-inputs",
+    "template": "{{ nil | sort | size }}|{{ \"cba\" | sort | join }}|{{ 5 | sort | join }}|{{ h | sort | size }}|{{ (1..3) | sort | join }}|{{ e | sort | size }}|{{ one | sort | join }}",
+    "variables": {
+      "h": {
+        "k": 1
+      },
+      "e": [],
+      "one": [
+        {
+          "a": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-number-and-string",
+    "template": "{{ m | sort }}",
+    "variables": {
+      "m": [1, "a", 2]
+    }
+  },
+  {
+    "id": "array.sort-string-and-number",
+    "template": "{{ m | sort }}",
+    "variables": {
+      "m": ["1", 2]
+    }
+  },
+  {
+    "id": "array.sort-booleans",
+    "template": "{{ b | sort }}",
+    "variables": {
+      "b": [true, false]
+    }
+  },
+  {
+    "id": "array.sort-same-booleans",
+    "template": "{{ b | sort | join }}",
+    "variables": {
+      "b": [true, true]
+    }
+  },
+  {
+    "id": "array.sort-hashes",
+    "template": "{{ h | sort }}",
+    "variables": {
+      "h": [
+        {
+          "a": 1
+        },
+        {
+          "a": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-equal-hashes",
+    "template": "{{ h | sort | size }}",
+    "variables": {
+      "h": [
+        {
+          "a": 1
+        },
+        {
+          "a": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-property",
+    "template": "{{ hs | sort: \"a\" | map: \"a\" | join: \",\" }}|{{ hs | sort: \"b\" | map: \"a\" | join: \",\" }}|{{ hs | sort: \"n\" | map: \"a\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "n": 2
+        },
+        {
+          "a": "C",
+          "n": 1.5
+        },
+        {
+          "b": 1,
+          "a": "a",
+          "n": -1
+        },
+        {
+          "a": null,
+          "n": {
+            "$bigint": "99999999999999999999"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-property-mixed",
+    "template": "{{ hs | sort: \"n\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-own-properties",
+    "template": "{{ hs | sort: \"constructor\" | map: \"a\" | join: \",\" }}|{{ hs | sort: \"__proto__\" | map: \"a\" | join: \",\" }}|{{ hs | sort: \"toString\" | map: \"a\" | join: \",\" }}|{{ hs | sort: \"hasOwnProperty\" | map: \"a\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b"
+        },
+        {
+          "a": "C"
+        },
+        {
+          "a": "a"
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-property-arrays",
+    "template": "{{ hs | sort: \"a\" | map: \"i\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": [2, 1],
+          "i": 0
+        },
+        {
+          "a": [1, 3],
+          "i": 1
+        },
+        {
+          "a": [1],
+          "i": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-property-incomparable-arrays",
+    "template": "{{ hs | sort: \"a\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": [1, "x"]
+        },
+        {
+          "a": [1, 2]
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-property-without-properties",
+    "template": "{{ s | sort: \"a\" | size }}|{{ s | sort: \"a\" }}|{{ one | sort: \"a\" | join }}|{{ e | sort: \"a\" | size }}|{{ nums | sort: missing | join: \",\" }}|{{ nums | sort: nil | join: \",\" }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null
+      ],
+      "one": [5],
+      "e": [],
+      "nums": [3, 1, 2]
+    }
+  },
+  {
+    "id": "array.sort-property-on-integers",
+    "template": "{{ nums | sort: \"a\" }}",
+    "variables": {
+      "nums": [3, 1]
+    }
+  },
+  {
+    "id": "array.sort-property-hash-input",
+    "template": "{{ h | sort: \"k\" | size }}",
+    "variables": {
+      "h": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.sort-arguments",
+    "template": "{{ a | sort: \"a\", \"b\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.sort-natural",
+    "template": "{{ m | sort_natural | join: \",\" }}",
+    "variables": {
+      "m": [
+        "b",
+        "A1",
+        1,
+        null,
+        "10",
+        2.5,
+        "a2",
+        "_",
+        "É",
+        "é",
+        true,
+        {
+          "$bigint": "99999999999999999999"
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-natural-property",
+    "template": "{{ hs | sort_natural: \"a\" | map: \"a\" | join: \",\" }}|{{ hs | sort_natural: \"n\" | map: \"a\" | join: \",\" }}|{{ hs | sort_natural: \"constructor\" | map: \"a\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "n": 10
+        },
+        {
+          "a": "C",
+          "n": 9
+        },
+        {
+          "a": "a"
+        },
+        {
+          "a": null,
+          "n": "x"
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-natural-hashes",
+    "template": "{{ hs | sort_natural | map: \"x\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "b": 1,
+          "x": 1
+        },
+        {
+          "a": 2,
+          "x": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.sort-natural-inputs",
+    "template": "{{ nil | sort_natural | size }}|{{ \"b\" | sort_natural | join }}|{{ s | sort_natural: \"a\" | size }}|{{ nums | sort_natural | join: \",\" }}|{{ e | sort_natural: \"a\" | size }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null
+      ],
+      "nums": [10, 9, 1],
+      "e": []
+    }
+  },
+  {
+    "id": "array.sort-natural-property-on-integers",
+    "template": "{{ nums | sort_natural: \"a\" }}",
+    "variables": {
+      "nums": [3, 1]
+    }
+  },
+  {
+    "id": "array.sort-natural-arguments",
+    "template": "{{ a | sort_natural: \"a\", \"b\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.uniq",
+    "template": "{{ u | uniq | join: \",\" }}",
+    "variables": {
+      "u": [
+        1,
+        "1",
+        1,
+        null,
+        null,
+        "a",
+        "a",
+        [1],
+        [1, [true]],
+        1.5,
+        1.5,
+        true,
+        false,
+        false,
+        {
+          "$bigint": "1"
+        },
+        {
+          "$bigint": "99999999999999999999"
+        },
+        {
+          "$bigint": "99999999999999999999"
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.uniq-hashes",
+    "template": "{{ hs | uniq | size }}|{{ hs | uniq: \"a\" | size }}|{{ hs | uniq: \"a\" | map: \"i\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "i": 0
+        },
+        {
+          "a": "b",
+          "i": 0
+        },
+        {
+          "a": "b",
+          "i": 1
+        },
+        {
+          "a": null,
+          "i": 2
+        },
+        {
+          "i": 3
+        },
+        {
+          "a": [1],
+          "i": 4
+        },
+        {
+          "a": [1],
+          "i": 5
+        },
+        {
+          "a": {
+            "x": 1
+          },
+          "i": 6
+        },
+        {
+          "a": {
+            "x": 1
+          },
+          "i": 7
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.uniq-own-properties",
+    "template": "{{ hs | uniq: \"constructor\" | size }}|{{ hs | uniq: \"__proto__\" | size }}|{{ hs | uniq: \"toString\" | size }}|{{ hs | uniq: \"hasOwnProperty\" | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": 1
+        },
+        {
+          "a": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.uniq-property-strings",
+    "template": "{{ s | uniq: \"a\" | join: \",\" }}|{{ s | uniq: 0 | join: \",\" }}",
+    "variables": {
+      "s": ["ab", "b", "ac", "bc"]
+    }
+  },
+  {
+    "id": "array.uniq-property-without-properties",
+    "template": "{{ s | uniq: \"a\" | size }}|{{ s | uniq: \"a\" }}|{{ e | uniq: \"a\" | size }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null,
+        {
+          "a": 2
+        }
+      ],
+      "e": []
+    }
+  },
+  {
+    "id": "array.uniq-property-on-integers",
+    "template": "{{ nums | uniq: \"a\" }}",
+    "variables": {
+      "nums": [3, 1]
+    }
+  },
+  {
+    "id": "array.uniq-inputs",
+    "template": "{{ nil | uniq | size }}|{{ \"aa\" | uniq | join }}|{{ h | uniq | size }}|{{ (1..3) | uniq | join }}|{{ 5 | uniq | first }}|{{ h | uniq: \"k\" | size }}|{{ nums | uniq: nil | join }}",
+    "variables": {
+      "h": {
+        "k": 1
+      },
+      "nums": [1, 1, 2]
+    }
+  },
+  {
+    "id": "array.uniq-arguments",
+    "template": "{{ a | uniq: \"a\", \"b\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.compact",
+    "template": "{{ c | compact | join: \",\" }}|{{ c | compact | size }}|{{ nil | compact | size }}|{{ h | compact | size }}|{{ \"x\" | compact | join }}|{{ (1..2) | compact | join }}",
+    "variables": {
+      "c": [1, null, [null, 2], null, false, ""],
+      "h": {
+        "k": null
+      }
+    }
+  },
+  {
+    "id": "array.compact-property",
+    "template": "{{ hs | compact: \"a\" | size }}|{{ hs | compact: \"b\" | size }}|{{ hs | compact: \"constructor\" | size }}|{{ hs | compact: \"__proto__\" | size }}|{{ e | compact: \"a\" | size }}|{{ hs | compact: nil | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "e": []
+    }
+  },
+  {
+    "id": "array.compact-property-without-properties",
+    "template": "{{ s | compact: \"a\" | size }}|{{ s | compact: \"a\" }}|{{ t | compact: \"a\" | join: \",\" }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null
+      ],
+      "t": ["ab", "b"]
+    }
+  },
+  {
+    "id": "array.compact-property-on-integers",
+    "template": "{{ nums | compact: \"a\" }}",
+    "variables": {
+      "nums": [3, 1]
+    }
+  },
+  {
+    "id": "array.compact-arguments",
+    "template": "{{ a | compact: \"a\", \"b\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.concat",
+    "template": "{{ a | concat: b | join: \",\" }}|{{ n | concat: n | size }}|{{ a | concat: n | size }}|{{ a | concat: e | size }}",
+    "variables": {
+      "a": [3, 1],
+      "b": [1, null, [null, 2]],
+      "n": [[1, 2], 3],
+      "e": []
+    }
+  },
+  {
+    "id": "array.concat-inputs",
+    "template": "{{ nil | concat: a | join: \",\" }}|{{ \"x\" | concat: a | join: \",\" }}|{{ h | concat: a | size }}|{{ (1..2) | concat: a | join: \",\" }}|{{ 5 | concat: a | join: \",\" }}",
+    "variables": {
+      "a": [3, 1],
+      "h": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.concat-string",
+    "template": "{{ a | concat: \"x\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.concat-hash",
+    "template": "{{ a | concat: h }}",
+    "variables": {
+      "a": [1],
+      "h": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.concat-nil",
+    "template": "{{ a | concat: nil }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.concat-missing",
+    "template": "{{ a | concat: missing }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.concat-range",
+    "template": "{{ a | concat: (1..2) }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.concat-number",
+    "template": "{{ a | concat: 1 }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.concat-arguments",
+    "template": "{{ a | concat }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.map",
+    "template": "{{ hs | map: \"n\" | join: \",\" }}|{{ hs | map: \"a\" | join: \",\" }}|{{ hs | map: \"zz\" | join: \",\" }}|{{ hs | map: \"to_liquid\" | size }}|{{ hs | map: nil | join: \",\" }}|{{ hs | map: 1 | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.map-own-properties",
+    "template": "{{ hs | map: \"constructor\" | join: \",\" }}|{{ hs | map: \"__proto__\" | join: \",\" }}|{{ hs | map: \"toString\" | join: \",\" }}|{{ hs | map: \"hasOwnProperty\" | join: \",\" }}|{{ hs | map: \"constructor\" | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": 1
+        },
+        {
+          "a": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.map-without-properties",
+    "template": "{{ s | map: \"a\" | join: \",\" }}|{{ f | map: \"a\" | join: \",\" }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null,
+        {
+          "a": 2
+        },
+        true
+      ],
+      "f": [
+        1.5,
+        {
+          "a": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.map-strings",
+    "template": "{{ s | map: \"a\" | join: \",\" }}|{{ s | map: 0 | join: \",\" }}|{{ s | map: -1 | join: \",\" }}|{{ s | map: 9 | join: \",\" }}|{{ \"😀b\" | map: 0 | join }}|{{ \"abc\" | map: \"bc\" | join }}",
+    "variables": {
+      "s": ["ab", "b", ""]
+    }
+  },
+  {
+    "id": "array.map-inputs",
+    "template": "{{ h | map: \"k\" | join }}|{{ nil | map: \"a\" | size }}|{{ \"abc\" | map: \"b\" | join }}|{{ (1..3) | map: 0 | join: \",\" }}|{{ (4..6) | map: 2 | join: \",\" }}|{{ n | map: \"a\" | join: \",\" }}",
+    "variables": {
+      "h": {
+        "k": 1
+      },
+      "n": [
+        [
+          {
+            "a": 1
+          }
+        ],
+        [
+          {
+            "a": 2
+          }
+        ]
+      ]
+    }
+  },
+  {
+    "id": "array.map-on-integers",
+    "template": "{{ nums | map: \"a\" }}",
+    "variables": {
+      "nums": [3, 1]
+    }
+  },
+  {
+    "id": "array.map-nil-on-integers",
+    "template": "{{ nums | map: nil }}",
+    "variables": {
+      "nums": [3, 1]
+    }
+  },
+  {
+    "id": "array.map-arguments",
+    "template": "{{ a | map }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.where",
+    "template": "{{ hs | where: \"a\" | size }}|{{ hs | where: \"a\", \"b\" | size }}|{{ hs | where: \"a\", nil | size }}|{{ hs | where: \"a\", missing | size }}|{{ hs | where: \"zz\" | size }}|{{ hs | where: \"zz\", \"b\" | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.where-booleans",
+    "template": "{{ hs | where: \"ok\", true | map: \"a\" | join: \",\" }}|{{ hs | where: \"ok\", false | map: \"a\" | join: \",\" }}|{{ hs | where: \"ok\" | map: \"a\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.where-numbers",
+    "template": "{{ hs | where: \"n\", 1 | size }}|{{ hs | where: \"n\", 1.0 | size }}|{{ hs | where: \"n\", \"1\" | size }}|{{ hs | where: \"n\", 1.5 | size }}|{{ big | where: \"n\", 99999999999999999999 | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "big": [
+        {
+          "n": {
+            "$bigint": "99999999999999999999"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.where-values",
+    "template": "{{ hs | where: \"a\", x | size }}|{{ hs | where: \"h\", y | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": [1, 2]
+        },
+        {
+          "a": [1]
+        },
+        {
+          "h": {
+            "k": 1
+          }
+        }
+      ],
+      "x": [1, 2],
+      "y": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.where-own-properties",
+    "template": "{{ hs | where: \"constructor\" | size }}|{{ hs | where: \"__proto__\" | size }}|{{ hs | where: \"toString\" | size }}|{{ hs | where: \"hasOwnProperty\" | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.where-inputs",
+    "template": "{{ h | where: \"k\" | size }}|{{ h | where: \"k\", 1 | size }}|{{ h | where: \"k\", 2 | size }}|{{ nil | where: \"a\" | size }}|{{ e | where: \"a\" | size }}|{{ \"abc\" | where: \"b\" | size }}|{{ \"abc\" | where: \"z\" | size }}|{{ 1.5 | where: \"a\" }}|{{ (1..3) | where: 0 | join: \",\" }}",
+    "variables": {
+      "h": {
+        "k": 1
+      },
+      "e": []
+    }
+  },
+  {
+    "id": "array.where-range",
+    "template": "{{ (1..3) | where: \"a\" }}"
+  },
+  {
+    "id": "array.where-integer",
+    "template": "{{ 5 | where: \"a\" }}"
+  },
+  {
+    "id": "array.where-without-properties",
+    "template": "{{ s | where: \"a\" }}|{{ s | where: \"a\" | size }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null,
+        {
+          "a": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.where-arguments",
+    "template": "{{ a | where }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.where-too-many-arguments",
+    "template": "{{ a | where: \"a\", 1, 2 }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.reject",
+    "template": "{{ hs | reject: \"ok\" | map: \"a\" | join: \",\" }}|{{ hs | reject: \"ok\", false | size }}|{{ hs | reject: \"n\", 1 | size }}|{{ hs | reject: \"constructor\" | size }}|{{ e | reject: \"a\" | size }}|{{ h | reject: \"k\" | size }}|{{ nil | reject: \"a\" | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "e": [],
+      "h": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.reject-without-properties",
+    "template": "{{ s | reject: \"a\" }}|{{ s | reject: \"a\" | size }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null
+      ]
+    }
+  },
+  {
+    "id": "array.reject-on-integers",
+    "template": "{{ nums | reject: \"a\" }}",
+    "variables": {
+      "nums": [3]
+    }
+  },
+  {
+    "id": "array.reject-arguments",
+    "template": "{{ a | reject }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.find",
+    "template": "{{ hs | find: \"ok\", false | map: \"a\" | join }}|{{ hs | find: \"zz\" }}|{{ hs | find: \"ok\" | map: \"a\" | join }}|{{ hs | find: \"n\", 1.5 | map: \"a\" | join }}|{{ hs | find: \"constructor\" }}|{{ e | find: \"a\" }}|{{ h | find: \"k\" | map: \"k\" | join }}|{{ nil | find: \"a\" }}|{{ \"abc\" | find: \"b\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "e": [],
+      "h": {
+        "k": 1
+      }
+    }
+  },
+  {
+    "id": "array.find-stops-at-first-match",
+    "template": "{{ s | find: \"a\" | map: \"a\" | join }}|{{ s | find: \"a\", 2 }}|{{ t | find: \"a\" }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        null,
+        5
+      ],
+      "t": [
+        null,
+        {
+          "a": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.find-on-integers",
+    "template": "{{ nums | find: \"a\" }}",
+    "variables": {
+      "nums": [3]
+    }
+  },
+  {
+    "id": "array.find-on-integers-after-a-match",
+    "template": "{{ s | find: \"a\" | map: \"a\" | join }}",
+    "variables": {
+      "s": [
+        {
+          "a": 1
+        },
+        3
+      ]
+    }
+  },
+  {
+    "id": "array.find-arguments",
+    "template": "{{ a | find }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.find-index",
+    "template": "{{ hs | find_index: \"ok\", false }}|{{ hs | find_index: \"zz\" }}|{{ hs | find_index: \"ok\" }}|{{ hs | find_index: \"toString\" }}|{{ e | find_index: \"a\" }}|{{ h | find_index: \"k\" }}|{{ nil | find_index: \"a\" }}|{{ \"abc\" | find_index: \"c\" }}|{{ s | find_index: \"a\" }}|{{ t | find_index: \"a\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "e": [],
+      "h": {
+        "k": 1
+      },
+      "s": [
+        {
+          "a": 1
+        },
+        null
+      ],
+      "t": [
+        null,
+        {
+          "a": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.find-index-on-integers",
+    "template": "{{ nums | find_index: \"a\" }}",
+    "variables": {
+      "nums": [3]
+    }
+  },
+  {
+    "id": "array.find-index-arguments",
+    "template": "{{ a | find_index: \"a\", 1, 2 }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.has",
+    "template": "{{ hs | has: \"ok\", false }}|{{ hs | has: \"zz\" }}|{{ hs | has: \"ok\" }}|{{ hs | has: \"__proto__\" }}|{{ e | has: \"a\" }}|{{ h | has: \"k\" }}|{{ nil | has: \"a\" }}|{{ \"abc\" | has: \"c\" }}|{{ s | has: \"a\" }}|{{ t | has: \"a\" }}|{{ t | has: \"a\" | default: \"nil\" }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "e": [],
+      "h": {
+        "k": 1
+      },
+      "s": [
+        {
+          "a": 1
+        },
+        null
+      ],
+      "t": [
+        null,
+        {
+          "a": 1
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.has-on-integers",
+    "template": "{{ nums | has: \"a\" }}",
+    "variables": {
+      "nums": [3]
+    }
+  },
+  {
+    "id": "array.has-arguments",
+    "template": "{{ a | has }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.sum",
+    "template": "{{ nums | sum }}|{{ strs | sum }}|{{ mixed | sum }}|{{ e | sum }}|{{ nil | sum }}|{{ \"3\" | sum }}|{{ h | sum }}|{{ (1..4) | sum }}|{{ n | sum }}",
+    "variables": {
+      "nums": [1, 2, 3],
+      "strs": ["1.5", "2", "x", "-1.25", " 3 ", "1_0", "0x10"],
+      "mixed": [
+        1,
+        "a",
+        null,
+        true,
+        {
+          "a": 1
+        },
+        2.5,
+        [0.5]
+      ],
+      "e": [],
+      "h": {
+        "k": 1
+      },
+      "n": [[1, [2]], 3]
+    }
+  },
+  {
+    "id": "array.sum-floats",
+    "template": "{{ f | sum }}|{{ g | sum }}|{{ w | sum }}|{{ tiny | sum }}",
+    "variables": {
+      "f": [0.1, 0.2],
+      "g": [
+        {
+          "$float": "100000000000000000000.0"
+        },
+        1,
+        {
+          "$float": "-100000000000000000000.0"
+        }
+      ],
+      "w": [0.5, 0.5],
+      "tiny": [1e-300, 1e300]
+    }
+  },
+  {
+    "id": "array.sum-bigints",
+    "template": "{{ b | sum }}|{{ c | sum }}|{{ d | sum }}",
+    "variables": {
+      "b": [
+        {
+          "$bigint": "99999999999999999999"
+        },
+        {
+          "$bigint": "99999999999999999999"
+        }
+      ],
+      "c": [
+        {
+          "$bigint": "9007199254740993"
+        },
+        -1
+      ],
+      "d": [
+        {
+          "$bigint": "99999999999999999999"
+        },
+        0.5
+      ]
+    }
+  },
+  {
+    "id": "array.sum-property",
+    "template": "{{ hs | sum: \"n\" }}|{{ hs | sum: \"zz\" }}|{{ hs | sum: \"constructor\" }}|{{ hs | sum: \"__proto__\" }}|{{ s | sum: \"a\" }}|{{ t | sum: \"a\" }}|{{ h | sum: \"k\" }}|{{ hs | sum: nil }}",
+    "variables": {
+      "hs": [
+        {
+          "a": "b",
+          "ok": true,
+          "n": 1
+        },
+        {
+          "a": "C",
+          "ok": false,
+          "n": 1.5
+        },
+        {
+          "a": null,
+          "n": "1"
+        },
+        {
+          "b": 1
+        }
+      ],
+      "s": [
+        {
+          "a": 1
+        },
+        null,
+        2.5,
+        true,
+        {
+          "a": "2.5"
+        }
+      ],
+      "t": ["ab", "b"],
+      "h": {
+        "k": 4
+      }
+    }
+  },
+  {
+    "id": "array.sum-property-on-integers",
+    "template": "{{ nums | sum: \"a\" }}",
+    "variables": {
+      "nums": [3]
+    }
+  },
+  {
+    "id": "array.sum-arguments",
+    "template": "{{ a | sum: \"a\", \"b\" }}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "array.sort-ties",
+    "template": "{{ x | sort: \"k\" | map: \"i\" | join: \",\" }}|{{ y | sort_natural | join }}",
+    "variables": {
+      "x": [
+        {
+          "k": 0,
+          "i": 0
+        },
+        {
+          "k": 1,
+          "i": 1
+        },
+        {
+          "k": 0,
+          "i": 2
+        },
+        {
+          "k": 1,
+          "i": 3
+        },
+        {
+          "k": 0,
+          "i": 4
+        },
+        {
+          "k": 1,
+          "i": 5
+        },
+        {
+          "k": 0,
+          "i": 6
+        },
+        {
+          "k": 1,
+          "i": 7
+        },
+        {
+          "k": 0,
+          "i": 8
+        },
+        {
+          "k": 1,
+          "i": 9
+        },
+        {
+          "k": 0,
+          "i": 10
+        },
+        {
+          "k": 1,
+          "i": 11
+        },
+        {
+          "k": 0,
+          "i": 12
+        },
+        {
+          "k": 1,
+          "i": 13
+        },
+        {
+          "k": 0,
+          "i": 14
+        },
+        {
+          "k": 1,
+          "i": 15
+        },
+        {
+          "k": 0,
+          "i": 16
+        },
+        {
+          "k": 1,
+          "i": 17
+        },
+        {
+          "k": 0,
+          "i": 18
+        },
+        {
+          "k": 1,
+          "i": 19
+        }
+      ],
+      "y": [
+        "A",
+        "a",
+        "a",
+        "A",
+        "a",
+        "a",
+        "A",
+        "a",
+        "a",
+        "A",
+        "a",
+        "a",
+        "A",
+        "a",
+        "a",
+        "A",
+        "a",
+        "a",
+        "A",
+        "a"
+      ]
+    },
+    "deviation": 14,
+    "note": "Items that tie keep their order. Ruby sorts with an unstable quicksort, so ties among more than a few items come out in an order that depends on its partitioning.",
+    "deviationOutput": "0,2,4,6,8,10,12,14,16,18,1,3,5,7,9,11,13,15,17,19|A a a A a a A a a A a a A a a A a a A a"
+  },
+  {
+    "id": "array.uniq-float-and-integer",
+    "template": "{{ 1 | times: 1.0 | concat: a | uniq | join: \",\" }}",
+    "variables": {
+      "a": [1]
+    },
+    "deviation": 15,
+    "note": "uniq compares items as == does, so 1.0 and 1 are one item. Ruby compares them by type as well, keeping both.",
+    "deviationOutput": "1.0"
+  },
+  {
+    "id": "array.property-float-index",
+    "template": "{{ \"abc\" | map: 1.5 | join }}|{{ \"abc\" | map: -1.5 | join }}|{{ \"abc\" | map: 1.0 | join }}|{{ n | map: 2.7 | join: \",\" }}|{{ s | where: 0.5 | size }}",
+    "variables": {
+      "n": [5, 2],
+      "s": ["a", ""]
+    }
+  },
+  {
+    "id": "array.concat-chained",
+    "template": "{{ a | concat: b | concat: c | join: \",\" }}|{{ a | concat: b | concat: a | size }}",
+    "variables": {
+      "a": [1, 2],
+      "b": ["x"],
+      "c": [[3], null]
+    }
+  },
+  {
+    "id": "array.map-commands",
+    "template": "{{ hs | map: \"first\" | join: \",\" }}|{{ hs | map: \"size\" | join: \",\" }}|{{ hs | map: \"last\" | join: \",\" }}|{{ s | map: \"first\" | join: \",\" }}|{{ s | map: \"size\" | join: \",\" }}|{{ n | map: \"first\" | join: \",\" }}",
+    "variables": {
+      "hs": [
+        {
+          "first": 1,
+          "a": 2
+        },
+        {
+          "size": 3
+        }
+      ],
+      "s": ["first", "last"],
+      "n": [
+        [
+          {
+            "first": "f"
+          }
+        ],
+        ["size"]
+      ]
+    }
+  },
+  {
+    "id": "array.where-nested",
+    "template": "{{ n | where: \"a\" | size }}|{{ n | where: \"a\", 1 | map: \"b\" | join: \",\" }}|{{ n | reject: \"a\" | size }}",
+    "variables": {
+      "n": [
+        [
+          {
+            "a": 1,
+            "b": "x"
+          }
+        ],
+        [
+          {
+            "a": null,
+            "b": "y"
+          },
+          [
+            {
+              "a": 1,
+              "b": "z"
+            }
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "id": "array.find-falsy-targets",
+    "template": "{{ hs | find: \"a\", 0 | map: \"i\" | join }}|{{ hs | find: \"a\", \"\" | map: \"i\" | join }}|{{ hs | has: \"a\", 0 }}|{{ hs | has: \"a\", \"\" }}|{{ hs | reject: \"a\", 0 | size }}|{{ hs | reject: \"a\", \"\" | size }}|{{ hs | find_index: \"a\", \"\" }}|{{ hs | where: \"a\", false | size }}",
+    "variables": {
+      "hs": [
+        {
+          "a": 1,
+          "i": 0
+        },
+        {
+          "a": 0,
+          "i": 1
+        },
+        {
+          "a": "",
+          "i": 2
+        },
+        {
+          "a": false,
+          "i": 3
+        },
+        {
+          "a": null,
+          "i": 4
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.split-sort-uniq-join",
+    "template": "{{ \"b,a,b,c,a,B\" | split: \",\" | sort | uniq | join: \"-\" }}|{{ \"b a b\" | split: \" \" | sort_natural | uniq | reverse | join }}"
+  },
+  {
+    "id": "array.escapes-results",
+    "template": "{{ e | first }}|{{ e | last }}|{{ e | sort | join: \",\" }}|{{ hs | map: \"a\" | join }}|{{ hs | find: \"a\" | map: \"a\" | join }}|{{ e | sum }}",
+    "variables": {
+      "e": ["<b>", "\"&"],
+      "hs": [
+        {
+          "a": "<i>"
+        }
+      ]
+    }
+  },
+  {
+    "id": "array.prints-arrays",
+    "template": "{{ e | sort }}|{{ e | reverse }}|{{ e | uniq }}|{{ hs | map: \"a\" }}|{{ e | concat: hs }}",
+    "variables": {
+      "e": ["<b>", "\"&"],
+      "hs": [
+        {
+          "a": "<i>"
+        }
+      ]
+    },
+    "escape": false,
+    "note": "Ruby escapes the inspect form of a printed array, so escaping mode is checked by unit tests."
+  },
+  {
+    "id": "array.assigns-results",
+    "template": "{% assign s = e | sort %}{% assign j = e | join: \"+\" %}{{ s[0] }}|{{ j }}|{{ s.size }}",
+    "variables": {
+      "e": ["<b>", "a"]
+    },
+    "escape": false
+  }
+]

@@ -1,7 +1,7 @@
 import { limits } from '../limits.ts';
 import { toInteger } from '../numbers.ts';
 import {
-  addSplitParts,
+  addItems,
   applyCommand,
   codePoints,
   isEmpty,
@@ -290,11 +290,11 @@ export function split(input: unknown, pattern: unknown): string[] {
   const text = toText(input);
   const separator = toText(pattern);
   if (separator === '') {
-    if (addSplitParts(codePoints(text))) throw limitError('length');
+    if (addItems(codePoints(text))) throw limitError('length');
     return Array.from(text);
   }
   const parts = separator === ' ' ? splitWords(text) : splitOn(text, separator);
-  if (addSplitParts(parts.length)) throw limitError('length');
+  if (addItems(parts.length)) throw limitError('length');
   return parts;
 }
 

@@ -183,3 +183,19 @@ export function atMost(input: unknown, maximum: unknown): unknown {
   const bound = toNumber(maximum);
   return asResult(greater(value, bound) ? bound : value);
 }
+
+const add = (a: Operand, b: Operand): Operand =>
+  isInteger(a) && isInteger(b)
+    ? calculate(a, b, '+')
+    : isNonFinite(a) || isNonFinite(b)
+      ? asFloat(a) + asFloat(b)
+      : decimalMath(asDecimal(a), asDecimal(b), '+');
+
+/**
+ * The sum of `values` as numbers. A float makes the result a float, but the
+ * sum stays exact until the end, so 0.1 and 0.2 make 0.3.
+ */
+export const total = (values: unknown[]): unknown =>
+  asResult(
+    values.reduce<Operand>((sum, value) => add(sum, toNumber(value)), 0)
+  );

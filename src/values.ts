@@ -65,14 +65,16 @@ export function renderError(message: string, cause?: unknown): LiquidError {
 }
 
 /**
- * Parts split made so far this render. Until work is counted, they count
- * against the length limit, as each costs memory however short it is.
+ * Items made so far this render: the parts split makes and the elements of
+ * each new array an array filter returns. They count against the length
+ * limit, as each costs memory however short it is, and an assign can keep
+ * every one. Items only read aren't counted.
  */
-export const splitUsage = { parts: 0 };
+export const itemUsage = { items: 0 };
 
-/** Adds `count` split parts, giving whether they pass the length limit. */
-export const addSplitParts = (count: number): boolean =>
-  (splitUsage.parts += count) > limits.length;
+/** Adds `count` items, giving whether they pass the length limit. */
+export const addItems = (count: number): boolean =>
+  (itemUsage.items += count) > limits.length;
 
 /** A LiquidLimitError for `limit` at `position`. */
 export const limitError = (limit: keyof Limits): LiquidLimitError =>
@@ -387,6 +389,51 @@ function rangeItems(
   };
 }
 
+/**
+ * The items an array filter works on: an array's elements with nested arrays
+ * spread in place, a range's integers, nothing for nil, or else the value
+ * itself, a hash included. No one call reads more items than the length
+ * limit, so data that shares nested arrays can't spread without bound.
+ */
+export function itemsOf(input: unknown): unknown[] {
+  if (input == null) return [];
+  if (input instanceof Range) {
+    if (input.length > limits.length) throw limitError('length');
+    return Array.from({ length: input.length }, (_, index) => input.at(index));
+  }
+  if (!Array.isArray(input)) return [input];
+  const items: unknown[] = [];
+  spreadItems(input, items, [], { read: 0 });
+  return items;
+}
+
+/**
+ * Adds `list` to `seen`, the arrays being walked, so one that holds itself
+ * fails cleanly rather than recursing until the stack overflows.
+ */
+function enter(list: unknown[], seen: unknown[], action: string): void {
+  if (seen.includes(list)) {
+    throw renderError(`Array contains itself and can't be ${action}`);
+  }
+  if (seen.push(list) > limits.depth) throw limitError('depth');
+}
+
+function spreadItems(
+  list: unknown[],
+  items: unknown[],
+  seen: unknown[],
+  count: { read: number }
+): void {
+  enter(list, seen, 'flattened');
+  if ((count.read += list.length) > limits.length) throw limitError('length');
+  for (const element of list) {
+    const item = resolve(element, list);
+    if (Array.isArray(item)) spreadItems(item, items, seen, count);
+    else items.push(item);
+  }
+  seen.pop();
+}
+
 /** Only nil and false are falsy. */
 export const truthy = (value: unknown): boolean =>
   value != null && value !== false;
@@ -396,7 +443,28 @@ const isNumber = (value: unknown): value is number | bigint | WholeFloat =>
   typeof value === 'bigint' ||
   value instanceof WholeFloat;
 
-function same(left: unknown, right: unknown, depth: number): boolean {
+/**
+ * The items and entries one comparison may visit, shared by every
+ * comparison a filter makes. Data that shares sub-arrays, or many large
+ * hashes, would otherwise take exponential or quadratic time.
+ */
+export interface Budget {
+  steps: number;
+}
+
+export const newBudget = (): Budget => ({ steps: limits.length });
+
+/** Whether visiting `count` more values passes `budget`. */
+const spend = (budget: Budget, count: number): boolean =>
+  (budget.steps -= count) < 0;
+
+/** `budget` is made only once arrays or hashes are compared. */
+function same(
+  left: unknown,
+  right: unknown,
+  depth: number,
+  budget?: Budget
+): boolean {
   if (left === right || (isNil(left) && isNil(right))) return true;
   // Loose == compares a bigint with a number by value.
   if (isNumber(left) && isNumber(right)) {
@@ -412,21 +480,37 @@ function same(left: unknown, right: unknown, depth: number): boolean {
     return false;
   }
   if (depth++ >= limits.depth) throw limitError('depth');
+  budget ??= newBudget();
   return list
-    ? sameList(left, right as unknown[], depth)
-    : sameHash(left as object, right as object, depth);
+    ? sameList(left, right as unknown[], depth, budget)
+    : sameHash(left as object, right as object, depth, budget);
 }
 
-const sameList = (left: unknown[], right: unknown[], depth: number) =>
-  left.length === right.length &&
-  left.every((item, index) => same(item, right[index], depth));
+function sameList(
+  left: unknown[],
+  right: unknown[],
+  depth: number,
+  budget: Budget
+): boolean {
+  if (left.length !== right.length) return false;
+  if (spend(budget, left.length)) throw limitError('length');
+  return left.every((item, index) => same(item, right[index], depth, budget));
+}
 
-function sameHash(left: object, right: object, depth: number): boolean {
+function sameHash(
+  left: object,
+  right: object,
+  depth: number,
+  budget: Budget
+): boolean {
   const pairs = entries(left);
+  const size = entries(right).length;
+  if (spend(budget, pairs.length + size)) throw limitError('length');
   return (
-    pairs.length === entries(right).length &&
+    pairs.length === size &&
     pairs.every(
-      ([key, value]) => has(right, key) && same(value, get(right, key), depth)
+      ([key, value]) =>
+        has(right, key) && same(value, get(right, key), depth, budget)
     )
   );
 }
@@ -455,9 +539,13 @@ const guard =
     }
   };
 
-/** Arrays and hashes compare by value; strings and numbers never match. */
-export const equals = guard((left: unknown, right: unknown) =>
-  same(left, right, 0)
+/**
+ * Arrays and hashes compare by value; strings and numbers never match.
+ * Comparisons that share `budget` visit no more values together than it
+ * allows.
+ */
+export const equals = guard((left: unknown, right: unknown, budget?: Budget) =>
+  same(left, right, 0, budget)
 );
 
 /** Matches '', [] and {}. */
@@ -476,7 +564,10 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
 function contains(left: unknown, right: unknown): boolean {
   if (!truthy(left) || !truthy(right)) return false;
   if (typeof left === 'string') return left.includes(stringify(right, false));
-  if (Array.isArray(left)) return left.some((item) => same(item, right, 0));
+  if (Array.isArray(left)) {
+    const budget = newBudget();
+    return left.some((item) => same(item, right, 0, budget));
+  }
   if (left instanceof Range) {
     if (!isNumber(right)) return false;
     const value = right.valueOf();
@@ -531,6 +622,79 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
       cause
     );
   }
+}
+
+/**
+ * Orders text by code point, as UTF-8 bytes do. Comparing UTF-16 units
+ * would put an emoji before U+FFFF.
+ */
+export function compareText(left: string, right: string): number {
+  const shorter = Math.min(left.length, right.length);
+  let i = 0;
+  while (i < shorter && left.charCodeAt(i) === right.charCodeAt(i)) i++;
+  return Math.sign(
+    i < shorter
+      ? (left.codePointAt(i) ?? 0) - (right.codePointAt(i) ?? 0)
+      : left.length - right.length
+  );
+}
+
+/**
+ * Numbers order by value, text by code point and arrays item by item. Other
+ * values tie when equal and otherwise don't order.
+ */
+function rank(
+  left: unknown,
+  right: unknown,
+  depth: number,
+  budget: Budget
+): number | undefined {
+  // Also spares walking a sub-array that both sides share.
+  if (left === right) return 0;
+  if (isNumber(left) && isNumber(right)) {
+    const a = left.valueOf();
+    const b = right.valueOf();
+    return a < b ? -1 : a > b ? 1 : a == b ? 0 : undefined;
+  }
+  if (typeof left === 'string' && typeof right === 'string') {
+    return compareText(left, right);
+  }
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return rankLists(left, right, depth, budget);
+  }
+  return same(left, right, depth, budget) ? 0 : undefined;
+}
+
+function rankLists(
+  left: unknown[],
+  right: unknown[],
+  depth: number,
+  budget: Budget
+): number | undefined {
+  if (depth++ >= limits.depth) throw limitError('depth');
+  const shorter = Math.min(left.length, right.length);
+  if (spend(budget, shorter)) throw limitError('length');
+  for (let i = 0; i < shorter; i++) {
+    const order = rank(left[i], right[i], depth, budget);
+    if (order !== 0) return order;
+  }
+  return Math.sign(left.length - right.length);
+}
+
+/**
+ * The sort filter's order: as rank(), with nil after everything. Values that
+ * don't order throw, so a sort either orders every item or fails.
+ */
+export function sortOrder(
+  left: unknown,
+  right: unknown,
+  budget: Budget
+): number {
+  const order = rank(left, right, 0, budget);
+  if (order !== undefined) return order;
+  if (isNil(left)) return 1;
+  if (isNil(right)) return -1;
+  throw renderError("Can't sort values of incompatible types");
 }
 
 const scalarText = (value: unknown): string =>
@@ -602,15 +766,8 @@ function stringify(
   return each ? each(value, text) : text;
 }
 
-/**
- * An array that holds itself fails cleanly here rather than recursing until
- * the stack overflows.
- */
 function spreadArray(list: unknown[], seen: unknown[], each?: Each): string {
-  if (seen.includes(list)) {
-    throw renderError("Array contains itself and can't be printed");
-  }
-  if (seen.push(list) > limits.depth) throw limitError('depth');
+  enter(list, seen, 'printed');
   let text = '';
   for (const element of list) {
     text += stringify(element, true, seen, each);
