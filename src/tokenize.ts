@@ -1,8 +1,3 @@
-// Splits a template into text, output and tag tokens, following the closing
-// rules of Shopify's tokenizer. It makes one forward pass with indexOf and
-// never backtracks, so hostile input stays linear. Whitespace control is
-// applied here rather than in the parser, because raw and comment leave no
-// token behind, yet Shopify trims around them as tags.
 import { describeSource, LiquidSyntaxError } from './errors.ts';
 
 /**
@@ -65,6 +60,11 @@ export function lineColumn(
  * Splits `template` into tokens, applying whitespace control. Throws
  * LiquidSyntaxError for an unclosed or nameless tag, an unclosed output, raw
  * or comment, or a malformed inline comment.
+ *
+ * It makes one forward pass with indexOf and never backtracks, so hostile
+ * input stays linear. Whitespace control is applied here rather than in the
+ * parser, because raw and comment leave no token behind, yet trim around them
+ * as tags do.
  */
 export function tokenize(template: string): Token[] {
   const tokens: Token[] = [];
@@ -72,9 +72,9 @@ export function tokenize(template: string): Token[] {
   // The next {% at or after the last position asked for. Positions only move
   // forward, so each {% is found once instead of rescanning to the end.
   let nextTagOpen = -2;
-  // Text that a following {%- or {{- may trim. Shopify trims only text that
-  // directly precedes the tag: never a raw body, and never text with a
-  // comment or raw block between it and the tag.
+  // Text that a following {%- or {{- may trim: only text that directly
+  // precedes the tag, never a raw body, and never text with a comment or raw
+  // block between it and the tag.
   let trimmable: TextToken | undefined;
   // Set by -}} or -%}: the next text loses its leading whitespace.
   let trimNext = false;
@@ -109,10 +109,9 @@ export function tokenize(template: string): Token[] {
 
   /**
    * Where the token starting with the {{ at `open` ends, or -1 if nothing
-   * ends it. Shopify ends it just after the first }, which makes a valid
-   * output only when a second } follows. If a {% comes before
-   * that }, the token becomes a tag that ends at the next %}, and
-   * outputHitTag is set.
+   * ends it. It ends just after the first }, which makes a valid output only
+   * when a second } follows. If a {% comes before that }, the token becomes a
+   * tag that ends at the next %}, and outputHitTag is set.
    */
   function outputEnd(open: number): number {
     const close = template.indexOf('}', open + 2);
@@ -149,9 +148,9 @@ export function tokenize(template: string): Token[] {
   }
 
   /**
-   * Whether the token [from, close + 2) ends a raw block. Shopify looks only
-   * at the last {% in the token that is followed by a name, so that one
-   * decides. Returns that {%, where the raw body ends, or -1.
+   * Whether the token [from, close + 2) ends a raw block. Only the last {% in
+   * the token that is followed by a name decides. Returns that {%, where the
+   * raw body ends, or -1.
    */
   function endrawAt(from: number, close: number): number {
     let at = template.lastIndexOf('{%', close - 1);
@@ -164,51 +163,60 @@ export function tokenize(template: string): Token[] {
     return -1;
   }
 
+  /** Where the token at `open` ends, or -1 if nothing ends it. */
+  function tokenEnd(open: number): number {
+    if (template.charCodeAt(open + 1) !== 0x25 /* % */) return outputEnd(open);
+    const close = template.indexOf('%}', open + 2);
+    return close === -1 ? -1 : close + 2;
+  }
+
   /**
-   * Skips the body of the raw or comment whose name is at `nameAt`, from
-   * `from` to its closing tag, and returns where the body ends. A comment
-   * skips everything but nested comments and raw blocks. Errors name the
-   * outermost unclosed block.
+   * Skips a raw body from `from` to its endraw, and returns where the body
+   * ends, or -1 if nothing closes it. Any token ending in %} can close it,
+   * even one that starts with {{.
    */
-  function skipBody(from: number, nameAt: number, name: string): number {
-    let inRaw = name === 'raw';
-    let depth = inRaw ? 0 : 1;
+  function skipRaw(from: number): number {
     let at = from;
     for (;;) {
       const open = findOpen(at);
-      if (open === -1) break;
-      let close: number;
-      if (template.charCodeAt(open + 1) === 0x25 /* % */) {
-        close = template.indexOf('%}', open + 2);
-      } else {
-        const end = outputEnd(open);
-        if (end === -1) break;
-        // A raw body ends at any token ending in %}, even one that starts
-        // with {{; a comment only reads tokens that start with {%.
-        if (!inRaw || template.charCodeAt(end - 2) !== 0x25 /* % */) {
-          at = end;
-          continue;
-        }
-        close = end - 2;
-      }
-      if (close === -1) break;
-      at = close + 2;
-      if (inRaw) {
-        const bodyEnd = endrawAt(open, close);
-        if (bodyEnd === -1) continue;
-        inRaw = false;
-        if (depth === 0) return setCloser(close, bodyEnd);
-        continue;
-      }
+      at = open === -1 ? -1 : tokenEnd(open);
+      if (at === -1) return -1;
+      const close = at - 2;
+      if (template.charCodeAt(close) !== 0x25 /* % */) continue;
+      const bodyEnd = endrawAt(open, close);
+      if (bodyEnd !== -1) return setCloser(close, bodyEnd);
+    }
+  }
+
+  /**
+   * Skips a comment body from `from` to its endcomment, and returns where the
+   * body ends, or -1 if nothing closes it. Only nested comments and raw
+   * blocks count; outputs are skipped whole.
+   */
+  function skipComment(from: number): number {
+    let depth = 1;
+    let at = from;
+    for (;;) {
+      const open = findOpen(at);
+      at = open === -1 ? -1 : tokenEnd(open);
+      if (at === -1) return -1;
+      if (template.charCodeAt(open + 1) !== 0x25 /* % */) continue;
       const start = nameStart(open);
       const end = nameEnd(start, true);
-      if (isName(start, end, 'raw')) inRaw = true;
-      else if (isName(start, end, 'comment')) depth++;
-      else if (isName(start, end, 'endcomment') && --depth === 0) {
-        return setCloser(close, open);
+      if (isName(start, end, 'raw')) {
+        if (skipRaw(at) === -1) return -1;
+        at = closerEnd;
+      } else if (isName(start, end, 'comment')) {
+        depth++;
+      } else if (isName(start, end, 'endcomment') && --depth === 0) {
+        return setCloser(at - 2, open);
       }
     }
-    throw syntaxError(
+  }
+
+  /** Errors name the outermost unclosed block. */
+  function unclosedBlock(nameAt: number, name: string): LiquidSyntaxError {
+    return syntaxError(
       nameAt,
       `Tag "${name}" was never closed with {% end${name} %}`
     );
@@ -268,111 +276,141 @@ export function tokenize(template: string): Token[] {
       outputHitTag ||
       template.charCodeAt(end - 2) !== 0x7d /* } */
     ) {
-      throw syntaxError(
-        open,
-        `Output ${describeSource(template.slice(open))} was not closed with }}`
-      );
+      throw unclosedOutput(open);
     }
     const close = end - 2;
     const trimLeft = template.charCodeAt(open + 2) === 0x2d; /* - */
     const trimRight =
       close - 1 >= open + 2 && template.charCodeAt(close - 1) === 0x2d; /* - */
-    const markupStart = trimLeft ? open + 3 : open + 2;
-    const markupEnd = Math.max(markupStart, trimRight ? close - 1 : close);
     if (trimLeft) trimBefore();
-    const offset = skip(markupStart, markupEnd);
+    pushOutput(
+      open,
+      trimLeft ? open + 3 : open + 2,
+      trimRight ? close - 1 : close
+    );
+    trimmable = undefined;
+    trimNext = trimRight;
+    return end;
+  }
+
+  function pushOutput(open: number, from: number, to: number): void {
+    const markupEnd = Math.max(from, to);
+    const offset = skip(from, markupEnd);
     tokens.push({
       type: 'output',
       start: open,
       offset,
       end: trimEnd(offset, markupEnd),
     });
-    trimmable = undefined;
-    trimNext = trimRight;
-    return end;
+  }
+
+  function unclosedOutput(open: number): LiquidSyntaxError {
+    return syntaxError(
+      open,
+      `Output ${describeSource(template.slice(open))} was not closed with }}`
+    );
   }
 
   function readTag(open: number): number {
     const close = template.indexOf('%}', open + 2);
-    if (close === -1) {
-      throw syntaxError(
-        open,
-        `Tag ${describeSource(template.slice(open))} was not closed with %}`
-      );
-    }
+    if (close === -1) throw unclosedTag(open);
     const start = nameStart(open);
     const end = nameEnd(start, true);
-    if (end === start) {
-      throw syntaxError(
-        open,
-        `Tag ${describeSource(template.slice(open, close + 2))} has no name`
-      );
-    }
+    if (end === start) throw namelessTag(open, close);
     const trimRight = template.charCodeAt(close - 1) === 0x2d; /* - */
-    const markupEnd = trimRight ? Math.max(end, close - 1) : close;
     if (template.charCodeAt(open + 2) === 0x2d /* - */) trimBefore();
     trimmable = undefined;
     trimNext = trimRight;
-
-    // Errors from here on point at the tag name, whose line Shopify reports.
-    if (isName(start, end, 'raw')) {
-      if (skip(end, markupEnd) !== markupEnd) {
-        throw syntaxError(start, 'Tag "raw" takes no arguments');
-      }
-      const bodyEnd = skipBody(close + 2, start, 'raw');
-      pushText(close + 2, bodyEnd, true);
-      trimNext = closerTrims;
-      return closerEnd;
-    }
-    if (isName(start, end, 'comment')) {
-      skipBody(close + 2, start, 'comment');
-      trimNext = closerTrims;
-      return closerEnd;
-    }
+    const markupEnd = trimRight ? Math.max(end, close - 1) : close;
+    // Errors from here on point at the tag name, which may be on a later line
+    // than the {%.
+    if (isName(start, end, 'raw')) return readRaw(start, end, markupEnd, close);
+    if (isName(start, end, 'comment')) return readComment(start, close);
     if (end - start === 1 && template.charCodeAt(start) === 0x23 /* # */) {
-      checkInlineComment(open, start, markupEnd, close);
+      if (!linesStartWithHash(start + 1, markupEnd)) {
+        throw badInlineComment(open, start, close);
+      }
       return close + 2;
     }
-    const offset = skip(end, markupEnd);
+    pushTag(start, end, markupEnd);
+    return close + 2;
+  }
+
+  function pushTag(start: number, nameEnd: number, markupEnd: number): void {
+    const offset = skip(nameEnd, markupEnd);
     tokens.push({
       type: 'tag',
-      name: template.slice(start, end),
+      name: template.slice(start, nameEnd),
       start,
       offset,
       end: trimEnd(offset, markupEnd),
     });
-    return close + 2;
+  }
+
+  function unclosedTag(open: number): LiquidSyntaxError {
+    return syntaxError(
+      open,
+      `Tag ${describeSource(template.slice(open))} was not closed with %}`
+    );
+  }
+
+  function namelessTag(open: number, close: number): LiquidSyntaxError {
+    return syntaxError(
+      open,
+      `Tag ${describeSource(template.slice(open, close + 2))} has no name`
+    );
+  }
+
+  /** Pushes the raw body after the raw tag whose name is [start, end). */
+  function readRaw(
+    start: number,
+    end: number,
+    markupEnd: number,
+    close: number
+  ): number {
+    if (skip(end, markupEnd) !== markupEnd) {
+      throw syntaxError(start, 'Tag "raw" takes no arguments');
+    }
+    const bodyEnd = skipRaw(close + 2);
+    if (bodyEnd === -1) throw unclosedBlock(start, 'raw');
+    pushText(close + 2, bodyEnd, true);
+    trimNext = closerTrims;
+    return closerEnd;
+  }
+
+  function readComment(start: number, close: number): number {
+    if (skipComment(close + 2) === -1) throw unclosedBlock(start, 'comment');
+    trimNext = closerTrims;
+    return closerEnd;
   }
 
   /**
-   * Throws unless every line of the inline comment's text, up to `markupEnd`,
-   * after the first starts with #. Shopify requires it so that a later
-   * version can end these comments at the line without breaking templates.
+   * Whether every line of an inline comment's text, [from, to), after the
+   * first starts with #. Requiring it leaves room to end these comments at
+   * the line without breaking templates.
    */
-  function checkInlineComment(
-    open: number,
-    nameAt: number,
-    markupEnd: number,
-    close: number
-  ): void {
+  function linesStartWithHash(from: number, to: number): boolean {
     let lineStart = false;
-    for (let at = nameAt + 1; at < markupEnd; at++) {
+    for (let at = from; at < to; at++) {
       const code = template.charCodeAt(at);
-      if (
-        code === 0x0a /*
-         */
-      )
-        lineStart = true;
+      if (code === 0x0a /* newline */) lineStart = true;
       else if (lineStart && !isSpace(code)) {
-        if (code !== 0x23 /* # */) {
-          throw syntaxError(
-            nameAt,
-            `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`
-          );
-        }
+        if (code !== 0x23 /* # */) return false;
         lineStart = false;
       }
     }
+    return true;
+  }
+
+  function badInlineComment(
+    open: number,
+    nameAt: number,
+    close: number
+  ): LiquidSyntaxError {
+    return syntaxError(
+      nameAt,
+      `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`
+    );
   }
 
   let at = 0;
