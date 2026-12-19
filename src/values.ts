@@ -8,7 +8,7 @@ import {
 import { isSafe, plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
 import { limits, type Limits } from './limits.ts';
-import { hasMoreDigits, numberText, WholeFloat } from './numbers.ts';
+import { bitLength, hasMoreDigits, numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
@@ -92,8 +92,13 @@ export const isTooLong = (text: string): boolean => text.length > limits.length;
 export const hasTooManyDigits = (value: bigint): boolean =>
   hasMoreDigits(value, limits.length);
 
-/** A plain or null-prototype object. */
-function isObject(value: unknown): value is Record<string, unknown> {
+/**
+ * An object made by a literal or Object.create(null). Anything else could
+ * hand over keys from its prototype.
+ */
+export function isPlainObject(
+  value: unknown
+): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null) return false;
   const proto: unknown = Object.getPrototypeOf(value);
   return proto === null || proto === Object.prototype;
@@ -101,7 +106,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 
 /** A Liquid hash: a plain or null-prototype object, or a Map. */
 const isHash = (value: unknown): value is object =>
-  value instanceof Map || isObject(value);
+  value instanceof Map || isPlainObject(value);
 
 const entries = (hash: object): [unknown, unknown][] =>
   hash instanceof Map ? [...hash] : Object.entries(hash);
@@ -174,7 +179,7 @@ const MISSING = Symbol();
  * with Object.hasOwn, so no template-supplied name reaches a prototype.
  */
 function ownEntry(object: unknown, key: unknown): unknown {
-  if (isObject(object)) {
+  if (isPlainObject(object)) {
     return typeof key === 'string' && Object.hasOwn(object, key)
       ? resolve(object[key], object)
       : MISSING;
@@ -237,8 +242,7 @@ function listCommand(list: unknown[], key: CommandName): unknown {
 function numberSize(value: unknown): number | undefined {
   if (Number.isSafeInteger(value)) return 8;
   if (typeof value !== 'bigint') return undefined;
-  const hex = (value < 0 ? -value : value).toString(16);
-  return Math.max(8, Math.ceil(hex.length / 2));
+  return Math.max(8, Math.ceil(bitLength(value) / 8));
 }
 
 /**
@@ -287,13 +291,13 @@ export function lookupPath<C>(
       continue;
     }
     try {
-      if (!plain && !isObject(value)) {
+      if (!plain && !isPlainObject(value)) {
         value = mapEntry(value, key);
         continue;
       }
       const object = value as Record<string, unknown>;
       const found = Object.hasOwn(object, key) ? object[key] : undefined;
-      plain = !Array.isArray(found) && isObject(found);
+      plain = !Array.isArray(found) && isPlainObject(found);
       value = plain ? found : classifyFound(found, object);
     } catch (cause) {
       throw renderError('Looking up a variable threw an error', cause);
@@ -589,7 +593,7 @@ const empty = (value: unknown): boolean =>
     ? value.length === 0
     : value instanceof Map
       ? value.size === 0
-      : isObject(value) && Object.keys(value).length === 0);
+      : isPlainObject(value) && Object.keys(value).length === 0);
 
 const blank = (value: unknown): boolean =>
   isNil(value) ||

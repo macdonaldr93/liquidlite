@@ -22,7 +22,7 @@ export function isSpace(code: number): boolean {
 }
 
 /** What whitespace control trims: isSpace() and NUL. */
-function isStripSpace(code: number): boolean {
+export function isStripSpace(code: number): boolean {
   return code === 0 || isSpace(code);
 }
 

@@ -1,6 +1,7 @@
 import { ESCAPING, type Filter } from './filters/index.ts';
 import { DEFAULT_LIMITS, MAX_LENGTH, type Limits } from './limits.ts';
 import type { FilterTable } from './parse.ts';
+import { isPlainObject } from './values.ts';
 
 /** Options for compile() and render(). */
 export interface Options {
@@ -39,16 +40,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   filters: undefined,
   limits: DEFAULT_LIMITS,
 });
-
-/**
- * An object made by a literal or Object.create(null). Anything else could
- * hand over keys from its prototype.
- */
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== 'object' || value === null) return false;
-  const proto: unknown = Object.getPrototypeOf(value);
-  return proto === null || proto === Object.prototype;
-}
 
 const own = (object: object, key: string): unknown =>
   Object.hasOwn(object, key)

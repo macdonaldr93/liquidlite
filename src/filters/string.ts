@@ -1,5 +1,6 @@
 import { limits } from '../limits.ts';
 import { toInteger } from '../numbers.ts';
+import { isStripSpace } from '../tokenize.ts';
 import {
   addItems,
   applyCommand,
@@ -87,15 +88,12 @@ function titleCase(letter: string): string {
     : upper;
 }
 
-/** Unicode spaces such as U+00A0 are not stripped. */
-const isAsciiSpaceOrNul = (code: number): boolean =>
-  code === 0 || code === 32 || (code >= 9 && code <= 13);
-
-// Trimmed by index, since a pattern such as /\s+$/ backtracks through every
-// run of spaces that isn't at the end.
+// Unicode spaces such as U+00A0 are not stripped. Trimmed by index, since a
+// pattern such as /\s+$/ backtracks through every run of spaces that isn't at
+// the end.
 function trimStart(text: string): string {
   let from = 0;
-  while (from < text.length && isAsciiSpaceOrNul(text.charCodeAt(from))) {
+  while (from < text.length && isStripSpace(text.charCodeAt(from))) {
     from++;
   }
   return text.slice(from);
@@ -103,7 +101,7 @@ function trimStart(text: string): string {
 
 function trimEnd(text: string): string {
   let to = text.length;
-  while (to > 0 && isAsciiSpaceOrNul(text.charCodeAt(to - 1))) to--;
+  while (to > 0 && isStripSpace(text.charCodeAt(to - 1))) to--;
   return text.slice(0, to);
 }
 
