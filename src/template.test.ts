@@ -156,6 +156,24 @@ describe('the template cache', () => {
     expect(parses()).toBe(18);
   });
 
+  it('counts each compiled variant of a template toward that source', () => {
+    const templates = Array.from({ length: 9 }, () =>
+      fresh('x'.repeat(249_000))
+    );
+    const renderBoth = (template: string) => {
+      render(template);
+      render(template, {}, { escape: false });
+    };
+    for (const template of templates.slice(0, 8)) renderBoth(template);
+    renderBoth(templates[0]);
+    expect(parses()).toBe(16);
+    render(templates[8]);
+    renderBoth(templates[0]);
+    expect(parses()).toBe(17);
+    render(templates[1]);
+    expect(parses()).toBe(18);
+  });
+
   it('reads inline options afresh on each call', () => {
     const template = fresh('{{ html }}');
     const options = { escape: false };

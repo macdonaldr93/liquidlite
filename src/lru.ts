@@ -1,24 +1,20 @@
 /**
- * A cache of at most `max` entries, and of keys weighing at most `maxWeight`
- * together, that drops the least recently used first. A Map iterates in
- * insertion order, so moving an entry to the end each time it's used leaves
- * the least recently used one first.
+ * A cache of at most `max` entries, and of entries weighing at most
+ * `maxWeight` together, that drops the least recently used first. A Map
+ * iterates in insertion order, so moving an entry to the end each time it's
+ * used leaves the least recently used one first.
  */
 export class Lru<K, V> {
   readonly #entries = new Map<K, V>();
+  // Apart from the entries, so get() reads only what it returns.
+  readonly #weights = new Map<K, number>();
   readonly #max: number;
   readonly #maxWeight: number;
-  readonly #weigh: (key: K) => number;
   #weight = 0;
 
-  constructor(
-    max: number,
-    maxWeight = Infinity,
-    weigh: (key: K) => number = () => 0
-  ) {
+  constructor(max: number, maxWeight = Infinity) {
     this.#max = max;
     this.#maxWeight = maxWeight;
-    this.#weigh = weigh;
   }
 
   get size(): number {
@@ -34,9 +30,8 @@ export class Lru<K, V> {
     return value;
   }
 
-  set(key: K, value: V): void {
+  set(key: K, value: V, weight = 0): void {
     this.#delete(key);
-    const weight = this.#weigh(key);
     while (
       this.#entries.size > 0 &&
       (this.#entries.size >= this.#max ||
@@ -45,10 +40,14 @@ export class Lru<K, V> {
       this.#delete(this.#entries.keys().next().value as K);
     }
     this.#entries.set(key, value);
+    this.#weights.set(key, weight);
     this.#weight += weight;
   }
 
   #delete(key: K): void {
-    if (this.#entries.delete(key)) this.#weight -= this.#weigh(key);
+    if (this.#entries.delete(key)) {
+      this.#weight -= this.#weights.get(key) ?? 0;
+      this.#weights.delete(key);
+    }
   }
 }

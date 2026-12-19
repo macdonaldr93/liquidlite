@@ -38,16 +38,27 @@ describe('Lru', () => {
     expect(lru.get('b')).toBeUndefined();
   });
 
-  it('holds keys weighing at most maxWeight, dropping the least recently used', () => {
-    const lru = new Lru<string, number>(10, 5, (key) => key.length);
-    lru.set('aa', 1);
-    lru.set('bb', 2);
-    lru.get('aa');
-    lru.set('ccc', 3);
-    expect(lru.get('bb')).toBeUndefined();
-    expect(lru.get('aa')).toBe(1);
-    expect(lru.get('ccc')).toBe(3);
-    lru.set('ccc', 4);
+  it('holds entries weighing at most maxWeight, dropping the least recently used', () => {
+    const lru = new Lru<string, number>(10, 5);
+    lru.set('a', 1, 2);
+    lru.set('b', 2, 2);
+    lru.get('a');
+    lru.set('c', 3, 3);
+    expect(lru.get('b')).toBeUndefined();
+    expect(lru.get('a')).toBe(1);
+    expect(lru.get('c')).toBe(3);
+    lru.set('c', 4, 3);
     expect(lru.size).toBe(2);
+  });
+
+  it('weighs an entry again each time it is set', () => {
+    const lru = new Lru<string, number>(10, 5);
+    lru.set('a', 1, 1);
+    lru.set('b', 2, 1);
+    lru.set('a', 1, 4);
+    expect(lru.get('b')).toBe(2);
+    lru.set('a', 1, 5);
+    expect(lru.get('b')).toBeUndefined();
+    expect(lru.get('a')).toBe(1);
   });
 });
