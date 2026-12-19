@@ -732,11 +732,13 @@ function order(op: CompareOp, left: unknown, right: unknown): boolean {
       position
     );
   }
+  let a = left as number;
+  let b = right as number;
+  // Strings order as sort orders them, by the sign of compareText.
   if (typeof left === 'string') {
-    meter.workSpent += Math.min(left.length, (right as string).length);
+    a = compareText(left, right as string);
+    b = 0;
   }
-  const a = left as number;
-  const b = right as number;
   return op === '<'
     ? a < b
     : op === '>'

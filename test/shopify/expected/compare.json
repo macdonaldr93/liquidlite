@@ -29,6 +29,9 @@
   "compare.strings-lexical": {
     "output": "y"
   },
+  "compare.strings-code-point": {
+    "output": "yy"
+  },
   "compare.numbers": {
     "output": "y"
   },

@@ -73,6 +73,11 @@
     "template": "{% if '10' < '9' %}y{% else %}n{% endif %}"
   },
   {
+    "id": "compare.strings-code-point",
+    "template": "{% if a < b %}y{% else %}n{% endif %}{% if b > a %}y{% else %}n{% endif %}",
+    "variables": { "a": "\uff00", "b": "😀" }
+  },
+  {
     "id": "compare.numbers",
     "template": "{% if a >= b %}y{% else %}n{% endif %}",
     "variables": {

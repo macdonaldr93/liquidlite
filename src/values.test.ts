@@ -483,6 +483,13 @@ describe('compare()', () => {
     expect(compare('>', 2n ** 70n, 5)).toBe(true);
   });
 
+  it('orders strings by code point, so an emoji comes after U+FF00', () => {
+    expect(compare('<', '\uff00', '😀')).toBe(true);
+    expect(compare('>', '😀', '\uff00')).toBe(true);
+    expect(compare('<=', 'ab', 'ab')).toBe(true);
+    expect(compare('>=', 'a', 'ab')).toBe(false);
+  });
+
   it('gives false when either side cannot be ordered', () => {
     expect(compare('<', 1, null)).toBe(false);
     expect(compare('<', null, 1)).toBe(false);
