@@ -1,0 +1,32 @@
+name: Fuzz
+on:
+  schedule:
+    # Mondays at 06:17 UTC, off the hour when scheduled runs queue up.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  shopify:
+    name: Fuzz against Shopify with a random seed
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+          working-directory: scripts/shopify
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # The seed is printed first, so a failure can be replayed locally with
+      # FUZZ_SEED and FUZZ_RUNS.
+      - name: npm run shopify:fuzz
+        run: |
+          FUZZ_SEED=$(( (RANDOM << 15 | RANDOM) ))
+          echo "FUZZ_SEED=$FUZZ_SEED"
+          FUZZ_SEED=$FUZZ_SEED FUZZ_RUNS=20000 npm run shopify:fuzz
