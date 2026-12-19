@@ -1,6 +1,5 @@
-import { ESCAPING, type Filter } from './filters/index.ts';
+import { ESCAPING, type Filter, type FilterTable } from './filters/index.ts';
 import { DEFAULT_LIMITS, MAX_LENGTH, type Limits } from './limits.ts';
-import type { FilterTable } from './parse.ts';
 import { isPlainObject } from './values.ts';
 
 /** Options for compile() and render(). */

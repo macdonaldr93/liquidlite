@@ -1,4 +1,5 @@
 import { LiquidLimitError, markReported } from './errors.ts';
+import type { FilterTable } from './filters/index.ts';
 import { withLimits } from './limits.ts';
 import { Lru } from './lru.ts';
 import {
@@ -8,7 +9,7 @@ import {
   type Options,
   type Settings,
 } from './options.ts';
-import { parse, type FilterTable } from './parse.ts';
+import { parse } from './parse.ts';
 import { render as renderNodes } from './render.ts';
 
 /**

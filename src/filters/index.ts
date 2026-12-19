@@ -74,6 +74,9 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- so a filter can declare the types it expects, such as (input: string) => string
 export type Filter = (input: any, ...args: any[]) => unknown;
 
+/** Filters by name. Only own properties are read. */
+export type FilterTable = Partial<Record<string, Filter>>;
+
 // Null-prototype, so no filter name from a template can reach a prototype.
 function table<T>(entries: Record<string, T>): Partial<Record<string, T>> {
   return Object.freeze(Object.assign(Object.create(null) as object, entries));

@@ -24,6 +24,7 @@ import {
   filters,
   MAX_ARGS,
   type Filter,
+  type FilterTable,
 } from './filters/index.ts';
 import { limits, position } from './limits.ts';
 import { isSpace, lineColumn } from './text.ts';
@@ -215,9 +216,6 @@ export function wrongArguments(
   const expected = min === max ? `${min}` : `${min}..${max}`;
   return `Wrong number of arguments for filter ${describeSource(name)} (given ${given}, expected ${expected})`;
 }
-
-/** Filters by name. Only own properties are read. */
-export type FilterTable = Partial<Record<string, Filter>>;
 
 /**
  * A built-in filter for `call`. A call with the wrong number of arguments is
