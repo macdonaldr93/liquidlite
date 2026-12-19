@@ -1,4 +1,3 @@
-import { escape, escapeOnce, raw } from '../escape.ts';
 import {
   compact,
   concat,
@@ -17,6 +16,7 @@ import {
   uniq,
   where,
 } from './array.ts';
+import { escape, escapeOnce, raw } from './html.ts';
 import {
   abs,
   atLeast,

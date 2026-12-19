@@ -1,15 +1,13 @@
 import { LiquidLimitError } from './errors.ts';
 import { isTooLong, limits, position } from './limits.ts';
-import { toText } from './values.ts';
 
 // The test() regexes have no g flag, because a global regex carries
 // lastIndex from one test() call to the next.
 const SPECIAL = /[&<>"']/;
 const SPECIAL_ALL = /[&<>"']/g;
-const UNESCAPED = /["'<>]|&(?![a-z]+;|#\d+;)/i;
-const UNESCAPED_ALL = /["'<>]|&(?![a-z]+;|#\d+;)/gi;
 const ENTITIES = ['&amp;', '&lt;', '&gt;', '&quot;', '&#39;'];
-function entity(c: string) {
+/** The entity for one of & < > " and '. */
+export function entity(c: string): string {
   return ENTITIES['&<>"\''.indexOf(c)];
 }
 
@@ -99,27 +97,4 @@ export function escapeHtml(text: string): string {
     throw new LiquidLimitError('length', limits.length, position);
   }
   return SPECIAL.test(text) ? text.replace(SPECIAL_ALL, entity) : text;
-}
-
-/** The escape filter: nil stays nil, and a safe value is returned as it is. */
-export function escape(input: unknown): unknown {
-  return input == null || isSafe(input) ? input : escapeHtml(toText(input));
-}
-
-/**
- * The escape_once filter: as escape, but entities already present stay, and
- * nil becomes ''.
- */
-export function escapeOnce(input: unknown): unknown {
-  if (isSafe(input)) return input;
-  const text = toText(input);
-  if (isTooLong(text)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
-  return UNESCAPED.test(text) ? text.replace(UNESCAPED_ALL, entity) : text;
-}
-
-/** The raw filter: its input, which the output then prints unescaped. */
-export function raw(input: unknown): unknown {
-  return input;
 }

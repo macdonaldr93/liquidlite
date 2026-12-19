@@ -1,6 +1,6 @@
 import { bestTime, limitFailure, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
-import { escape, escapeOnce, raw } from './escape.ts';
+import { escape, escapeOnce, raw } from './filters/html.ts';
 import { parseCondition, parseFor, parseOutput } from './expression.ts';
 import { filters } from './filters/index.ts';
 import { toSettings } from './options.ts';
