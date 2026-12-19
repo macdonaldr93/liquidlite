@@ -1,5 +1,3 @@
-// Renders the node tree by walking it. Each block recurses, which is safe
-// because parsing caps how deeply blocks nest.
 import { describeSource } from './errors.ts';
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr } from './expression.ts';
@@ -79,6 +77,8 @@ interface Forloop {
 type Predicate = Extract<Expr, { kind: 'predicate' }>;
 type RangeExpr = Extract<Expr, { kind: 'range' }>;
 type CompareExpr = Extract<Expr, { kind: 'compare' }>;
+type PathExpr = Extract<Expr, { kind: 'path' | 'local' }>;
+type LogicExpr = Extract<Expr, { kind: 'logic' }>;
 
 const matches = (predicate: Predicate, value: unknown): boolean =>
   predicate.name === 'empty' ? isEmpty(value) : isBlank(value);
@@ -114,28 +114,32 @@ function evaluate(expr: Expr, context: Context): unknown {
       // Alone, empty and blank are true; comparisons handle them below.
       return expr;
     case 'local':
-    case 'path': {
-      const { root } = expr;
-      const name =
-        typeof root === 'string' ? root : evaluatePlain(root, context);
-      const scope = scopeOf(expr.kind, typeof root === 'string', name, context);
-      return lookupPath(scope, name, expr.keys, evaluatePlain, context);
-    }
+    case 'path':
+      return evaluatePath(expr, context);
     case 'range':
       return range(expr, context);
     case 'compare':
       return evaluateCompare(expr, context);
-    case 'logic': {
-      // A loop rather than recursion: chains can be as long as the template.
-      let node: Expr = expr;
-      while (node.kind === 'logic') {
-        const result = truthy(evaluate(node.left, context));
-        if (result === (node.op === 'or')) return result;
-        node = node.right;
-      }
-      return evaluate(node, context);
-    }
+    case 'logic':
+      return evaluateLogic(expr, context);
   }
+}
+
+function evaluatePath({ kind, root, keys }: PathExpr, context: Context) {
+  const name = typeof root === 'string' ? root : evaluatePlain(root, context);
+  const scope = scopeOf(kind, typeof root === 'string', name, context);
+  return lookupPath(scope, name, keys, evaluatePlain, context);
+}
+
+/** A loop rather than recursion: chains can be as long as the template. */
+function evaluateLogic(expr: LogicExpr, context: Context): unknown {
+  let node: Expr = expr;
+  while (node.kind === 'logic') {
+    const result = truthy(evaluate(node.left, context));
+    if (result === (node.op === 'or')) return result;
+    node = node.right;
+  }
+  return evaluate(node, context);
 }
 
 function evaluateCompare(
@@ -262,16 +266,7 @@ function apply(
         args.length > 0 ? argument(args[0], context) : undefined
       );
     }
-    const values: unknown[] = [];
-    for (const arg of args) values.push(argument(arg, context));
-    if (keywords) {
-      const options = Object.create(null) as Record<string, unknown>;
-      for (const [name, expr] of keywords) {
-        options[name] = argument(expr, context);
-      }
-      values.push(options);
-    }
-    return fn(input, ...values);
+    return fn(input, ...argumentsOf(call, argument, context));
   } catch (cause) {
     throw renderError(
       `Filter ${describeSource(call.name)} threw an error`,
@@ -280,9 +275,28 @@ function apply(
   }
 }
 
+/** Keywords arrive last, as one null-prototype object. */
+function argumentsOf(
+  { args, keywords }: Call,
+  argument: Argument,
+  context: Context
+): unknown[] {
+  const values: unknown[] = [];
+  for (const arg of args) values.push(argument(arg, context));
+  if (keywords) {
+    const options = Object.create(null) as Record<string, unknown>;
+    for (const [name, expr] of keywords) {
+      options[name] = argument(expr, context);
+    }
+    values.push(options);
+  }
+  return values;
+}
+
 /**
  * Stops at a break or continue, leaving it for the loop to take. A break or
- * continue outside a loop stops the rest of the template.
+ * continue outside a loop stops the rest of the template. Blocks recurse,
+ * which is safe because parsing caps how deeply they nest.
  */
 function renderNodes(nodes: Node[], context: Context): string {
   let out = '';
@@ -427,13 +441,9 @@ function renderFor(node: ForNode, context: Context): string {
 
 /** Renders the body once per item, until a break. */
 function renderPasses(node: ForNode, items: Items, context: Context): string {
-  const { name, variable } = node;
   const { length } = items;
   const { locals, usage, forloop: parentloop } = context;
-  const hadVariable = variable in locals;
-  const outerVariable = locals[variable];
-  const hadForloop = 'forloop' in locals;
-  const outerForloop = locals.forloop;
+  const outer = shadowLocals(locals, node.variable);
   let out = '';
   for (let i = 0; i < length; i++) {
     if (++usage.iterations > limits.iterations) {
@@ -441,27 +451,65 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
       throw limitError('iterations');
     }
     // A pass gets its own forloop, which nested loops keep as parentloop.
-    context.forloop = locals.forloop = {
-      first: i === 0,
-      index: i + 1,
-      index0: i,
-      last: i === length - 1,
-      length,
-      name,
-      parentloop,
-      rindex: length - i,
-      rindex0: length - i - 1,
-    };
-    locals[variable] = items.at(i);
+    const forloop = forloopFor(node.name, i, length, parentloop);
+    context.forloop = locals.forloop = forloop;
+    locals[node.variable] = items.at(i);
     out += renderNodes(node.body, context);
     const { interrupt } = context;
     context.interrupt = undefined;
     if (interrupt === 'break') break;
   }
   context.forloop = parentloop;
-  restore(locals, 'forloop', hadForloop, outerForloop);
-  restore(locals, variable, hadVariable, outerVariable);
+  restoreLocals(locals, node.variable, outer);
   return out;
+}
+
+const forloopFor = (
+  name: string,
+  index: number,
+  length: number,
+  parentloop: Forloop | undefined
+): Forloop => ({
+  first: index === 0,
+  index: index + 1,
+  index0: index,
+  last: index === length - 1,
+  length,
+  name,
+  parentloop,
+  rindex: length - index,
+  rindex0: length - index - 1,
+});
+
+/**
+ * What a loop's variable and forloop held in `locals` before it set them.
+ * Saved and restored around the loop rather than through a callback, which
+ * costs loops measurably.
+ */
+interface Shadowed {
+  hadVariable: boolean;
+  variable: unknown;
+  hadForloop: boolean;
+  forloop: unknown;
+}
+
+const shadowLocals = (
+  locals: Record<string, unknown>,
+  variable: string
+): Shadowed => ({
+  hadVariable: variable in locals,
+  variable: locals[variable],
+  hadForloop: 'forloop' in locals,
+  forloop: locals.forloop,
+});
+
+function restoreLocals(
+  locals: Record<string, unknown>,
+  variable: string,
+  outer: Shadowed
+): void {
+  restore(locals, 'forloop', outer.hadForloop, outer.forloop);
+  restore(locals, variable, outer.hadVariable, outer.variable);
 }
 
 /**
