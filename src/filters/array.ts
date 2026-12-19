@@ -1,6 +1,6 @@
 import { equals, sortOrder } from '../compare.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
-import { plain } from '../escape.ts';
+import { unwrapSafe } from '../escape.ts';
 import { addItems, limits, meter, position } from '../limits.ts';
 import { applyCommand, itemsOf, lookup } from '../lookup.ts';
 import { narrow, WholeFloat } from '../numbers.ts';
@@ -20,7 +20,7 @@ function counted<T>(items: T[]): T[] {
 /** What propertyOf() gives for an item that has no properties at all. */
 const NO_PROPERTIES = Symbol('no props');
 
-const NO_PROPERTY = "Can't select that property";
+const CANT_SELECT = "Can't select that property";
 
 function isWhole(value: unknown): value is number | bigint {
   return Number.isSafeInteger(value) || typeof value === 'bigint';
@@ -28,7 +28,7 @@ function isWhole(value: unknown): value is number | bigint {
 
 /** Floats, booleans, nil and ranges have no properties. */
 function hasProperties(item: unknown): boolean {
-  const value = plain(item);
+  const value = unwrapSafe(item);
   return (
     typeof value === 'string' ||
     isWhole(value) ||
@@ -47,7 +47,7 @@ function propertyOf(item: unknown, property: unknown): unknown {
   // Measured: a lookup takes about as long as reading four items.
   meter.workSpent += 4;
   if (!hasProperties(item)) return NO_PROPERTIES;
-  const value = plain(item);
+  const value = unwrapSafe(item);
   if (typeof value === 'string') return textProperty(value, property);
   return isWhole(value) ? bitOf(value, property) : lookup(value, property);
 }
@@ -67,14 +67,14 @@ function textProperty(text: string, property: unknown): unknown {
     return text.includes(property) ? property : undefined;
   }
   const index = toIndex(property);
-  if (index === undefined) throw new LiquidRenderError(NO_PROPERTY, position);
+  if (index === undefined) throw new LiquidRenderError(CANT_SELECT, position);
   const character = slice(text, index);
   return character === '' ? undefined : character;
 }
 
 function bitOf(value: number | bigint, property: unknown): number {
   const index = toIndex(property);
-  if (index === undefined) throw new LiquidRenderError(NO_PROPERTY, position);
+  if (index === undefined) throw new LiquidRenderError(CANT_SELECT, position);
   return index < 0 ? 0 : Number((BigInt(value) >> BigInt(index)) & 1n);
 }
 
@@ -189,7 +189,7 @@ function sortBy(
 }
 
 export function sort(input: unknown, property: unknown = null): unknown {
-  return sortBy(input, property, plain);
+  return sortBy(input, property, unwrapSafe);
 }
 
 /** Only ASCII letters fold, so É and é stay apart. */
@@ -245,7 +245,7 @@ export function uniq(input: unknown, property: unknown = null): unknown {
   const keys = keysOf(items, property);
   if (!keys) return undefined;
   const isNew = firstSeen();
-  return counted(items.filter((_, index) => isNew(plain(keys[index]))));
+  return counted(items.filter((_, index) => isNew(unwrapSafe(keys[index]))));
 }
 
 export function compact(input: unknown, property: unknown = null): unknown {
@@ -329,5 +329,5 @@ export function sum(input: unknown, property: unknown = null): unknown {
           const value = propertyOf(item, property);
           return value === NO_PROPERTIES ? 0 : value;
         });
-  return total(values.map(plain));
+  return total(values.map(unwrapSafe));
 }

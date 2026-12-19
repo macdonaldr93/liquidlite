@@ -1,11 +1,10 @@
 import { isOwnError, LiquidLimitError, LiquidRenderError } from './errors.ts';
-import { isSafe, plain } from './escape.ts';
+import { isSafe, unwrapSafe } from './escape.ts';
 import type { Command, Expr, Key } from './expression.ts';
 import { addItems, limits, meter, position } from './limits.ts';
 import { bitLength, WholeFloat } from './numbers.ts';
 import { codePoints, isPair } from './text.ts';
 import {
-  enter,
   firstEntry,
   get,
   hashKeys,
@@ -17,6 +16,7 @@ import {
   Range,
   resolve,
   type Walk,
+  walkInto,
 } from './values.ts';
 
 const MISSING = Symbol('missing');
@@ -53,7 +53,7 @@ function find(object: unknown, key: unknown, command: boolean): unknown {
 
 /** A safe value's first, last and size are its text's. */
 export function applyCommand(object: unknown, key: CommandName): unknown {
-  const value = plain(object);
+  const value = unwrapSafe(object);
   if (typeof value === 'string') return textCommand(value, key);
   if (Array.isArray(value)) return listCommand(value, key);
   if (value instanceof Range) {
@@ -224,7 +224,7 @@ export function loopItems(
 ): Items {
   try {
     if (typeof collection === 'string' || isSafe(collection)) {
-      return plain(collection) === '' ? [] : [collection];
+      return unwrapSafe(collection) === '' ? [] : [collection];
     }
     const all = collectionOf(collection);
     const span = Math.min(end, all.length) - start;
@@ -308,7 +308,7 @@ export function itemsOf(input: unknown): unknown[] {
 }
 
 function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
-  if (!enter(walk, list)) {
+  if (!walkInto(walk, list)) {
     throw new LiquidRenderError(
       "Array contains itself and can't be flattened",
       position
@@ -350,7 +350,7 @@ export function toPlainJs(value: unknown, walk?: Walk): unknown {
 
 /** An array, or a hash if not `list`, as toPlainJs() gives it. */
 function plainCollection(value: object, list: boolean, inner: Walk): unknown {
-  const children = enter(inner, value);
+  const children = walkInto(inner, value);
   if (!children) return value;
   let changed = false;
   const copy: unknown[] = [];

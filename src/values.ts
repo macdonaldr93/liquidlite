@@ -165,7 +165,7 @@ export function descend(walk: Walk, node: unknown): void {
  * one that holds itself stop cleanly rather than recurse until the stack
  * overflows.
  */
-export function enter(walk: Walk, node: object): unknown[] | undefined {
+export function walkInto(walk: Walk, node: object): unknown[] | undefined {
   if (walk.seen.includes(node)) return undefined;
   descend(walk, node);
   const children: unknown[] = Array.isArray(node) ? node : entries(node);

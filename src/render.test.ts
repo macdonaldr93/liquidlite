@@ -933,9 +933,6 @@ describe('render()', () => {
       });
     });
 
-    it.todo('treats capture results as safe');
-    it.todo('treats an assign whose chain escapes as safe');
-
     it('passes keyword arguments as one final hash', () => {
       expect(run('{{ x | append: b: 1, a: 2, b: 3 }}', { x: '<' })).toBe(
         '<{"b"=>3, "a"=>2}'

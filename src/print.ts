@@ -1,23 +1,23 @@
 import { isOwnError, LiquidLimitError, LiquidRenderError } from './errors.ts';
-import { plain } from './escape.ts';
+import { unwrapSafe } from './escape.ts';
 import { isTooLong, limits, meter, position } from './limits.ts';
 import {
   convert,
-  enter,
   isHash,
   newWalk,
   scalarText,
   type Walk,
+  walkInto,
 } from './values.ts';
 
 function inspect(value: unknown, walk: Walk): string {
   // A safe value inspects as the string it stands for.
-  value = convert(plain(value));
+  value = convert(unwrapSafe(value));
   if (value == null) return 'nil';
   if (typeof value === 'string') return inspectString(value);
   const list = Array.isArray(value);
   if (!list && !isHash(value)) return scalarText(value);
-  const items = enter(walk, value);
+  const items = walkInto(walk, value);
   if (!items) return list ? '[...]' : '{...}';
   const text = list
     ? `[${items.map((item) => inspect(item, walk)).join(', ')}]`
@@ -82,7 +82,7 @@ export function stringify(
 }
 
 function spreadArray(list: unknown[], walk: Walk, each?: Each): string {
-  if (!enter(walk, list)) {
+  if (!walkInto(walk, list)) {
     throw new LiquidRenderError(
       "Array contains itself and can't be printed",
       position

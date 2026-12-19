@@ -4,7 +4,7 @@ import {
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
-import { isSafe, plain } from './escape.ts';
+import { isSafe, unwrapSafe } from './escape.ts';
 import type { CompareOp } from './expression.ts';
 import { addWork, meter, position } from './limits.ts';
 import { stringify } from './print.ts';
@@ -35,7 +35,7 @@ function same(left: unknown, right: unknown, walk?: Walk): boolean {
   if (left === right || (isNil(left) && isNil(right))) return true;
   // Safe values inside arrays and hashes compare as their text.
   if (isSafe(left) || isSafe(right)) {
-    return same(plain(left), plain(right), walk);
+    return same(unwrapSafe(left), unwrapSafe(right), walk);
   }
   // Loose == compares a bigint with a number by value.
   if (isNumber(left) && isNumber(right)) {
@@ -55,7 +55,7 @@ function sameContents(left: unknown, right: unknown, walk?: Walk): boolean {
   if (!(list ? Array.isArray(right) : isHash(left) && isHash(right))) {
     return false;
   }
-  // Not enter(): data that holds itself is stopped by the depth limit.
+  // Not walkInto(): data that holds itself is stopped by the depth limit.
   walk ??= newWalk();
   descend(walk, left);
   const result = list

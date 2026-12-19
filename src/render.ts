@@ -6,7 +6,7 @@ import {
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
-import { escapeHtml, isSafe, plain, safe } from './escape.ts';
+import { escapeHtml, isSafe, safe, unwrapSafe } from './escape.ts';
 import type { Expr, Key } from './expression.ts';
 import { join } from './filters/array.ts';
 import {
@@ -89,7 +89,7 @@ function matches(predicate: Predicate, value: unknown): boolean {
   return predicate.name === 'empty' ? isEmpty(value) : isBlank(value);
 }
 
-function at(node: { line: number; column: number }): void {
+function moveTo(node: { line: number; column: number }): void {
   position.line = node.line;
   position.column = node.column;
 }
@@ -211,7 +211,7 @@ function evaluateCompare(
 }
 
 function evaluatePlain(expr: Expr, context: Context): unknown {
-  return plain(evaluate(expr, context));
+  return unwrapSafe(evaluate(expr, context));
 }
 
 /**
@@ -315,7 +315,7 @@ function applyEscaping(call: Call, input: unknown, context: Context): unknown {
   if (items === undefined) return apply(call, input, evaluatePlain, context);
   return items.length > 0 &&
     items.every((item) => isSafe(item) || !mayHoldHtml(item))
-    ? filterSafe(call, items.map(plain), context)
+    ? filterSafe(call, items.map(unwrapSafe), context)
     : apply(call, items, evaluatePlain, context);
 }
 
@@ -380,7 +380,7 @@ function filter(call: Call, input: unknown, context: Context): unknown {
     const result = call.custom
       ? applyCustom(call, input, context)
       : applyEscaping(call, input, context);
-    const value = plain(result);
+    const value = unwrapSafe(result);
     if (
       typeof value === 'string'
         ? isTooLong(value)
@@ -491,7 +491,7 @@ function renderNodes(nodes: Node[], context: Context): string {
       out += renderOutput(node, context);
     } else {
       if (node.type === 'if' || node.type === 'case')
-        out += renderIf(node, context);
+        out += renderBranches(node, context);
       else if (node.type === 'for') out += renderFor(node, context);
       else if (node.type === 'assign')
         store(node, filtered(node, context), context);
@@ -506,7 +506,7 @@ function renderNodes(nodes: Node[], context: Context): string {
 
 /** The value of an output or assign: its expression through its filters. */
 function filtered(node: OutputNode | AssignNode, context: Context): unknown {
-  at(node);
+  moveTo(node);
   if (++meter.workSpent > meter.workCeiling) {
     throw new LiquidLimitError('work', meter.workLimit, position);
   }
@@ -538,12 +538,12 @@ function renderOutput(node: OutputNode, context: Context): string {
  * branch, and an else when none passed before it, stopping at a break or
  * continue, which the enclosing loop then takes.
  */
-function renderIf(node: IfNode | CaseNode, context: Context): string {
+function renderBranches(node: IfNode | CaseNode, context: Context): string {
   let out = '';
   let matched = false;
   for (const branch of node.branches) {
     if (branch.test) {
-      at(branch);
+      moveTo(branch);
       if (++meter.workSpent > meter.workCeiling) {
         throw new LiquidLimitError('work', meter.workLimit, position);
       }
@@ -564,7 +564,7 @@ function store(
   value: unknown,
   context: Context
 ): void {
-  const text = plain(value);
+  const text = unwrapSafe(value);
   if (typeof text === 'string' && isTooLong(text)) {
     throw new LiquidLimitError('length', limits.length, position);
   }
@@ -598,7 +598,7 @@ function loopOffset(node: ForNode, context: Context): number | bigint {
 }
 
 function renderFor(node: ForNode, context: Context): string {
-  at(node);
+  moveTo(node);
   const from = loopOffset(node, context);
   const collection = evaluate(node.collection, context);
   const limit = loopAttribute(node.limit, 'Limit', context);
@@ -632,7 +632,7 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
   let out = '';
   for (let i = 0; i < length; i++) {
     if (++meter.passes > meter.passCeiling) {
-      at(node);
+      moveTo(node);
       throw new LiquidLimitError('iterations', limits.iterations, position);
     }
     // A pass gets its own forloop, which nested loops keep as parentloop.

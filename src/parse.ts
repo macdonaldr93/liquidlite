@@ -206,7 +206,7 @@ function dropText(nodes: Node[]): void {
  * The error for a call to `name` with `given` positional arguments, or
  * undefined when it takes from `min` to `max` of them.
  */
-export function wrongArguments(
+export function arityMessage(
   name: string,
   given: number,
   min: number,
@@ -231,7 +231,7 @@ function builtIn(call: FilterCall): Filter {
     );
   }
   const min = fn.length - 1;
-  const message = wrongArguments(
+  const message = arityMessage(
     name,
     args.length + (keywords ? 1 : 0),
     min,
@@ -627,14 +627,16 @@ function expectedTags(open: OpenBlock, end: boolean): string {
 
 /** Why the tag `name` can't stand here. */
 function badTagMessage(name: string): string {
-  return UNSUPPORTED.includes(name)
-    ? `Tag ${describeSource(name)} is not supported`
-    : name === 'else' ||
-        name === 'elsif' ||
-        name === 'when' ||
-        name.startsWith('end')
-      ? `Unexpected tag ${describeSource(name)}, ${open ? `expected ${expectedTags(open, name.startsWith('end'))}` : 'no block is open'}`
-      : `Unknown tag ${describeSource(name)}`;
+  const tag = describeSource(name);
+  if (UNSUPPORTED.includes(name)) return `Tag ${tag} is not supported`;
+  const end = name.startsWith('end');
+  if (!end && name !== 'else' && name !== 'elsif' && name !== 'when') {
+    return `Unknown tag ${tag}`;
+  }
+  const expected = open
+    ? `expected ${expectedTags(open, end)}`
+    : 'no block is open';
+  return `Unexpected tag ${tag}, ${expected}`;
 }
 
 const BRANCHES = table({ elsif: addBranch, else: addElse });

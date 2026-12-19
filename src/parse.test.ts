@@ -4,7 +4,7 @@ import { escape, escapeOnce, raw } from './filters/html.ts';
 import { parseCondition, parseFor, parseOutput } from './expression.ts';
 import { filters } from './filters/index.ts';
 import { toSettings } from './options.ts';
-import { parse, wrongArguments, type Node } from './parse.ts';
+import { parse, arityMessage, type Node } from './parse.ts';
 
 function syntaxError(template: string): LiquidSyntaxError {
   const error = thrown(() => parse(template));
@@ -112,21 +112,21 @@ describe('parse()', () => {
     ).toThrow(LiquidSyntaxError);
   });
 
-  describe('wrongArguments()', () => {
+  describe('arityMessage()', () => {
     it('accepts a count within the range', () => {
-      expect(wrongArguments('f', 0, 0, 0)).toBeUndefined();
-      expect(wrongArguments('f', 1, 0, 2)).toBeUndefined();
-      expect(wrongArguments('f', 2, 0, 2)).toBeUndefined();
+      expect(arityMessage('f', 0, 0, 0)).toBeUndefined();
+      expect(arityMessage('f', 1, 0, 2)).toBeUndefined();
+      expect(arityMessage('f', 2, 0, 2)).toBeUndefined();
     });
 
     it('describes a count outside it', () => {
-      expect(wrongArguments('f', 1, 0, 0)).toBe(
+      expect(arityMessage('f', 1, 0, 0)).toBe(
         'Wrong number of arguments for filter "f" (given 1, expected 0)'
       );
-      expect(wrongArguments('f', 3, 1, 2)).toBe(
+      expect(arityMessage('f', 3, 1, 2)).toBe(
         'Wrong number of arguments for filter "f" (given 3, expected 1..2)'
       );
-      expect(wrongArguments('f', 0, 1, 2)).toBe(
+      expect(arityMessage('f', 0, 1, 2)).toBe(
         'Wrong number of arguments for filter "f" (given 0, expected 1..2)'
       );
     });

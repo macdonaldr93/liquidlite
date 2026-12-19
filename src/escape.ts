@@ -87,7 +87,7 @@ export function isSafe(value: unknown): value is SafeHtml {
 }
 
 /** The text of a safe value; any other value as it is. */
-export function plain(value: unknown): unknown {
+export function unwrapSafe(value: unknown): unknown {
   return isSafe(value) ? value.html : value;
 }
 

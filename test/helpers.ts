@@ -151,12 +151,3 @@ const shopifyErrors: Partial<Record<string, readonly string[]>> = {
 export function shopifyErrorClass(error: unknown): readonly string[] {
   return error instanceof Error ? (shopifyErrors[error.name] ?? []) : [];
 }
-
-/** The one place the golden tests call the engine. */
-export function renderGolden(
-  template: string,
-  variables: Record<string, unknown>,
-  options: { escape: boolean }
-): string {
-  return compile(template, options)(variables);
-}
