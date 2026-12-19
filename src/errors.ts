@@ -10,7 +10,8 @@ const made = new WeakSet<object>();
  * - TypeError: a template that isn't a string, variables that aren't an
  *   object, a filter that isn't a function or has a name no template can
  *   call, overriding escape, escape_once, h or raw, an unknown or mistyped
- *   option, or calling compile() the 1.x way.
+ *   option, such as variables passed to compile(), or passing safe()
+ *   something other than a string or TrustedHTML.
  * - RangeError: a limit out of range.
  */
 export class LiquidError extends Error {
@@ -28,7 +29,7 @@ export class LiquidError extends Error {
 export const isLiquidError = (value: unknown): boolean =>
   made.has(value as object);
 
-/** Thrown when a template can't be parsed, at `at`. */
+/** Thrown when a template can't be parsed, at `line` and `column`. */
 export class LiquidSyntaxError extends LiquidError {
   // Fields here and below are declared only: each constructor sets them, and
   // a class field would be emitted as code too.
@@ -46,7 +47,7 @@ export class LiquidSyntaxError extends LiquidError {
 }
 
 /**
- * Rendering failed at the tag or output at `at`: a filter, getter, function,
+ * Rendering failed at `line` and `column`: a filter, getter, function,
  * toLiquid or toJSON threw (it becomes `cause`), or Liquid itself raises, as
  * when comparing a number with a string or dividing by zero.
  */
@@ -67,8 +68,8 @@ export class LiquidRenderError extends LiquidError {
 }
 
 /**
- * The template exceeded `limit`, whose value was `max`, at the tag or output
- * at `at`.
+ * The template exceeded `limit`, whose value was `max`, at `line` and
+ * `column`.
  */
 export class LiquidLimitError extends LiquidError {
   declare readonly limit: keyof Limits;

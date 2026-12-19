@@ -1,4 +1,3 @@
-// Shared by the tests; not part of the package.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { GoldenCase } from '../scripts/shopify/cases.mjs';
 import {
@@ -127,8 +126,6 @@ export function loadGolden(area: string): Golden {
   };
 }
 
-// Keyed by error name rather than class, so the table can list errors the
-// engine doesn't define yet.
 const shopifyErrors: Partial<Record<string, readonly string[]>> = {
   // include and render are unsupported, so Shopify's file-system error is a
   // syntax error here.

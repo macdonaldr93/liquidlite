@@ -716,7 +716,7 @@ function contains(left: unknown, right: unknown): boolean {
 const isOrdered = (value: unknown) =>
   isNumber(value) || typeof value === 'string';
 
-/** Types only: the values are variable data. */
+/** Errors name only the type, as the value is variable data. */
 const typeName = (value: unknown) =>
   typeof value === 'string'
     ? 'String'

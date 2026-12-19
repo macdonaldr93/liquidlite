@@ -147,7 +147,7 @@ describe('assign and capture', () => {
       expect(run('{{ t | strip | append: y }}', false)).toBe('A & B<i>');
     });
 
-    it('works on the escaped text', () => {
+    it('matches escaped arguments in the escaped text', () => {
       expect(run('{{ t | replace: "&", "and" | strip }}')).toBe('A and B');
       expect(run('{{ t | replace: "&", "and" | strip }}', false)).toBe(
         'A and B'

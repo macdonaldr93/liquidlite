@@ -63,8 +63,9 @@ import {
 
 /**
  * A custom filter: called with the value before the pipe, then its
- * arguments. Keyword arguments arrive last, as one object. Its result is
- * escaped unless it comes from safe().
+ * arguments. Keyword arguments arrive last, as one object. Safe values arrive
+ * as their HTML and ranges as arrays. Its result is escaped unless it comes
+ * from safe().
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- so a filter can declare the types it expects, such as (input: string) => string
 export type Filter = (input: any, ...args: any[]) => unknown;

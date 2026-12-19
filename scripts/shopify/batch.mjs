@@ -1,16 +1,3 @@
-// Records Shopify's output for the golden cases in test/shopify/cases by
-// running them all through render.rb in one Ruby process, then writes
-// test/shopify/expected. Each case is also rendered as its escapeVariant(),
-// which is what escaping mode must print; that result is recorded as
-// `escape` when the variant differs. With --check it writes nothing and exits
-// 1 if any recorded result differs, so CI fails when cases or the liquid gem
-// change without re-recording.
-//
-// Setup (once): install Ruby 3.3, then in scripts/shopify run
-//   bundle config set --local path vendor/bundle && bundle install
-// Run `npm run shopify:golden` after adding or changing a case, or after
-// bumping the liquid gem, and commit test/shopify/expected with the cases.
-// Recording needs bundle on PATH; it isn't supported on Windows.
 /* eslint-disable @typescript-eslint/no-unsafe-assignment --
    JSON.parse() returns any; the JSDoc casts type it. */
 import {
@@ -31,6 +18,8 @@ const casesDir = fileURLToPath(
 const expectedDir = fileURLToPath(
   new URL('../../test/shopify/expected/', import.meta.url)
 );
+// Writes nothing and fails on any difference, so CI notices when cases or
+// the liquid gem change without re-recording.
 const check = process.argv.includes('--check');
 
 /** @param {string} dir */
@@ -64,6 +53,8 @@ try {
 /** @param {string} id */
 const variantId = (id) => `${id} (escape)`;
 
+// Each case also renders as its escape variant, which is what escaping mode
+// must print; that result is recorded as `escape` when the variant differs.
 const batch = [...areas.values()].flat().flatMap((testCase) => {
   const { id, template, variables } = testCase;
   const variant = variantOf(testCase);

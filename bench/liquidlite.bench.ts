@@ -104,8 +104,8 @@ describe.each(FIXTURES)('$title', (fixture) => {
   });
 });
 
-// Template shapes that took quadratic time in 1.4.1, each parsed on every
-// call, as 1.4.1 did.
+// Template shapes whose time can grow with the square of their size, each
+// parsed on every call so the parser's scaling is timed too.
 describe.each(SCALING)('$title', ({ title, template, variables }) => {
   beforeAll(() => {
     expect(compile(template, { escape: false })(variables)).toBe(

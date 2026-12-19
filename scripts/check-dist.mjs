@@ -1,10 +1,3 @@
-// Smoke-tests the build through the package's own exports map: imports the
-// ESM entry, requires the CommonJS entry, and renders a template with each.
-// Then checks the dual-package hazard: where Node can require() ES modules,
-// require() and import must share one copy of the library; elsewhere each
-// still loads its own build. When require(esm) is on, it reruns itself with
-// it turned off so both paths are covered. Fails with a message when dist/
-// hasn't been built; `npm run test:dist` builds first.
 /* eslint-disable @typescript-eslint/no-unsafe-assignment --
    JSON.parse(), import() and require() return any; the JSDoc casts type them. */
 import assert from 'node:assert/strict';
@@ -39,7 +32,9 @@ if (missing.length > 0) {
   console.log('require() OK');
 
   if (process.features.require_module) {
-    // The "module-sync" condition sends require() to the ESM build too.
+    // The "module-sync" condition sends require() to the ESM build too: a
+    // second copy wouldn't recognise the first's safe() values or errors.
+    // The rerun with require(esm) off checks the CommonJS fallback as well.
     assert.ok(
       cjs.compile === esm.compile,
       'require() and import loaded two copies'

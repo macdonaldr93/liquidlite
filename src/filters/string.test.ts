@@ -95,7 +95,7 @@ describe('newlineToBr()', () => {
     });
   });
 
-  it('works on the text of any value', () => {
+  it('reads nil as empty text and any other value as its text', () => {
     expect(newlineToBr(undefined)).toBe('');
     expect(newlineToBr(5)).toBe('5');
     expect(newlineToBr([1, '\n'])).toBe('[1, "\\n"]');

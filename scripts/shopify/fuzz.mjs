@@ -1,8 +1,3 @@
-// Compares the engine with Shopify's liquid gem on generated templates: all
-// cases render through render.rb in one Ruby process, then each is checked in
-// both escape modes as the golden replay checks them. FUZZ_SEED picks the
-// cases, FUZZ_RUNS how many. On a failure it prints the seed and a shrunk
-// case to paste into test/shopify/cases.
 import fc from 'fast-check';
 import { compile, LiquidSyntaxError } from '../../src/index.ts';
 import { tokenize } from '../../src/tokenize.ts';
@@ -261,7 +256,8 @@ function rubyBatch(cases) {
 }
 
 /**
- * How the engine differs from Shopify on `testCase`, if it does.
+ * How the engine differs from Shopify on `testCase`, if it does, in either
+ * escape mode, as the golden replay checks them.
  * @param {FuzzCase} testCase
  * @param {Partial<Record<string, RubyResult>>} results Shopify's, keyed as rubyBatch() keys them
  * @param {string} id

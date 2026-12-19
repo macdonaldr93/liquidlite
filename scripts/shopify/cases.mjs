@@ -1,9 +1,3 @@
-// To add a case, add it to test/shopify/cases/*.json, then run
-// `npm run shopify:golden` to record Shopify's output.
-//
-// Reads and checks golden case files. Shared by batch.mjs, which must reject a
-// malformed case before Ruby sees it, and by the replay tests, which decode
-// variables the same way render.rb does.
 import { parseOutput } from '../../src/expression.ts';
 import { DECODING, ESCAPING } from '../../src/filters/index.ts';
 import { tokenize } from '../../src/tokenize.ts';
@@ -80,7 +74,8 @@ export function decodeValue(value) {
 }
 
 /**
- * The cases in one file, checked field by field.
+ * The cases in one file, checked field by field so that a malformed case
+ * fails before Ruby sees it.
  * @param {string} file name used in errors
  * @param {string} text the file's contents
  * @returns {GoldenCase[]}
@@ -145,8 +140,8 @@ export function parseCaseFile(file, text) {
 /**
  * The template whose Shopify output is what escaping mode must print for
  * `template`: each output whose chain has no ESCAPING filter after its last
- * DECODING filter escapes its result. Anything that doesn't parse is left as it is, since Shopify fails on
- * it either way.
+ * DECODING filter escapes its result. Anything that doesn't parse is left as
+ * it is, since Shopify fails on it either way.
  * @param {string} template
  * @returns {string}
  */

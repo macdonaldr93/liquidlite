@@ -1,9 +1,9 @@
-// HTML escaping and safe values. Each test regex has no g flag, because a
-// global regex carries lastIndex from one test() call to the next.
 import { LiquidLimitError } from './errors.ts';
 import { limits } from './limits.ts';
 import { isTooLong, position, toText } from './values.ts';
 
+// The test() regexes have no g flag, because a global regex carries
+// lastIndex from one test() call to the next.
 const SPECIAL = /[&<>"']/;
 const SPECIAL_ALL = /[&<>"']/g;
 const UNESCAPED = /["'<>]|&(?![a-zA-Z]+;|#\d+;)/;
@@ -61,8 +61,11 @@ const isTrustedHtml = (value: unknown): value is TrustedHTML =>
   ) === true;
 
 /**
- * Marks `html`, a string or a browser TrustedHTML, as safe to print. Return
- * it from a custom filter to keep the result unescaped.
+ * Marks `html`, a string or a browser TrustedHTML, as safe to print
+ * unescaped, as a variable or as a custom filter's result. Throws TypeError
+ * for anything else.
+ * @example
+ * render('{{ x }}', { x: safe('<b>Hi</b>') }); // '<b>Hi</b>'
  */
 export function safe(html: string | TrustedHTML): SafeHtml {
   let text: string;

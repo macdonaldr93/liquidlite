@@ -1,7 +1,3 @@
-# Renders golden cases with Shopify's liquid gem in strict mode. Reads a JSON
-# array of {id, template, variables} on stdin and writes {id => result} to the
-# file named by the first argument, so stray gem output on stdout can't
-# corrupt the results.
 require 'json'
 require 'liquid'
 
@@ -39,6 +35,8 @@ rescue StandardError => e
   { 'error' => e.class.name }
 end
 
+# Results go to a file rather than stdout, so stray gem output can't corrupt
+# them.
 output_path = ARGV.fetch(0)
 results = JSON.parse($stdin.read).to_h do |test_case|
   [test_case.fetch('id'), render(test_case.fetch('template'), decode(test_case['variables'] || {}))]

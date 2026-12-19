@@ -403,8 +403,6 @@ describe('parseCondition()', () => {
   });
 
   it('folds and/or from the right', () => {
-    // Shopify links conditions in order and stops at the first decisive
-    // one, so `a and b or c` is `a and (b or c)`.
     expect(condition('a == 1 and b == 2 or c')).toEqual({
       kind: 'logic',
       op: 'and',

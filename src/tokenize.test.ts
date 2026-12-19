@@ -267,7 +267,7 @@ describe('tokenize()', () => {
         '{% raw %}x{% endrawx %}{% endraw %}',
         [['x{% endrawx %}', 9]],
       ],
-    ])('ends at endraw %s, as Shopify does', (_, template, expected) => {
+    ])('ends at endraw %s', (_, template, expected) => {
       expect(texts(template)).toEqual(expected);
     });
 
@@ -346,7 +346,7 @@ describe('tokenize()', () => {
       ['an unclosed raw inside', '{% comment %}{% raw %}{% endcomment %}'],
       ['an unclosed tag inside', '{% comment %}{% x {% endcomment %}'],
       ['an unclosed output inside', '{% comment %}{{ x'],
-      // Shopify's tokenizer reads {{ up to the {% and swallows endcomment.
+      // The {{ becomes a tag that runs to the next %}, swallowing endcomment.
       [
         'an unbalanced {{ before endcomment',
         '{% comment %}{{ {% endcomment %}',
@@ -413,7 +413,7 @@ describe('tokenize()', () => {
       expect(error.message).toContain('Tag "comment"');
     });
 
-    it('reports the line of the tag name, as Shopify does', () => {
+    it('reports the line of the tag name, not of the {%', () => {
       const error = syntaxError('a\n{%\nraw x %}{% endraw %}');
 
       expect(error.line).toBe(3);

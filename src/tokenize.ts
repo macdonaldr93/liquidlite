@@ -375,8 +375,7 @@ export function tokenize(template: string): Token[] {
 
   /**
    * Whether every line of an inline comment's text, [from, to), after the
-   * first starts with #. Requiring it leaves room to end these comments at
-   * the line without breaking templates.
+   * first starts with #, as Liquid requires.
    */
   function linesStartWithHash(from: number, to: number): boolean {
     let lineStart = false;

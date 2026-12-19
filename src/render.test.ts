@@ -15,7 +15,7 @@ import { compile } from './index.ts';
 import { parse } from './parse.ts';
 import { render } from './render.ts';
 
-/** Renders as Shopify does, without escaping. */
+/** Renders without escaping. */
 const run = (template: string, variables: object = {}) =>
   render(parse(template, { escape: false }), variables);
 
@@ -491,8 +491,7 @@ describe('render()', () => {
     });
   });
 
-  // Bugs in liquidlite 1.4.1, the last 1.x release, that 2.0 must not repeat.
-  describe('regressions from 1.4.1', () => {
+  describe('common templates', () => {
     it('finishes a false if after an endif on the same line', () => {
       expect(
         run('{% if a %}A{% endif %} {% if b %}B{% endif %}', { a: 1 })

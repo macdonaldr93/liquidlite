@@ -24,7 +24,6 @@ export const toFloat = (value: number): number | WholeFloat =>
 const withPoint = (digits: string): string =>
   digits.includes('.') ? digits : `${digits}.0`;
 
-/** `exponent`, such as `+7`, padded to two digits: `+07`. */
 const twoDigitExponent = (exponent: string): string =>
   exponent.replace(/\b\d$/, '0$&');
 
@@ -60,7 +59,7 @@ export function chargeDigits(count: number): void {
   meter.workSpent += count > 1000 ? count + count ** 2 / 10_000 : count;
 }
 
-/** A BigInt's decimal text. */
+/** A BigInt's decimal text, charged for, as it is slow to build. */
 export function bigText(value: bigint): string {
   chargeDigits(maxDigits(value));
   return String(value);
@@ -219,8 +218,8 @@ const rescale = ({ digits, scale }: Decimal, to: number): Integer =>
 
 /**
  * `a op b`, exact except that / stops after about 40 significant digits,
- * more than a float can hold. Zero results take the sign floats would give them, and
- * `b` must not be 0 for / and %.
+ * more than a float can hold. Zero results take the sign floats would give
+ * them, and `b` must not be 0 for / and %.
  */
 export function decimalMath(a: Decimal, b: Decimal, op: Operator): Decimal {
   if (op === '*') {

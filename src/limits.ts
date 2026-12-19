@@ -16,9 +16,10 @@ export interface Limits {
    */
   iterations: number;
   /**
-   * The length of any one value created, the output included. Default
-   * 10,000,000. Above MAX_LENGTH, Infinity included, it is MAX_LENGTH. Also
-   * caps the template's own length.
+   * The length of any one value created, the output included, and the
+   * number of array items filters make in one render. Default 10,000,000.
+   * A value above 2^29 - 24, the longest string the engine can hold,
+   * Infinity included, becomes that. Also caps the template's own length.
    */
   length: number;
   /**

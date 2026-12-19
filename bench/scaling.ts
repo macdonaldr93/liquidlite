@@ -13,7 +13,7 @@ const variables = {
   obj: { a: { b: 'x' } },
 };
 
-/** Template shapes whose time grew with the square of their size in 1.4.1. */
+/** Template shapes whose time can grow with the square of their size. */
 export const SCALING: ScalingCase[] = [
   {
     title: '1.4.1 scaling: 10,000 lines of text and outputs',

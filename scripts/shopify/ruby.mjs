@@ -37,6 +37,7 @@ export function renderWithShopify(batch) {
   }));
   const tempDir = mkdtempSync(join(tmpdir(), 'liquidlite-shopify-'));
   const outputPath = join(tempDir, 'results.json');
+  // Needs bundle on PATH; recording isn't supported on Windows.
   const ruby = spawnSync('bundle', ['exec', 'ruby', 'render.rb', outputPath], {
     cwd: here,
     env,

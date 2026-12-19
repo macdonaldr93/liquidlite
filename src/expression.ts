@@ -106,8 +106,7 @@ let markupEnd = 0;
 let type = -1; // end
 let start = 0;
 let pos = 0;
-// Where the token before the current one ended.
-let last = 0;
+let previousEnd = 0;
 // Brackets and parentheses open around the current token.
 let depth = 0;
 // The names of the loop slots in scope at this markup: each enclosing loop's
@@ -138,7 +137,7 @@ const expected = (what: string) =>
 /** Moves to the next token and returns its type. */
 function lex(): number {
   const previous = type;
-  last = pos;
+  previousEnd = pos;
   pos = skipSpace(template, pos, markupEnd);
   start = pos;
   if (pos >= markupEnd) return (type = -1 /* end */);
@@ -398,11 +397,11 @@ function range(): Expr {
   enter();
   const fromAt = start;
   const from = expression();
-  const fromEnd = last;
+  const fromEnd = previousEnd;
   consume(-6 /* .. */, '".."');
   const toAt = start;
   const to = expression();
-  const toEnd = last;
+  const toEnd = previousEnd;
   consume(0x29 /* ) */, '")"');
   depth--;
   if (
@@ -587,7 +586,7 @@ function loopAttributes(result: ForMarkup): void {
 function offsetValue(): Expr | 'continue' {
   const at = start;
   const value = expression();
-  return template.slice(at, last) === 'continue' ? 'continue' : value;
+  return template.slice(at, previousEnd) === 'continue' ? 'continue' : value;
 }
 
 /** Parses the markup of a for tag. Same arguments as parseOutput. */
@@ -605,7 +604,7 @@ export const parseFor = parser((): ForMarkup => {
   lex();
   const at = start;
   const collection = expression();
-  const name = loopName(variable, template.slice(at, last));
+  const name = loopName(variable, template.slice(at, previousEnd));
   // expression() moved on, which TypeScript can't see.
   const reversed = (type as number) === -2 /* name */ && text() === 'reversed';
   if (reversed) lex();

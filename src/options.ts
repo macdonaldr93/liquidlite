@@ -6,15 +6,17 @@ import { isPlainObject } from './values.ts';
 /** Options for compile() and render(). */
 export interface Options {
   /**
-   * HTML-escape each output. On by default. Outputs whose filters include
-   * escape, escape_once, h or raw, and values from safe(), print unescaped.
+   * HTML-escape each output. On by default. Values from safe() print as they
+   * are, and so does an output whose last escape, escape_once, h or raw
+   * filter comes after any decoding or custom filter.
    */
   escape?: boolean;
   /**
    * Custom filters by name, used instead of a built-in of the same name.
    * escape, escape_once, h and raw can't be overridden. A filter's result is
-   * escaped unless it returns safe(), even when its input was safe. A filters
-   * object is read once; changes to it after first use are ignored.
+   * escaped unless it returns safe(), even when its input was safe. A
+   * template keeps the filters it was compiled with, and render() reads a
+   * filters object only the first time it sees it.
    */
   filters?: Readonly<Record<string, Filter>>;
   /** Limits not given keep their defaults. */
@@ -134,7 +136,7 @@ export function toSettings(
     throw new TypeError('Options must be a plain object');
   }
   if (hasUnknownKey(options, OPTIONS)) {
-    // Also what a 1.x compile(template, variables) call gets.
+    // Also what compile(template, variables) gets, hence the hint.
     throw new TypeError(
       'Unknown option; expected escape, filters or limits. To pass variables, use render(template, variables) or compile(template)(variables)'
     );

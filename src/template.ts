@@ -144,8 +144,9 @@ function templateFor(template: string, options: Options | undefined): Template {
 
 /**
  * Parses `template` into a function that renders it. Throws
- * LiquidSyntaxError for a template that isn't valid. The options are read
- * once, here. compile() never caches: render() does.
+ * LiquidSyntaxError for a template that isn't valid, and LiquidLimitError
+ * for one that is too long or nests too deeply. The options are read once,
+ * here. compile() never caches: render() does.
  * @example
  * const card = compile<{ name: string }>('<h2>{{ name }}</h2>');
  * card({ name: 'Mug' }); // '<h2>Mug</h2>'
@@ -163,10 +164,11 @@ export function compile<V extends object = object>(
 /**
  * Renders `template` with `variables`, HTML-escaping each output unless
  * `options.escape` is false. The 256 most recently used templates stay
- * compiled, each under up to 8 settings. Options are checked on every call
- * and cached by value, so an inline object costs nothing extra. A filters
- * object is read once, the first time it is used, and gets a cache of its
- * own.
+ * compiled, each under up to 8 settings. Options are checked on every call,
+ * and templates are cached by the values of escape and limits, so a new
+ * options object each call doesn't recompile. A filters object is read once,
+ * the first time it is used, and gets a cache of its own, so pass the same
+ * one each time.
  * @example
  * render('Hi {{ name }}', { name: '<Ann>' }); // 'Hi &lt;Ann&gt;'
  */

@@ -424,7 +424,7 @@ describe('guards', () => {
     );
   });
 
-  it('point a 1.x compile(template, variables) call at render', () => {
+  it('point compile(template, variables) at render', () => {
     const variables = { name: 'Ryan' } as unknown as object;
     expect(typeError(() => compile('{{ name }}', variables)).message).toMatch(
       /^Unknown option; .* use render\(template, variables\)/

@@ -137,7 +137,7 @@ function roundDecimal(decimal: Decimal, places: number): Decimal {
   );
 }
 
-/** Places must fit in 32 bits, the range a C int holds. */
+/** Places must fit in a signed 32-bit integer. */
 const MAX_PLACES = 2 ** 31;
 
 function placesOf(places: unknown): number {

@@ -1,4 +1,3 @@
-// Replays Shopify's recorded output; `npm run shopify:golden` records it.
 import {
   decodeValue,
   goldenAreas,
