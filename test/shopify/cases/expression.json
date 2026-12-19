@@ -288,18 +288,15 @@
     "template": "{{ x | upcase }}|{{ x | append: \"!\" }}|{{ x|append:1 }}|{{ x | replace: \"a\", \"b\" }}|{{ x | append: \"|\" | upcase }}",
     "variables": {
       "x": "a"
-    },
-    "todo": "needs the upcase filter"
+    }
   },
   {
     "id": "expression.filter-keyword",
-    "template": "{{ false | default: 1, allow_false: true }}|{{ false | default: allow_false: true }}",
-    "todo": "needs the default filter"
+    "template": "{{ false | default: 1, allow_false: true }}|{{ false | default: allow_false: true }}"
   },
   {
     "id": "expression.filter-positional-after-keyword",
-    "template": "{{ false | default: allow_false: true, \"d\" }}",
-    "todo": "needs the default filter"
+    "template": "{{ false | default: allow_false: true, \"d\" }}"
   },
   {
     "id": "expression.filter-no-argument",
@@ -341,7 +338,6 @@
   },
   {
     "id": "expression.filter-keyword-multiline",
-    "template": "{{ false | default: \"d\",\n  allow_false:\n  true }}",
-    "todo": "needs the default filter"
+    "template": "{{ false | default: \"d\",\n  allow_false:\n  true }}"
   }
 ]

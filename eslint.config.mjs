@@ -40,7 +40,7 @@ export default defineConfig(
     },
   },
   {
-    files: ['scripts/**/*.mjs', '*.config.*'],
+    files: ['scripts/**/*.mjs', 'test/**/*.mjs', '*.config.*'],
     languageOptions: { globals: globals.node },
   },
   {

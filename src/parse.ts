@@ -17,7 +17,13 @@ import {
   type FilterCall,
   type Output,
 } from './expression.ts';
-import { ESCAPING, filters, MAX_ARGS, type Filter } from './filters/index.ts';
+import {
+  DECODING,
+  ESCAPING,
+  filters,
+  MAX_ARGS,
+  type Filter,
+} from './filters/index.ts';
 import { limits } from './limits.ts';
 import { isSpace, tokenize, type Token } from './tokenize.ts';
 import { renderError } from './values.ts';
@@ -236,7 +242,8 @@ function bindFilter(
     (custom && Object.hasOwn(custom, name) ? custom[name] : undefined) ??
     builtIn(call, unknown);
   const escapes = ESCAPING.includes(name);
-  return { name, fn, args, keywords, escapes, keepsSafe: escape && !escapes };
+  const keepsSafe = escape && !escapes && !DECODING.includes(name);
+  return { name, fn, args, keywords, escapes, keepsSafe };
 }
 
 /**
@@ -252,10 +259,16 @@ function bindFilters(
   const calls = output.filters.map((call) =>
     bindFilter(call, escape, custom, unknown)
   );
-  return {
-    filters: calls,
-    escape: escape && !calls.some(({ escapes }) => escapes),
-  };
+  return { filters: calls, escape: escape && !takesCharge(calls) };
+}
+
+/** Whether an escaping filter comes after the last decoding one. */
+function takesCharge(calls: Call[]): boolean {
+  let charge = false;
+  for (const { name, escapes } of calls) {
+    charge = escapes || (charge && !DECODING.includes(name));
+  }
+  return charge;
 }
 
 /**

@@ -875,15 +875,27 @@ describe('render()', () => {
     });
 
     it('turns a native error from a filter into a LiquidRenderError', () => {
+      const filters = {
+        grow: () => {
+          throw new RangeError('Invalid string length');
+        },
+      };
+      const error = renderFailure('{{ x | grow }}', {}, { filters });
+      expect(error.message).toMatch(/^Filter "grow" threw an error/);
+      expect(error.cause).toBeInstanceOf(RangeError);
+    });
+
+    it('refuses to append past the longest string the engine can hold', () => {
       // Each side is half the longest string the engine can hold.
       const half = 'a'.repeat(2 ** 28);
-      const error = renderFailure(
-        '{{ x | append: x }}',
-        { x: half },
-        { escape: false }
+      const error = limitFailure(() =>
+        renderTemplate(
+          '{{ x | append: x }}',
+          { x: half },
+          { escape: false, limits: { length: Infinity } }
+        )
       );
-      expect(error.message).toMatch(/^Filter "append" threw an error/);
-      expect(error.cause).toBeInstanceOf(RangeError);
+      expect(error.limit).toBe('length');
     });
 
     it('positions errors raised inside a filter at the output', () => {

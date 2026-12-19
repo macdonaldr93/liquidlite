@@ -1,0 +1,782 @@
+{
+  "string.upcase": {
+    "output": "HÉLLO WÖRLD|SS ʼN FFI Ǆ Ϊ́ 😀 𐐀||1.5|[\"A\", {\"B\"=>NIL}]",
+    "escape": {
+      "output": "HÉLLO WÖRLD|SS ʼN FFI Ǆ Ϊ́ 😀 𐐀||1.5|[&quot;A&quot;, {&quot;B&quot;=&gt;NIL}]"
+    }
+  },
+  "string.downcase": {
+    "output": "héllo|i̇ σασ ασ. σ 𐐨||12",
+    "escape": {
+      "output": "héllo|i̇ σασ ασ. σ 𐐨||12"
+    }
+  },
+  "string.capitalize": {
+    "output": "Hello world|Ssa|ǅx|ǅa|ǅa|ǲ|ǈ|ʼNa|Ffa|J̌a|Éa|😀a|𐐀𐐨|Σασ|||5| a",
+    "escape": {
+      "output": "Hello world|Ssa|ǅx|ǅa|ǅa|ǲ|ǈ|ʼNa|Ffa|J̌a|Éa|😀a|𐐀𐐨|Σασ|||5| a"
+    }
+  },
+  "string.capitalize-iota-subscript": {
+    "output": "ᾼa|ᾈa|ᾏa|ᾈa|ᾏa|ᾘa|ᾟa|ᾨa|ᾯa|Ὰͅa|Άͅa|ᾼ͂a|ᾼa|Ὴͅa|ῌa|Ήͅa|ῌ͂a|ῌa|Ὼͅa|ῼa|Ώͅa|ῼ͂a|ῼa|Ιa",
+    "escape": {
+      "output": "ᾼa|ᾈa|ᾏa|ᾈa|ᾏa|ᾘa|ᾟa|ᾨa|ᾯa|Ὰͅa|Άͅa|ᾼ͂a|ᾼa|Ὴͅa|ῌa|Ήͅa|ῌ͂a|ῌa|Ὼͅa|ῼa|Ώͅa|ῼ͂a|ῼa|Ιa"
+    }
+  },
+  "string.case-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.case-keyword-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.upcase-escapes": {
+    "output": "<B A=\"1\">&|&LT;B A=&QUOT;1&QUOT;&GT;&AMP;|&lt;B A=&quot;1&quot;&gt;&amp;",
+    "escape": {
+      "output": "&lt;B A=&quot;1&quot;&gt;&amp;|&LT;B A=&QUOT;1&QUOT;&GT;&AMP;|&lt;B A=&quot;1&quot;&gt;&amp;"
+    }
+  },
+  "string.strip": {
+    "output": "[ a　﻿]|[ a　﻿ \u0000\t\n\u000b\f\r ]|[\u0000\t\n\u000b\f\r  a　﻿]|[]|[5]|[]|[]|[[\" a \", \" \"]]",
+    "escape": {
+      "output": "[ a　﻿]|[ a　﻿ \u0000\t\n\u000b\f\r ]|[\u0000\t\n\u000b\f\r  a　﻿]|[]|[5]|[]|[]|[[&quot; a &quot;, &quot; &quot;]]"
+    }
+  },
+  "string.strip-nul": {
+    "output": "[\u0000 a]|[a\u0000 \u0000]|[a]",
+    "escape": {
+      "output": "[\u0000 a]|[a\u0000 \u0000]|[a]"
+    }
+  },
+  "string.squish": {
+    "output": "[a b c　d\u0000e f g]|[]|[]|[5]|nil|empty",
+    "escape": {
+      "output": "[a b c　d\u0000e f g]|[]|[]|[5]|nil|empty"
+    }
+  },
+  "string.strip-newlines": {
+    "output": "abc\rd\re\r||5",
+    "escape": {
+      "output": "abc\rd\re\r||5"
+    }
+  },
+  "string.strip-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.strip-html": {
+    "output": "abcde",
+    "escape": {
+      "output": "abcde"
+    }
+  },
+  "string.strip-html-case": {
+    "output": "xabsc<",
+    "escape": {
+      "output": "xabsc&lt;"
+    }
+  },
+  "string.strip-html-multiline": {
+    "output": "adefg",
+    "escape": {
+      "output": "adefg"
+    }
+  },
+  "string.strip-html-comments": {
+    "output": "ac|ab|ab|xy|-->z|c",
+    "escape": {
+      "output": "ac|ab|ab|xy|--&gt;z|c"
+    }
+  },
+  "string.strip-html-nesting": {
+    "output": ">|a > b < c|b|ipt>xy|bc",
+    "escape": {
+      "output": "&gt;|a &gt; b &lt; c|b|ipt&gt;xy|bc"
+    }
+  },
+  "string.strip-html-unclosed": {
+    "output": "ab|a<!--b|abc|a<b|abd",
+    "escape": {
+      "output": "ab|a&lt;!--b|abc|a&lt;b|abd"
+    }
+  },
+  "string.strip-html-values": {
+    "output": "|5|[\"\", 1]",
+    "escape": {
+      "output": "|5|[&quot;&quot;, 1]"
+    }
+  },
+  "string.prepend": {
+    "output": "ba|21||1.0a|{\"k\"=>nil}[1, \"b\"]|<<",
+    "escape": {
+      "output": "ba|21||1.0a|{&quot;k&quot;=&gt;nil}[1, &quot;b&quot;]|&lt;&lt;"
+    }
+  },
+  "string.prepend-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.prepend-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.replace": {
+    "output": "bbb|ba|ac|3323|x|[1, \"b\", [2]]|abc|ac",
+    "escape": {
+      "output": "bbb|ba|ac|3323|x|[1, &quot;b&quot;, [2]]|abc|ac"
+    }
+  },
+  "string.replace-empty": {
+    "output": "-a-a-a-|-a-😀-e-́-|x|-abc|abc-|x|x|a😀é-",
+    "escape": {
+      "output": "-a-a-a-|-a-😀-e-́-|x|-abc|abc-|x|x|a😀é-"
+    }
+  },
+  "string.replace-first-last": {
+    "output": "xab|abx|aab|ab|abc|😀ax|xa😀",
+    "escape": {
+      "output": "xab|abx|aab|ab|abc|😀ax|xa😀"
+    }
+  },
+  "string.replace-backslashes": {
+    "output": "a[.]b|a[.]b|a[a]b|a[b]b|a[]b|a[]b|a[]b|a[\\]b|a[\\]b|a[\\x\\n\\k\\é]b|a\\b|a[0]b",
+    "escape": {
+      "output": "a[.]b|a[.]b|a[a]b|a[b]b|a[]b|a[]b|a[]b|a[\\]b|a[\\]b|a[\\x\\n\\k\\é]b|a\\b|a[0]b"
+    }
+  },
+  "string.replace-backslash-runs": {
+    "output": "a[\\.]b|a[\\\\0]b|a[a|b.c]b[a.b|c]c|a[a|b.c|.|\\]b.c|[]a[].[]b[]|[]a[a]b[ab]|[ab]a[b]b[]",
+    "escape": {
+      "output": "a[\\.]b|a[\\\\0]b|a[a|b.c]b[a.b|c]c|a[a|b.c|.|\\]b.c|[]a[].[]b[]|[]a[a]b[ab]|[ab]a[b]b[]"
+    }
+  },
+  "string.replace-backslash-arguments": {
+    "output": "aa\\b|axb|ab",
+    "escape": {
+      "output": "aa\\b|axb|ab"
+    }
+  },
+  "string.replace-last-literal": {
+    "output": "a[\\`\\'\\0\\\\]b|ab",
+    "escape": {
+      "output": "a[\\`\\&#39;\\0\\\\]b|ab"
+    }
+  },
+  "string.replace-named-group": {
+    "error": "IndexError",
+    "escape": {
+      "error": "IndexError"
+    }
+  },
+  "string.replace-named-group-empty": {
+    "error": "IndexError",
+    "escape": {
+      "error": "IndexError"
+    }
+  },
+  "string.replace-named-group-unclosed": {
+    "error": "RuntimeError",
+    "escape": {
+      "error": "RuntimeError"
+    }
+  },
+  "string.replace-named-group-no-match": {
+    "output": "abc|a\\k<a>b",
+    "escape": {
+      "output": "abc|a\\k&lt;a&gt;b"
+    }
+  },
+  "string.replace-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.replace-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.replace-first-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.replace-last-missing-replacement": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.remove": {
+    "output": "acac|acabc|abcac|abc|abc|abc|{\"\"=>1}|2||ab",
+    "escape": {
+      "output": "acac|acabc|abcac|abc|abc|abc|{&quot;&quot;=&gt;1}|2||ab"
+    }
+  },
+  "string.remove-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.remove-last-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.remove-first-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.split": {
+    "output": "4:[a][b][][c]|2:[][a]|0:|0:|1:[b]|1:[a b]|2:[a][b]"
+  },
+  "string.split-empty-separator": {
+    "output": "3:[a][b][c]|4:[a][😀][e][́]|0:|3:[a][ ][b]"
+  },
+  "string.split-space": {
+    "output": "3:[\u0000a][b][c d]|0:|2:[ a][b ]|2:[　a][b　]"
+  },
+  "string.split-values": {
+    "output": "3:[][2][3]|0:|3:[[1][ 2][ 3]]|2:[a][b]"
+  },
+  "string.split-size": {
+    "output": "2|3",
+    "escape": {
+      "output": "2|3"
+    }
+  },
+  "string.split-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.split-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice": {
+    "output": "e|ell|ll|h||o|||||o",
+    "escape": {
+      "output": "e|ell|ll|h||o|||||o"
+    }
+  },
+  "string.slice-huge": {
+    "output": "ello||||ello|lo",
+    "escape": {
+      "output": "ello||||ello|lo"
+    }
+  },
+  "string.slice-unicode": {
+    "output": "😀|b|😀|😀b|́|e",
+    "escape": {
+      "output": "😀|b|😀|😀b|́|e"
+    }
+  },
+  "string.slice-values": {
+    "output": "23||el|e|e|e|{\"|..",
+    "escape": {
+      "output": "23||el|e|e|e|{&quot;|.."
+    }
+  },
+  "string.slice-array": {
+    "output": "23|45|0|0|0|12345|0|0|5|0|0"
+  },
+  "string.slice-float-offset": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-nil-offset": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-true-offset": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-whole-float-offset": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-text-offset": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-float-length": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-missing-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.slice-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncate": {
+    "output": "Ground control to...|Ground|Gr...|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...",
+    "escape": {
+      "output": "Ground control to...|Ground|Gr...|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..."
+    }
+  },
+  "string.truncate-ellipsis": {
+    "output": "Ground control|Ground con|, and so on|abcdefgh|...|abcd|abc9|a[1]",
+    "escape": {
+      "output": "Ground control|Ground con|, and so on|abcdefgh|...|abcd|abc9|a[1]"
+    }
+  },
+  "string.truncate-lengths": {
+    "output": "...|...|...||...|abcdef|...|a...|abc|",
+    "escape": {
+      "output": "...|...|...||...|abcdef|...|a...|abc|"
+    }
+  },
+  "string.truncate-unicode": {
+    "output": "😀😀...|😀😀😀😀|😀😀😀😀😀😀|e...|é",
+    "escape": {
+      "output": "😀😀...|😀😀😀😀|😀😀😀😀😀😀|e...|é"
+    }
+  },
+  "string.truncate-values": {
+    "output": "|1...|...|",
+    "escape": {
+      "output": "|1...|...|"
+    }
+  },
+  "string.truncate-float-length": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncate-nil-length": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncate-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncate-missing-length": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncate-missing-ellipsis": {
+    "output": "abcd",
+    "escape": {
+      "output": "abcd"
+    }
+  },
+  "string.truncatewords": {
+    "output": "one two...|one two three|one...|one...|one--|one|one...|w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14|w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14...",
+    "escape": {
+      "output": "one two...|one two three|one...|one...|one--|one|one...|w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14|w0 w1 w2 w3 w4 w5 w6 w7 w8 w9 w10 w11 w12 w13 w14..."
+    }
+  },
+  "string.truncatewords-whitespace": {
+    "output": "one two three four...|one two three four \u0000five six...|  one\ttwo\n\nthree four \u0000five \u000b\f six  |  one\ttwo\n\nthree four \u0000five \u000b\f six  |a...|a b...| a|a  |  |",
+    "escape": {
+      "output": "one two three four...|one two three four \u0000five six...|  one\ttwo\n\nthree four \u0000five \u000b\f six  |  one\ttwo\n\nthree four \u0000five \u000b\f six  |a...|a b...| a|a  |  |"
+    }
+  },
+  "string.truncatewords-values": {
+    "output": "a b c|a b c|a b c||12|[1,...|a😀😀",
+    "escape": {
+      "output": "a b c|a b c|a b c||12|[1,...|a😀😀"
+    }
+  },
+  "string.truncatewords-float": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncatewords-nil": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncatewords-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.truncatewords-missing-ellipsis": {
+    "output": "a",
+    "escape": {
+      "output": "a"
+    }
+  },
+  "string.truncatewords-missing-words": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.missing-arguments": {
+    "output": "b|ac||a|x",
+    "escape": {
+      "output": "b|ac||a|x"
+    }
+  },
+  "string.url-encode": {
+    "output": "a+b%26c%3Dd%2F%C3%A9%F0%9F%98%80~%2A._-%21%27%28%29%2B%25%E3%80%80Z09||1.5|%00%7F||%5B%22a+b%22%5D",
+    "escape": {
+      "output": "a+b%26c%3Dd%2F%C3%A9%F0%9F%98%80~%2A._-%21%27%28%29%2B%25%E3%80%80Z09||1.5|%00%7F||%5B%22a+b%22%5D"
+    }
+  },
+  "string.url-decode": {
+    "output": "a b c+€€|%|%zz%4|%A||😀|é 😀|1|2|5",
+    "escape": {
+      "output": "a b c+€€|%|%zz%4|%A||😀|é 😀|1|2|5"
+    }
+  },
+  "string.url-round-trip": {
+    "output": "a b&c=d/é😀~*._-!'()+%",
+    "escape": {
+      "output": "a b&amp;c=d/é😀~*._-!&#39;()+%"
+    }
+  },
+  "string.url-decode-invalid-byte": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.url-decode-invalid-truncated": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.url-decode-invalid-overlong": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.url-decode-invalid-surrogate": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.url-decode-invalid-continuation": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.url-decode-invalid-lead-then-text": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.url-encode-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-encode": {
+    "output": "YSBiJmM9ZC/DqfCfmIB+Ki5fLSEnKCkrJQ==|YSBiJmM9ZC_DqfCfmIB-Ki5fLSEnKCkrJQ==|||MTI=|YQ==|YWI=|Pz8-|Pz8+|WzFd",
+    "escape": {
+      "output": "YSBiJmM9ZC/DqfCfmIB+Ki5fLSEnKCkrJQ==|YSBiJmM9ZC_DqfCfmIB-Ki5fLSEnKCkrJQ==|||MTI=|YQ==|YWI=|Pz8-|Pz8+|WzFd"
+    }
+  },
+  "string.base64-decode": {
+    "output": "a|ab|✓ à la mode|||😀|1",
+    "escape": {
+      "output": "a|ab|✓ à la mode|||😀|1"
+    }
+  },
+  "string.base64-url-safe-decode": {
+    "output": "??>|??>|a|a|ab||1",
+    "escape": {
+      "output": "??&gt;|??&gt;|a|a|ab||1"
+    }
+  },
+  "string.base64-round-trip": {
+    "output": "a b&c=d/é😀~*._-!'()+%\u0000|a b&c=d/é😀~*._-!'()+%\u0000",
+    "escape": {
+      "output": "a b&amp;c=d/é😀~*._-!&#39;()+%\u0000|a b&amp;c=d/é😀~*._-!&#39;()+%\u0000"
+    }
+  },
+  "string.base64-decode-invalid-utf8": {
+    "output": "%FF",
+    "escape": {
+      "output": "%FF"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-utf8": {
+    "output": "%FF",
+    "escape": {
+      "output": "%FF"
+    }
+  },
+  "string.base64-decode-invalid-utf8-round-trip": {
+    "output": "/w==|_w==",
+    "escape": {
+      "output": "/w==|_w=="
+    }
+  },
+  "string.base64-decode-invalid-unpadded": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-space": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-newline": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-url-safe": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-trailing-bits": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-short-padding": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-inner-padding": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-symbol": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-invalid-one-char": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-one-char": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-short-padding": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-long-padding": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-space": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-trailing-bits": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-decode-invalid-padding-inside": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.default": {
+    "output": "x|x|x|x|x|0| |true|||1.5|a",
+    "escape": {
+      "output": "x|x|x|x|x|0| |true|||1.5|a"
+    }
+  },
+  "string.default-allow-false": {
+    "output": "false|x|x|x|x|x|false|false|x|x",
+    "escape": {
+      "output": "false|x|x|x|x|x|false|false|x|x"
+    }
+  },
+  "string.default-options-positional": {
+    "output": "x|x|false|x|{\"allow_false\"=>true}",
+    "escape": {
+      "output": "x|x|false|x|{&quot;allow_false&quot;=&gt;true}"
+    }
+  },
+  "string.default-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.default-keyword-and-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.size": {
+    "output": "3|3|2|3|2|8|0|0|0|5|8|8|0|2|5",
+    "escape": {
+      "output": "3|3|2|3|2|8|0|0|0|5|8|8|0|2|5"
+    }
+  },
+  "string.size-big-integers": {
+    "output": "8|8|9|17|13|8",
+    "escape": {
+      "output": "8|8|9|17|13|8"
+    }
+  },
+  "string.size-extra-argument": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.append-prepend-values": {
+    "output": "[]|é😀éé😀é|😀é😀é|[]",
+    "escape": {
+      "output": "[]|é😀éé😀é|😀é😀é|[]"
+    }
+  },
+  "string.strip-html-unicode": {
+    "output": "[]|😀éx|é😀é",
+    "escape": {
+      "output": "[]|😀éx|é😀é"
+    }
+  },
+  "string.newline-to-br-values": {
+    "output": "[]|😀<br />\né<br />\n",
+    "escape": {
+      "output": "[]|😀&lt;br /&gt;\né&lt;br /&gt;\n"
+    }
+  },
+  "string.escape-once-values": {
+    "output": "[]|😀&lt;é&gt;&amp;|[&quot;&lt;&quot;, &quot;&lt;&quot;]"
+  },
+  "string.case-values": {
+    "output": "[]|[]|[\"ab\", \"cd\"]|[\"ab\", \"cd\"]|[[]]",
+    "escape": {
+      "output": "[]|[]|[&quot;ab&quot;, &quot;cd&quot;]|[&quot;ab&quot;, &quot;cd&quot;]|[[]]"
+    }
+  },
+  "string.squish-strip-newlines-values": {
+    "output": "[\"a\\n b\", \"c\"]|[]|[\"a\\n  b\", \"c\"]|😀é",
+    "escape": {
+      "output": "[&quot;a\\n b&quot;, &quot;c&quot;]|[]|[&quot;a\\n  b&quot;, &quot;c&quot;]|😀é"
+    }
+  },
+  "string.replace-family-values": {
+    "output": "||||3121|1123|121|112|[\"b\", \"a\"]|[\"a\", \"b\"]|[\"\", \"a\"]|[\"a\", \"\"]",
+    "escape": {
+      "output": "||||3121|1123|121|112|[&quot;b&quot;, &quot;a&quot;]|[&quot;a&quot;, &quot;b&quot;]|[&quot;&quot;, &quot;a&quot;]|[&quot;a&quot;, &quot;&quot;]"
+    }
+  },
+  "string.url-decode-values": {
+    "output": "[]|[\"a b\"]",
+    "escape": {
+      "output": "[]|[&quot;a b&quot;]"
+    }
+  },
+  "string.base64-decode-values": {
+    "output": "3",
+    "escape": {
+      "output": "3"
+    }
+  },
+  "string.base64-decode-short-number": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-decode-array": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "string.base64-url-safe-values": {
+    "output": "[]|MTI=|WzFd|[]|3",
+    "escape": {
+      "output": "[]|MTI=|WzFd|[]|3"
+    }
+  },
+  "string.base64-url-safe-decode-array": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  }
+}

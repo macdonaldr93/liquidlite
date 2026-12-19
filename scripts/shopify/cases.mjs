@@ -5,7 +5,7 @@
 // malformed case before Ruby sees it, and by the replay tests, which decode
 // variables the same way render.rb does.
 import { parseOutput } from '../../src/expression.ts';
-import { ESCAPING } from '../../src/filters/index.ts';
+import { DECODING, ESCAPING } from '../../src/filters/index.ts';
 import { tokenize } from '../../src/tokenize.ts';
 
 /**
@@ -147,8 +147,8 @@ export function parseCaseFile(file, text) {
 
 /**
  * The template whose Shopify output is what escaping mode must print for
- * `template`: each output whose chain has no ESCAPING filter escapes its
- * result. Anything that doesn't parse is left as it is, since Shopify fails on
+ * `template`: each output whose chain has no ESCAPING filter after its last
+ * DECODING filter escapes its result. Anything that doesn't parse is left as it is, since Shopify fails on
  * it either way.
  * @param {string} template
  * @returns {string}
@@ -172,7 +172,10 @@ export function escapeVariant(template) {
     } catch {
       continue;
     }
-    if (calls.some(({ name }) => ESCAPING.includes(name))) continue;
+    const decoded = calls.findLastIndex(({ name }) => DECODING.includes(name));
+    if (calls.slice(decoded + 1).some(({ name }) => ESCAPING.includes(name))) {
+      continue;
+    }
     ends.push(token.end);
   }
   let variant = template;

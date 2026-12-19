@@ -25,6 +25,7 @@ import {
   limitError,
   position,
   loopItems,
+  splitUsage,
   Range,
   type Items,
   toOutput,
@@ -263,7 +264,7 @@ function apply(
     if (!keywords && args.length < 2) {
       return fn(
         input,
-        args.length > 0 ? argument(args[0], context) : undefined
+        args.length > 0 ? (argument(args[0], context) ?? null) : undefined
       );
     }
     return fn(input, ...argumentsOf(call, argument, context));
@@ -275,18 +276,21 @@ function apply(
   }
 }
 
-/** Keywords arrive last, as one null-prototype object. */
+/**
+ * Keywords arrive last, as one null-prototype object. A missing variable is
+ * nil, so only an argument left out is undefined and takes its default.
+ */
 function argumentsOf(
   { args, keywords }: Call,
   argument: Argument,
   context: Context
 ): unknown[] {
   const values: unknown[] = [];
-  for (const arg of args) values.push(argument(arg, context));
+  for (const arg of args) values.push(argument(arg, context) ?? null);
   if (keywords) {
     const options = Object.create(null) as Record<string, unknown>;
     for (const [name, expr] of keywords) {
-      options[name] = argument(expr, context);
+      options[name] = argument(expr, context) ?? null;
     }
     values.push(options);
   }
@@ -522,6 +526,8 @@ export function render(nodes: Node[], variables: object): string {
   // A getter or function can render another template while this one is
   // evaluating, so the position is put back however this render ends.
   const { line, column } = position;
+  const { parts } = splitUsage;
+  splitUsage.parts = 0;
   try {
     return renderNodes(nodes, {
       variables,
@@ -535,5 +541,6 @@ export function render(nodes: Node[], variables: object): string {
   } finally {
     position.line = line;
     position.column = column;
+    splitUsage.parts = parts;
   }
 }

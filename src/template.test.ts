@@ -178,10 +178,10 @@ describe('a polluted Object.prototype', () => {
       expect(run('{{ x | escape }}', { x: '<' })).toMatch(/^&lt;/);
     });
     polluted(
-      'upcase',
+      'shout',
       () => 'X',
       () => {
-        expect(() => run('{{ x | upcase }}', {})).toThrow(LiquidSyntaxError);
+        expect(() => run('{{ x | shout }}', {})).toThrow(LiquidSyntaxError);
       }
     );
   });

@@ -64,6 +64,16 @@ export function renderError(message: string, cause?: unknown): LiquidError {
   });
 }
 
+/**
+ * Parts split made so far this render. Until work is counted, they count
+ * against the length limit, as each costs memory however short it is.
+ */
+export const splitUsage = { parts: 0 };
+
+/** Adds `count` split parts, giving whether they pass the length limit. */
+export const addSplitParts = (count: number): boolean =>
+  (splitUsage.parts += count) > limits.length;
+
 /** A LiquidLimitError for `limit` at `position`. */
 export const limitError = (limit: keyof Limits): LiquidLimitError =>
   new LiquidLimitError(limit, limits[limit], position.line, position.column);
@@ -133,7 +143,7 @@ function resolve(value: unknown, owner: unknown): unknown {
 }
 
 /** Whether a surrogate pair, one code point, starts at `index`. */
-function isPair(text: string, index: number): boolean {
+export function isPair(text: string, index: number): boolean {
   const code = text.charCodeAt(index);
   return (
     code >= 0xd800 &&
@@ -146,7 +156,7 @@ function isPair(text: string, index: number): boolean {
  * Liquid counts code points. Counted in place, since spreading a long string
  * into an array can exhaust the heap.
  */
-function codePoints(text: string): number {
+export function codePoints(text: string): number {
   let count = 0;
   for (let i = 0; i < text.length; i++, count++) {
     if (isPair(text, i)) i++;
@@ -187,7 +197,7 @@ function find(object: unknown, key: unknown, command: boolean): unknown {
 }
 
 /** A safe value's first, last and size are its text's. */
-function applyCommand(object: unknown, key: CommandName): unknown {
+export function applyCommand(object: unknown, key: CommandName): unknown {
   const value = plain(object);
   if (typeof value === 'string') return textCommand(value, key);
   if (Array.isArray(value)) return listCommand(value, key);
