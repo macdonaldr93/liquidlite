@@ -1,6 +1,6 @@
 describe('the package', () => {
   it('exports exactly the public runtime values', async () => {
-    expect(Object.keys(await import('./index.ts')).sort()).toEqual([
+    expect(Object.keys(await import('../../src/index.ts')).sort()).toEqual([
       'LiquidError',
       'LiquidLimitError',
       'LiquidRenderError',

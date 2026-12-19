@@ -3,7 +3,7 @@ import {
   limitFailure,
   renderFailure,
   renderTemplate,
-} from '../../test/helpers.ts';
+} from '../helpers.ts';
 
 describe('number filters', () => {
   it('reports division by zero without the values', () => {

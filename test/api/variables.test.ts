@@ -3,9 +3,8 @@ import {
   limitFailure,
   renderFailure,
   renderTemplate,
-} from '../test/helpers.ts';
-import { compile, render, safe } from './index.ts';
-import { parse } from './parse.ts';
+} from '../helpers.ts';
+import { compile, render, safe } from '../../src/index.ts';
 
 const off = { escape: false };
 
@@ -355,13 +354,13 @@ describe('assign and capture', () => {
           '{% capture a %}'.repeat(depth) + '{% endcapture %}'.repeat(depth)
         );
       }
-      expect(parse(capture(100))).toHaveLength(1);
-      expect(limitFailure(() => parse(capture(101)))).toMatchObject({
+      expect(() => compile(capture(100))).not.toThrow();
+      expect(limitFailure(() => compile(capture(101)))).toMatchObject({
         limit: 'depth',
       });
       const cases = '{% case 1 %}{% when 1 %}'.repeat(101);
       expect(
-        limitFailure(() => parse(cases + '{% endcase %}'.repeat(101)))
+        limitFailure(() => compile(cases + '{% endcase %}'.repeat(101)))
       ).toMatchObject({ limit: 'depth' });
     });
 
