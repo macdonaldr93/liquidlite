@@ -50,7 +50,6 @@ const INTERNAL_PROPERTIES = [
   'slots',
   'source',
   'start',
-  'steps',
   'subject',
   'table',
   'template',

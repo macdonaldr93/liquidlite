@@ -471,8 +471,13 @@ export function itemsOf(input: unknown): unknown[] {
   return items;
 }
 
-/** The arrays and hashes a walk is inside, and how many items it has read. */
-interface Walk {
+/**
+ * The arrays and hashes a walk is inside, and how many items it has read.
+ * Calls that share a walk read no more items together than the length
+ * limit, so data that shares nested arrays or holds many large hashes
+ * can't take exponential or quadratic time.
+ */
+export interface Walk {
   seen: unknown[];
   read: number;
 }
@@ -480,36 +485,44 @@ interface Walk {
 export const newWalk = (): Walk => ({ seen: [], read: 0 });
 
 /**
- * Whether reading `count` more items takes `walk` past the length limit.
- * Holes count, so a sparse array can't make a walk loop for billions of
- * steps.
+ * Counts `count` more items read on `walk`. Holes count, so a sparse array
+ * can't make a walk loop for billions of steps.
  */
-function readsTooMany(walk: Walk, count: number): boolean {
+function readItems(walk: Walk, count: number): void {
   meter.workSpent += count;
-  return (walk.read += count) > limits.length;
-}
-
-/**
- * Adds `list` to the arrays being walked, so one that holds itself fails
- * cleanly rather than recursing until the stack overflows.
- */
-function enter(list: unknown[], walk: Walk, action: string): void {
-  if (walk.seen.includes(list)) {
-    throw new LiquidRenderError(
-      `Array contains itself and can't be ${action}`,
-      position
-    );
-  }
-  if (walk.seen.push(list) > limits.depth) {
-    throw new LiquidLimitError('depth', limits.depth, position);
-  }
-  if (readsTooMany(walk, list.length)) {
+  if ((walk.read += count) > limits.length) {
     throw new LiquidLimitError('length', limits.length, position);
   }
 }
 
+/** Steps `walk` into `node`, one level deeper. */
+function descend(walk: Walk, node: unknown): void {
+  if (walk.seen.push(node) > limits.depth) {
+    throw new LiquidLimitError('depth', limits.depth, position);
+  }
+}
+
+/**
+ * Steps `walk` into an array or hash, giving its items or [key, value]
+ * pairs, or undefined when the walk is already inside it. Checking lets
+ * one that holds itself stop cleanly rather than recurse until the stack
+ * overflows.
+ */
+function enter(walk: Walk, node: object): unknown[] | undefined {
+  if (walk.seen.includes(node)) return undefined;
+  descend(walk, node);
+  const children: unknown[] = Array.isArray(node) ? node : entries(node);
+  readItems(walk, children.length);
+  return children;
+}
+
 function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
-  enter(list, walk, 'flattened');
+  if (!enter(walk, list)) {
+    throw new LiquidRenderError(
+      "Array contains itself and can't be flattened",
+      position
+    );
+  }
   for (const element of list) {
     const item = resolve(element, list);
     if (Array.isArray(item)) spreadItems(item, items, walk);
@@ -535,46 +548,30 @@ function rangeArray(range: Range): unknown[] {
  */
 export function toPlainJs(value: unknown, walk?: Walk): unknown {
   if (typeof value !== 'object' || value === null) return value;
-  walk ??= newWalk();
   if (isSafe(value)) return value.html;
   if (value instanceof WholeFloat) return value.valueOf();
   if (value instanceof Range) return rangeArray(value);
   const list = Array.isArray(value);
-  if ((!list && !isHash(value)) || walk.seen.includes(value)) return value;
-  if (walk.seen.push(value) > limits.depth) {
-    throw new LiquidLimitError('depth', limits.depth, position);
-  }
-  const copy = list ? plainList(value, walk) : plainHash(value, walk);
-  walk.seen.pop();
-  return copy;
-}
-
-function plainList(list: unknown[], walk: Walk): unknown[] {
-  if (readsTooMany(walk, list.length)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
+  if (!list && !isHash(value)) return value;
+  const inner = walk ?? newWalk();
+  const children = enter(inner, value);
+  if (!children) return value;
   let changed = false;
-  const items: unknown[] = [];
-  for (const item of list) {
-    const plainItem = toPlainJs(item, walk);
+  const copy: unknown[] = [];
+  for (const child of children) {
+    const pair = child as [unknown, unknown];
+    const item = list ? child : pair[1];
+    const plainItem = toPlainJs(item, inner);
     changed ||= !Object.is(plainItem, item);
-    items.push(plainItem);
+    copy.push(list ? plainItem : [pair[0], plainItem]);
   }
-  return changed ? items : list;
+  inner.seen.pop();
+  if (!changed) return value;
+  return list ? copy : plainHash(value, copy as [unknown, unknown][]);
 }
 
-function plainHash(hash: object, walk: Walk): object {
-  const pairs = entries(hash);
-  if (readsTooMany(walk, pairs.length)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
-  let changed = false;
-  for (const pair of pairs) {
-    const plainItem = toPlainJs(pair[1], walk);
-    changed ||= !Object.is(plainItem, pair[1]);
-    pair[1] = plainItem;
-  }
-  if (!changed) return hash;
+/** A hash like `hash` holding `pairs`. */
+function plainHash(hash: object, pairs: [unknown, unknown][]): object {
   if (hash instanceof Map) return new Map(pairs);
   const copy = Object.fromEntries(pairs as [string, unknown][]);
   return Object.getPrototypeOf(hash) === null
@@ -591,30 +588,8 @@ const isNumber = (value: unknown): value is number | bigint | WholeFloat =>
   typeof value === 'bigint' ||
   value instanceof WholeFloat;
 
-/**
- * The items and entries one comparison may visit, shared by every
- * comparison a filter makes. Data that shares sub-arrays, or many large
- * hashes, would otherwise take exponential or quadratic time.
- */
-export interface Budget {
-  steps: number;
-}
-
-export const newBudget = (): Budget => ({ steps: limits.length });
-
-/** Whether visiting `count` more values passes `budget`. */
-function spend(budget: Budget, count: number): boolean {
-  meter.workSpent += count;
-  return (budget.steps -= count) < 0;
-}
-
-/** `budget` is made only once arrays or hashes are compared. */
-function same(
-  left: unknown,
-  right: unknown,
-  depth: number,
-  budget?: Budget
-): boolean {
+/** `walk` is made only once arrays or hashes are compared. */
+function same(left: unknown, right: unknown, walk?: Walk): boolean {
   if (typeof left === 'string' && typeof right === 'string') {
     // Text of different lengths differs at once; of equal ones, it is read.
     if (left.length === right.length) meter.workSpent += left.length;
@@ -634,48 +609,32 @@ function same(
   if (!(list ? Array.isArray(right) : isHash(left) && isHash(right))) {
     return false;
   }
-  if (depth++ >= limits.depth) {
-    throw new LiquidLimitError('depth', limits.depth, position);
-  }
-  budget ??= newBudget();
-  return list
-    ? sameList(left, right as unknown[], depth, budget)
-    : sameHash(left as object, right as object, depth, budget);
+  // Not enter(): data that holds itself is stopped by the depth limit.
+  walk ??= newWalk();
+  descend(walk, left);
+  const result = list
+    ? sameList(left, right as unknown[], walk)
+    : sameHash(left as object, right as object, walk);
+  walk.seen.pop();
+  return result;
 }
 
-function sameList(
-  left: unknown[],
-  right: unknown[],
-  depth: number,
-  budget: Budget
-): boolean {
+function sameList(left: unknown[], right: unknown[], walk: Walk): boolean {
   if (left.length !== right.length) return false;
-  if (spend(budget, left.length)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
-  return left.every((item, index) => same(item, right[index], depth, budget));
+  readItems(walk, left.length);
+  return left.every((item, index) => same(item, right[index], walk));
 }
 
-function sameHash(
-  left: object,
-  right: object,
-  depth: number,
-  budget: Budget
-): boolean {
+function sameHash(left: object, right: object, walk: Walk): boolean {
   const keys = hashKeys(left);
   const size = keys.length;
   if (size !== hashSize(right)) return false;
-  if (spend(budget, size)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
+  readItems(walk, size);
   // Looking each key up on both sides takes about sixteen item reads.
   meter.workSpent += 16 * size;
   // Key by key, as building both hashes' pairs can take gigabytes.
   for (const key of keys) {
-    if (
-      !has(right, key) ||
-      !same(get(left, key), get(right, key), depth, budget)
-    ) {
+    if (!has(right, key) || !same(get(left, key), get(right, key), walk)) {
       return false;
     }
   }
@@ -712,11 +671,11 @@ const guard =
 
 /**
  * Arrays and hashes compare by value; strings and numbers never match.
- * Comparisons that share `budget` visit no more values together than it
- * allows.
+ * Comparisons that share `walk` read no more items together than the
+ * length limit.
  */
-export const equals = guard((left: unknown, right: unknown, budget?: Budget) =>
-  same(left, right, 0, budget)
+export const equals = guard((left: unknown, right: unknown, walk?: Walk) =>
+  same(left, right, walk)
 );
 
 /** Matches '', [] and {}. */
@@ -726,8 +685,8 @@ export const isEmpty = guard(empty);
 export const isBlank = guard(blank);
 
 function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
-  if (op === '==') return same(left, right, 0);
-  if (op === '!=') return !same(left, right, 0);
+  if (op === '==') return same(left, right);
+  if (op === '!=') return !same(left, right);
   if (op === 'contains') return contains(left, right);
   return order(op, left, right);
 }
@@ -743,8 +702,8 @@ function contains(left: unknown, right: unknown): boolean {
   }
   if (typeof left === 'string') return left.includes(stringify(right, false));
   if (Array.isArray(left)) {
-    const budget = newBudget();
-    return left.some((item) => same(item, right, 0, budget));
+    const walk = newWalk();
+    return left.some((item) => same(item, right, walk));
   }
   if (left instanceof Range) {
     if (!isNumber(right)) return false;
@@ -834,12 +793,7 @@ export function compareText(left: string, right: string): number {
  * Numbers order by value, text by code point and arrays item by item. Other
  * values tie when equal and otherwise don't order.
  */
-function rank(
-  left: unknown,
-  right: unknown,
-  depth: number,
-  budget: Budget
-): number | undefined {
+function rank(left: unknown, right: unknown, walk: Walk): number | undefined {
   // Before ===, which reads equal text in full without charging for it.
   if (typeof left === 'string' && typeof right === 'string') {
     return compareText(left, right);
@@ -852,43 +806,35 @@ function rank(
     return a < b ? -1 : a > b ? 1 : a == b ? 0 : undefined;
   }
   if (Array.isArray(left) && Array.isArray(right)) {
-    return rankLists(left, right, depth, budget);
+    return rankLists(left, right, walk);
   }
-  return same(left, right, depth, budget) ? 0 : undefined;
+  return same(left, right, walk) ? 0 : undefined;
 }
 
 function rankLists(
   left: unknown[],
   right: unknown[],
-  depth: number,
-  budget: Budget
+  walk: Walk
 ): number | undefined {
-  if (depth++ >= limits.depth) {
-    throw new LiquidLimitError('depth', limits.depth, position);
-  }
+  descend(walk, left);
   const shorter = Math.min(left.length, right.length);
-  if (spend(budget, shorter)) {
-    throw new LiquidLimitError('length', limits.length, position);
+  readItems(walk, shorter);
+  let order: number | undefined = 0;
+  for (let i = 0; i < shorter && order === 0; i++) {
+    order = rank(left[i], right[i], walk);
   }
-  for (let i = 0; i < shorter; i++) {
-    const order = rank(left[i], right[i], depth, budget);
-    if (order !== 0) return order;
-  }
-  return Math.sign(left.length - right.length);
+  walk.seen.pop();
+  return order === 0 ? Math.sign(left.length - right.length) : order;
 }
 
 /**
  * The sort filter's order: as rank(), with nil after everything. Values that
  * don't order throw, so a sort either orders every item or fails.
  */
-export function sortOrder(
-  left: unknown,
-  right: unknown,
-  budget: Budget
-): number {
+export function sortOrder(left: unknown, right: unknown, walk: Walk): number {
   // Measured: sorting spends about two item reads per comparison.
   meter.workSpent += 2;
-  const order = rank(left, right, 0, budget);
+  const order = rank(left, right, walk);
   if (order !== undefined) return order;
   if (isNil(left)) return 1;
   if (isNil(right)) return -1;
@@ -911,21 +857,14 @@ function inspect(value: unknown, walk: Walk): string {
   if (typeof value === 'string') return inspectString(value);
   const list = Array.isArray(value);
   if (!list && !isHash(value)) return scalarText(value);
-  const { seen } = walk;
-  if (seen.includes(value)) return list ? '[...]' : '{...}';
-  if (seen.push(value) > limits.depth) {
-    throw new LiquidLimitError('depth', limits.depth, position);
-  }
-  const items = list ? (value as unknown[]) : entries(value);
-  if (readsTooMany(walk, items.length)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
+  const items = enter(walk, value);
+  if (!items) return list ? '[...]' : '{...}';
   const text = list
     ? `[${items.map((item) => inspect(item, walk)).join(', ')}]`
     : `{${(items as [unknown, unknown][])
         .map(([key, item]) => `${inspect(key, walk)}=>${inspect(item, walk)}`)
         .join(', ')}}`;
-  seen.pop();
+  walk.seen.pop();
   return text;
 }
 
@@ -983,7 +922,12 @@ function stringify(
 }
 
 function spreadArray(list: unknown[], walk: Walk, each?: Each): string {
-  enter(list, walk, 'printed');
+  if (!enter(walk, list)) {
+    throw new LiquidRenderError(
+      "Array contains itself and can't be printed",
+      position
+    );
+  }
   let text = '';
   for (const element of list) {
     text += stringify(element, true, walk, each);

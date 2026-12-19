@@ -4,17 +4,17 @@ import { limits, meter } from '../limits.ts';
 import { WholeFloat, narrow } from '../numbers.ts';
 import {
   addItems,
-  type Budget,
   applyCommand,
   equals,
   itemsOf,
   lookup,
-  newBudget,
+  newWalk,
   position,
   Range,
   sortOrder,
   toText,
   truthy,
+  type Walk,
 } from '../values.ts';
 import { total } from './number.ts';
 import { slice } from './string.ts';
@@ -108,8 +108,8 @@ const keysOf = (items: unknown[], property: unknown): unknown[] | undefined =>
   property == null ? items : propertiesOf(items, property);
 
 /** Without a target, any truthy property matches. */
-const matcher = (target: unknown, budget: Budget) => (value: unknown) =>
-  target == null ? truthy(value) : equals(value, target, budget);
+const matcher = (target: unknown, walk: Walk) => (value: unknown) =>
+  target == null ? truthy(value) : equals(value, target, walk);
 
 /** An item without properties makes the result nil. */
 function filterMatches(
@@ -120,7 +120,7 @@ function filterMatches(
 ): unknown[] | undefined {
   const items = itemsOf(input);
   const values = propertiesOf(items, property);
-  const test = matcher(target, newBudget());
+  const test = matcher(target, newWalk());
   return values && counted(items.filter((_, i) => test(values[i]) === wanted));
 }
 
@@ -133,7 +133,7 @@ function firstMatch(
   property: unknown,
   target: unknown
 ): number | undefined {
-  const test = matcher(target, newBudget());
+  const test = matcher(target, newWalk());
   for (let index = 0; index < items.length; index++) {
     const value = propertyOf(items[index], property);
     if (value === NO_PROPERTIES) return undefined;
@@ -179,11 +179,11 @@ function sortBy(
   const keys = items.map((item) =>
     keyOf(property == null ? item : propertyOf(item, property))
   );
-  const budget = newBudget();
+  const walk = newWalk();
   return counted(
     items
       .map((_, index) => index)
-      .sort((a, b) => sortOrder(keys[a], keys[b], budget))
+      .sort((a, b) => sortOrder(keys[a], keys[b], walk))
       .map((index) => items[index])
   );
 }
@@ -215,12 +215,12 @@ const primitiveKey = (key: unknown): unknown =>
 /**
  * A test for keys not seen before, comparing them as == does. Primitives
  * are looked up in a Set; only arrays and hashes are compared pairwise,
- * within one budget, so many large hashes can't compare for long.
+ * within one walk, so many large hashes can't compare for long.
  */
 function firstSeen(): (key: unknown) => boolean {
   const primitives = new Set<unknown>();
   const objects: unknown[] = [];
-  const budget = newBudget();
+  const walk = newWalk();
   return (key) => {
     // A Set hashes text in full, and its lookups take about two item reads.
     meter.workSpent += 2 + (typeof key === 'string' ? key.length : 0);
@@ -230,7 +230,7 @@ function firstSeen(): (key: unknown) => boolean {
       primitives.add(primitive);
       return true;
     }
-    if (objects.some((kept) => equals(kept, key, budget))) return false;
+    if (objects.some((kept) => equals(kept, key, walk))) return false;
     objects.push(key);
     return true;
   };
