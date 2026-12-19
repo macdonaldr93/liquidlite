@@ -18,6 +18,7 @@ const INTERNAL_PROPERTIES = [
   'bodies',
   'body',
   'branches',
+  'builtins',
   'clauses',
   'close',
   'collection',
@@ -27,6 +28,7 @@ const INTERNAL_PROPERTIES = [
   'end',
   'escapes',
   'expr',
+  'filterCaches',
   'fn',
   'forloop',
   'interrupt',
@@ -71,8 +73,15 @@ const INTERNAL_PROPERTIES = [
 ];
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: {
+    index: 'src/index.ts',
+    core: 'src/core.ts',
+    filters: 'src/filters/entry.ts',
+  },
   format: ['esm', 'cjs'],
+  // One copy of the shared code, so a filter from one entry is a built-in in
+  // another, and safe() values and errors are the same classes in each.
+  splitting: true,
   dts: { compilerOptions: { stripInternal: true } },
   sourcemap: true,
   clean: true,

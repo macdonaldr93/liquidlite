@@ -2,6 +2,7 @@ import { LiquidLimitError } from '../errors.ts';
 import { entity, escapeHtml, isSafe } from '../escape.ts';
 import { isTooLong, limits, position } from '../limits.ts';
 import { toText } from '../print.ts';
+import { builtin, table } from './index.ts';
 
 // The test() regex has no g flag, because a global regex carries lastIndex
 // from one test() call to the next.
@@ -30,3 +31,11 @@ export function escapeOnce(input: unknown): unknown {
 export function raw(input: unknown): unknown {
   return input;
 }
+
+/** The filters every entry has built in. */
+export const HTML = /* @__PURE__ */ table({
+  escape: /* @__PURE__ */ builtin(escape),
+  escape_once: /* @__PURE__ */ builtin(escapeOnce),
+  h: escape,
+  raw: /* @__PURE__ */ builtin(raw),
+});

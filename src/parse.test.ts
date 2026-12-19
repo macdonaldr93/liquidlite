@@ -2,9 +2,18 @@ import { bestTime, limitFailure, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import { escape, escapeOnce, raw } from './filters/html.ts';
 import { parseCondition, parseFor, parseOutput } from './expression.ts';
-import { filters } from './filters/index.ts';
+import { all as filters } from './filters/entry.ts';
+import { HTML } from './filters/html.ts';
+import { table } from './filters/index.ts';
 import { toSettings } from './options.ts';
-import { parse, arityMessage, type Node } from './parse.ts';
+import { parse as parseWith, arityMessage, type Node } from './parse.ts';
+
+const BUILTINS = table(HTML, filters);
+
+/** Parses with every filter built in, as the default entry does. */
+function parse(source: string, options = {}) {
+  return parseWith(source, options, BUILTINS);
+}
 
 function syntaxError(template: string): LiquidSyntaxError {
   const error = thrown(() => parse(template));

@@ -39,6 +39,42 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./core": {
+      "module-sync": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "module": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "import": {
+        "types": "./dist/core.d.ts",
+        "default": "./dist/core.js"
+      },
+      "require": {
+        "types": "./dist/core.d.cts",
+        "default": "./dist/core.cjs"
+      }
+    },
+    "./filters": {
+      "module-sync": {
+        "types": "./dist/filters.d.ts",
+        "default": "./dist/filters.js"
+      },
+      "module": {
+        "types": "./dist/filters.d.ts",
+        "default": "./dist/filters.js"
+      },
+      "import": {
+        "types": "./dist/filters.d.ts",
+        "default": "./dist/filters.js"
+      },
+      "require": {
+        "types": "./dist/filters.d.cts",
+        "default": "./dist/filters.cjs"
+      }
+    },
     "./package.json": "./package.json"
   },
   "sideEffects": false,
@@ -102,12 +138,12 @@
       "name": "ESM",
       "path": "dist/index.js",
       "import": "*",
-      "limit": "16.6 kB"
+      "limit": "16.7 kB"
     },
     {
       "name": "CommonJS",
       "path": "dist/index.cjs",
-      "limit": "16.5 kB"
+      "limit": "18 kB"
     }
   ],
   "publishConfig": {

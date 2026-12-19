@@ -12,8 +12,8 @@ export function entity(c: string): string {
 }
 
 /**
- * HTML that prints as it is. Only safe() makes one, so a plain object from
- * data can never pass for safe.
+ * HTML from safe(). It prints without escaping. Only safe() makes one, so a
+ * plain object from data can never pass for safe.
  */
 class SafeHtml {
   // A private member makes the type nominal: only this class satisfies it.

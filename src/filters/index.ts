@@ -1,69 +1,3 @@
-import {
-  compact,
-  concat,
-  find,
-  findIndex,
-  first,
-  has,
-  join,
-  last,
-  map,
-  reject,
-  reverse,
-  sort,
-  sortNatural,
-  sum,
-  uniq,
-  where,
-} from './array.ts';
-import { escape, escapeOnce, raw } from './html.ts';
-import { keepingSafe } from './keep-safe.ts';
-import {
-  abs,
-  atLeast,
-  atMost,
-  ceil,
-  dividedBy,
-  floor,
-  minus,
-  modulo,
-  plus,
-  round,
-  times,
-} from './number.ts';
-import {
-  append,
-  base64Decode,
-  base64Encode,
-  base64UrlSafeDecode,
-  base64UrlSafeEncode,
-  capitalize,
-  defaultTo,
-  downcase,
-  lstrip,
-  newlineToBr,
-  prepend,
-  remove,
-  removeFirst,
-  removeLast,
-  replace,
-  replaceFirst,
-  replaceLast,
-  rstrip,
-  size,
-  slice,
-  split,
-  squish,
-  strip,
-  stripHtml,
-  stripNewlines,
-  truncate,
-  truncatewords,
-  upcase,
-  urlDecode,
-  urlEncode,
-} from './string.ts';
-
 /**
  * A custom filter: called with the value before the pipe, then its
  * arguments, and with `this` undefined. Keyword arguments arrive last, as
@@ -80,9 +14,17 @@ export type Filter = (input: any, ...args: any[]) => unknown;
 /** Filters by name. Only own properties are read. */
 export type FilterTable = Partial<Record<string, Filter>>;
 
-// Null-prototype, so no filter name from a template can reach a prototype.
-function table<T>(entries: Record<string, T>): Partial<Record<string, T>> {
-  return Object.freeze(Object.assign(Object.create(null) as object, entries));
+/**
+ * The entries of `parts` as one frozen record, with no prototype for a filter
+ * name from a template to reach. Its parts are arguments rather than spread
+ * into one, so a bundler can drop a table no one uses.
+ */
+export function table<T>(
+  ...parts: Record<string, T>[]
+): Partial<Record<string, T>> {
+  return Object.freeze(
+    Object.assign(Object.create(null) as object, ...parts) as Record<string, T>
+  );
 }
 
 /** Each built-in filter's most positional arguments, by function. */
@@ -106,7 +48,7 @@ export function builtin<F extends Filter>(fn: F, arity = fn.length - 1): F {
  * Marked by function, so a decoder renamed in the filters option still
  * decodes.
  */
-function decoder<F extends Filter>(fn: F): F {
+export function decoder<F extends Filter>(fn: F): F {
   decoders.add(fn);
   return builtin(fn);
 }
@@ -120,70 +62,6 @@ export function builtinArity(fn: Filter): number | undefined {
 export function isDecoder(fn: Filter): boolean {
   return decoders.has(fn);
 }
-
-export const filters = /* @__PURE__ */ table<Filter>({
-  abs: keepingSafe(abs),
-  append: keepingSafe(append),
-  at_least: keepingSafe(atLeast),
-  at_most: keepingSafe(atMost),
-  base64_decode: decoder(base64Decode),
-  base64_encode: keepingSafe(base64Encode),
-  base64_url_safe_decode: decoder(base64UrlSafeDecode),
-  base64_url_safe_encode: keepingSafe(base64UrlSafeEncode),
-  capitalize: keepingSafe(capitalize),
-  ceil: keepingSafe(ceil),
-  compact: keepingSafe(compact, 1),
-  concat: keepingSafe(concat),
-  default: keepingSafe(defaultTo, 2),
-  divided_by: keepingSafe(dividedBy),
-  downcase: keepingSafe(downcase),
-  escape: builtin(escape),
-  escape_once: builtin(escapeOnce),
-  find: keepingSafe(find, 2),
-  find_index: keepingSafe(findIndex, 2),
-  first: keepingSafe(first),
-  floor: keepingSafe(floor),
-  h: builtin(escape),
-  has: keepingSafe(has, 2),
-  join: keepingSafe(join, 1),
-  last: keepingSafe(last),
-  lstrip: keepingSafe(lstrip),
-  map: keepingSafe(map),
-  minus: keepingSafe(minus),
-  modulo: keepingSafe(modulo),
-  newline_to_br: keepingSafe(newlineToBr),
-  plus: keepingSafe(plus),
-  prepend: keepingSafe(prepend),
-  raw: builtin(raw),
-  reject: keepingSafe(reject, 2),
-  remove: keepingSafe(remove),
-  remove_first: keepingSafe(removeFirst),
-  remove_last: keepingSafe(removeLast),
-  replace: keepingSafe(replace, 2),
-  replace_first: keepingSafe(replaceFirst, 2),
-  replace_last: keepingSafe(replaceLast),
-  reverse: keepingSafe(reverse),
-  round: keepingSafe(round, 1),
-  rstrip: keepingSafe(rstrip),
-  size: keepingSafe(size),
-  slice: keepingSafe(slice, 2),
-  sort: keepingSafe(sort, 1),
-  sort_natural: keepingSafe(sortNatural, 1),
-  split: keepingSafe(split),
-  squish: keepingSafe(squish),
-  strip: keepingSafe(strip),
-  strip_html: keepingSafe(stripHtml),
-  strip_newlines: keepingSafe(stripNewlines),
-  sum: keepingSafe(sum, 1),
-  times: keepingSafe(times),
-  truncate: keepingSafe(truncate, 2),
-  truncatewords: keepingSafe(truncatewords, 2),
-  uniq: keepingSafe(uniq, 1),
-  upcase: keepingSafe(upcase),
-  url_decode: decoder(urlDecode),
-  url_encode: keepingSafe(urlEncode),
-  where: keepingSafe(where, 2),
-});
 
 /**
  * The filters that escape, or that leave escaping to the template's author.

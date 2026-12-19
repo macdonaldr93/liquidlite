@@ -18,10 +18,10 @@ import {
   type FilterCall,
   type Output,
 } from './expression.ts';
+import { HTML } from './filters/html.ts';
 import {
   builtinArity,
   ESCAPING,
-  filters as builtInFilters,
   isDecoder,
   type Filter,
   type FilterTable,
@@ -247,7 +247,7 @@ function bindFilter(call: FilterCall): Call {
   // The tables have no prototype, so only names they were given are found.
   const given = customFilters?.[name];
   const custom = given !== undefined && builtinArity(given) === undefined;
-  const fn = given ?? builtInFilters[name];
+  const fn = given ?? builtins[name];
   if (!fn) {
     throw new LiquidSyntaxError(
       `Unknown filter ${describeSource(name)}`,
@@ -305,6 +305,8 @@ let template: string;
 let escape: boolean;
 /** Custom filters, which take precedence over built-in ones. */
 let customFilters: FilterTable | undefined;
+/** The built-in filters, by name. */
+let builtins: FilterTable;
 let root: Node[];
 // Open blocks live here rather than on the call stack, so parsing never
 // recurses.
@@ -325,13 +327,15 @@ let column: number;
  * Parses `source` into nodes. Throws LiquidSyntaxError for a template that
  * isn't valid, and LiquidLimitError when blocks nest too deeply. With
  * `escape`, each output escapes HTML unless its filter chain takes charge.
- * `filters` are custom filters, which take precedence over built-in ones.
+ * `filters` are custom filters, which take precedence over the built-in
+ * filters `builtInTable`.
  */
 export function parse(
   source: string,
-  options: { escape?: boolean; filters?: FilterTable | undefined } = {}
+  options: { escape?: boolean; filters?: FilterTable | undefined } = {},
+  builtInTable: FilterTable = HTML
 ): Node[] {
-  begin(source, options.escape ?? true, options.filters);
+  begin(source, options.escape ?? true, options.filters, builtInTable);
   for (const token of tokenize(source)) {
     if (token.type === 'text') {
       appendText(token);
@@ -353,11 +357,13 @@ export function parse(
 function begin(
   source: string,
   escapes: boolean,
-  filters: FilterTable | undefined
+  filters: FilterTable | undefined,
+  builtInTable: FilterTable
 ): void {
   template = source;
   escape = escapes;
   customFilters = filters;
+  builtins = builtInTable;
   body = root = [];
   stack = [];
   locals = [];

@@ -67,7 +67,11 @@ function isVariables(value: unknown): value is object {
   }
 }
 
-function makeTemplate(template: string, settings: Settings): Template {
+function makeTemplate(
+  template: string,
+  settings: Settings,
+  builtins: FilterTable
+): Template {
   const { limits } = settings;
   // Checked first, as tokens and nodes take many times the source's memory.
   if (template.length > limits.length) {
@@ -75,7 +79,7 @@ function makeTemplate(template: string, settings: Settings): Template {
   }
   let nodes;
   try {
-    nodes = withLimits(limits, () => parse(template, settings));
+    nodes = withLimits(limits, () => parse(template, settings, builtins));
   } catch (error) {
     markReported(error);
     throw error;
@@ -103,33 +107,41 @@ const DEFAULT_KEY = /* @__PURE__ */ settingsKey(DEFAULT_SETTINGS);
 
 /** The most settings one template is kept compiled under. */
 const VARIANTS = 8;
-/**
- * The most recently used templates, each compiled under the settings it was
- * rendered with. Keyed by the template itself, never a string built from it,
- * because a new string must be hashed in full on every lookup.
- */
-const templates = /* @__PURE__ */ newCache();
-/** Keyed by filters object, so inline ones can still be collected. */
-const filterCaches = new WeakMap<object, FilterCache>();
+
+/** What render() keeps for one table of built-in filters. */
+interface Engine {
+  builtins: FilterTable;
+  /**
+   * The most recently used templates, each compiled under the settings it
+   * was rendered with. Keyed by the template itself, never a string built
+   * from it, because a new string must be hashed in full on every lookup.
+   */
+  templates: Cache;
+  /** Keyed by filters object, so inline ones can still be collected. */
+  filterCaches: WeakMap<object, FilterCache>;
+}
 
 function cachedBySettings(
+  builtins: FilterTable,
   cache: Cache,
   template: string,
   settings: Settings,
   key = settingsKey(settings)
 ): Template {
-  if (template.length > MAX_CACHED) return makeTemplate(template, settings);
+  if (template.length > MAX_CACHED) {
+    return makeTemplate(template, settings, builtins);
+  }
   const variants = cache.get(template) ?? new Lru(VARIANTS);
   let compiled = variants.get(key);
   if (!compiled) {
-    compiled = makeTemplate(template, settings);
+    compiled = makeTemplate(template, settings, builtins);
     variants.set(key, compiled);
     cache.set(template, variants, template.length * variants.size);
   }
   return compiled;
 }
 
-function filterCache(filters: object): FilterCache {
+function filterCache({ filterCaches }: Engine, filters: object): FilterCache {
   let cache = filterCaches.get(filters);
   if (!cache) {
     cache = { table: toFilters(filters), templates: newCache() };
@@ -138,63 +150,64 @@ function filterCache(filters: object): FilterCache {
   return cache;
 }
 
-function templateFor(template: string, options: Options | undefined): Template {
+function templateFor(
+  engine: Engine,
+  template: string,
+  options: Options | undefined
+): Template {
+  const { builtins, templates } = engine;
   if (options === undefined) {
-    return cachedBySettings(templates, template, DEFAULT_SETTINGS, DEFAULT_KEY);
+    return cachedBySettings(
+      builtins,
+      templates,
+      template,
+      DEFAULT_SETTINGS,
+      DEFAULT_KEY
+    );
   }
   let cache = templates;
   const settings = toSettings(options, (filters) => {
     if (typeof filters !== 'object' || filters === null) {
       return toFilters(filters);
     }
-    const own = filterCache(filters);
+    const own = filterCache(engine, filters);
     cache = own.templates;
     return own.table;
   });
-  return cachedBySettings(cache, template, settings);
+  return cachedBySettings(builtins, cache, template, settings);
+}
+
+/** compile() with `builtins` as its built-in filters. */
+export function compiler(builtins: FilterTable) {
+  return function compile<V extends object = object>(
+    template: string,
+    options?: Options
+  ): Template<V> {
+    if (typeof template !== 'string') throw new TypeError(NOT_A_STRING);
+    const settings =
+      options === undefined ? DEFAULT_SETTINGS : toSettings(options);
+    return makeTemplate(template, settings, builtins);
+  };
 }
 
 /**
- * Parses `template` into a function that renders it. Throws
- * LiquidSyntaxError for a template that isn't valid, and LiquidLimitError
- * for one that is too long or nests too deeply. A filter called with the
- * wrong number of arguments throws LiquidRenderError only when its output
- * renders. The options are read once, here. compile() never caches:
- * render() does.
- * @example
- * const card = compile<{ name: string }>('<h2>{{ name }}</h2>');
- * card({ name: 'Mug' }); // '<h2>Mug</h2>'
+ * render() with `builtins` as its built-in filters, and caches of its own,
+ * since a template compiles differently under other built-ins.
  */
-export function compile<V extends object = object>(
-  template: string,
-  options?: Options
-): Template<V> {
-  if (typeof template !== 'string') throw new TypeError(NOT_A_STRING);
-  const settings =
-    options === undefined ? DEFAULT_SETTINGS : toSettings(options);
-  return makeTemplate(template, settings);
-}
-
-/**
- * Renders `template` with `variables`, HTML-escaping each output unless
- * `options.escape` is false. The 256 most recently used templates stay
- * compiled, each under up to 8 settings; one longer than 256,000 characters
- * is compiled on every call. Options are checked on every call, and
- * templates are cached by the values of escape and limits, so a new options
- * object each call doesn't recompile. A filters object is read once, the
- * first time it is used, and gets a cache of its own, so a filters object
- * written inline in the call recompiles the template every time: build it
- * once and pass per-request data as variables.
- * @example
- * render('Hi {{ name }}', { name: '<Ann>' }); // 'Hi &lt;Ann&gt;'
- */
-export function render<V extends object = object>(
-  template: string,
-  ...rest: Partial<V> extends V
-    ? [variables?: V | null, options?: Options]
-    : [variables: V, options?: Options]
-): string {
-  if (typeof template !== 'string') throw new TypeError(NOT_A_STRING);
-  const [variables, options] = rest;
-  return templateFor(template, options)(variables);
+export function renderer(builtins: FilterTable) {
+  const engine: Engine = {
+    builtins,
+    templates: newCache(),
+    filterCaches: new WeakMap(),
+  };
+  return function render<V extends object = object>(
+    template: string,
+    ...rest: Partial<V> extends V
+      ? [variables?: V | null, options?: Options]
+      : [variables: V, options?: Options]
+  ): string {
+    if (typeof template !== 'string') throw new TypeError(NOT_A_STRING);
+    const [variables, options] = rest;
+    return templateFor(engine, template, options)(variables);
+  };
 }

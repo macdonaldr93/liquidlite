@@ -2,18 +2,26 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// `--mode dist` points imports of the public entry at the build, whose
+// `--mode dist` points imports of the public entries at the build, whose
 // internal property names are mangled, so a broken build fails the tests.
-const entry = fileURLToPath(new URL('src/index.ts', import.meta.url));
-const dist = fileURLToPath(new URL('dist/index.js', import.meta.url));
+const builds = new Map(
+  Object.entries({
+    'src/index.ts': 'dist/index.js',
+    'src/core.ts': 'dist/core.js',
+    'src/filters/entry.ts': 'dist/filters.js',
+  }).map(([entry, build]) => [
+    fileURLToPath(new URL(entry, import.meta.url)),
+    fileURLToPath(new URL(build, import.meta.url)),
+  ])
+);
 
 const useDist = {
   name: 'use-dist',
   enforce: 'pre' as const,
   resolveId: (source: string, importer?: string) =>
-    importer !== undefined && resolve(dirname(importer), source) === entry
-      ? dist
-      : null,
+    importer === undefined
+      ? null
+      : (builds.get(resolve(dirname(importer), source)) ?? null),
 };
 
 export default defineConfig(({ mode }) => ({

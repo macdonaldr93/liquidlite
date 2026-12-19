@@ -12,8 +12,18 @@ import { LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { safe } from './escape.ts';
 import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 import { compile } from './index.ts';
-import { parse } from './parse.ts';
+import { all as everyFilter } from './filters/entry.ts';
+import { HTML } from './filters/html.ts';
+import { table } from './filters/index.ts';
+import { parse as parseWith } from './parse.ts';
 import { render } from './render.ts';
+
+const BUILTINS = table(HTML, everyFilter);
+
+/** Parses with every filter built in, as the default entry does. */
+function parse(source: string, options = {}) {
+  return parseWith(source, options, BUILTINS);
+}
 
 /** Renders without escaping. */
 function run(template: string, variables: object = {}) {

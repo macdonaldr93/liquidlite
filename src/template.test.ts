@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { compile, render } from './template.ts';
+import { compile, render } from './index.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import { parse } from './parse.ts';
 
