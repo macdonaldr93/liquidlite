@@ -1,5 +1,5 @@
 import { plain } from '../escape.ts';
-import { limits } from '../limits.ts';
+import { limits, meter } from '../limits.ts';
 import { WholeFloat, narrow } from '../numbers.ts';
 import {
   addItems,
@@ -51,6 +51,8 @@ function hasProperties(item: unknown): boolean {
  * too: text by substring or code point, integers by bit.
  */
 function propertyOf(item: unknown, property: unknown): unknown {
+  // Measured: a lookup takes about as long as reading four items.
+  meter.workSpent += 4;
   if (!hasProperties(item)) return NO_PROPERTIES;
   const value = plain(item);
   if (typeof value === 'string') return textProperty(value, property);
@@ -67,6 +69,7 @@ const toIndex = (property: unknown): number | bigint | undefined =>
 
 function textProperty(text: string, property: unknown): unknown {
   if (typeof property === 'string') {
+    meter.workSpent += text.length;
     return text.includes(property) ? property : undefined;
   }
   const index = toIndex(property);
@@ -185,10 +188,12 @@ export const sort = (input: unknown, property: unknown = null): unknown =>
   sortBy(input, property, plain);
 
 /** Only ASCII letters fold, so É and é stay apart. */
-const naturalKey = (value: unknown): string | null =>
-  value == null
-    ? null
-    : toText(value).replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+function naturalKey(value: unknown): string | null {
+  if (value == null) return null;
+  const text = toText(value);
+  meter.workSpent += text.length;
+  return text.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
+}
 
 export const sortNatural = (
   input: unknown,
@@ -213,6 +218,8 @@ function firstSeen(): (key: unknown) => boolean {
   const objects: unknown[] = [];
   const budget = newBudget();
   return (key) => {
+    // A Set hashes text in full, and its lookups take about two item reads.
+    meter.workSpent += 2 + (typeof key === 'string' ? key.length : 0);
     if (typeof key !== 'object' || key === null || key instanceof WholeFloat) {
       const primitive = primitiveKey(key);
       if (primitives.has(primitive)) return false;

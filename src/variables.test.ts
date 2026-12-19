@@ -314,12 +314,13 @@ describe('assign and capture', () => {
     });
 
     it('counts what a capture holds against the length limit', () => {
-      const limits = { length: 5 };
-      expect(
-        renderTemplate('{% capture c %}12345{% endcapture %}', {}, { limits })
-      ).toBe('');
+      const limits = { length: 40 };
+      const template = '{% capture c %}{{ a }}{% endcapture %}';
+      expect(renderTemplate(template, { a: 'x'.repeat(40) }, { limits })).toBe(
+        ''
+      );
       const error = limitFailure(() =>
-        renderTemplate('{% capture c %}123456{% endcapture %}', {}, { limits })
+        renderTemplate(template, { a: 'x'.repeat(41) }, { limits })
       );
       expect(error).toMatchObject({ limit: 'length' });
     });

@@ -1,4 +1,5 @@
 import {
+  bitLength,
   calculate,
   Decimal,
   decimalMath,
@@ -12,7 +13,9 @@ import {
   type Integer,
   type Operator,
 } from '../numbers.ts';
-import { renderError } from '../values.ts';
+import { LiquidLimitError } from '../errors.ts';
+import { meter } from '../limits.ts';
+import { addWork, position, renderError } from '../values.ts';
 
 type Operand = ReturnType<typeof toNumber>;
 
@@ -41,6 +44,23 @@ const divisionByZero = () => renderError('Divided by 0');
 const nonFiniteError = () =>
   renderError("Infinity and NaN can't be rounded to an integer");
 
+/** An operand's size in 64-bit words. */
+function words(value: Operand): number {
+  const digits = value instanceof Decimal ? value.digits : value;
+  return typeof digits === 'bigint' ? (bitLength(digits) >> 6) + 1 : 1;
+}
+
+/**
+ * What `a op b` costs. Multiplying and dividing BigInts takes time that
+ * grows with both sizes, so repeated squaring can't run unbounded. Measured,
+ * a word of BigInt arithmetic takes about four item reads.
+ */
+function mathCost(a: Operand, b: Operand, op: Operator): number {
+  const x = words(a);
+  const y = words(b);
+  return 4 * (op === '+' || op === '-' ? x + y : x * y);
+}
+
 /**
  * `input op operand`. Integers stay integers; a float on either side makes a
  * float, worked out on decimals so 0.1 plus 0.2 is 0.3.
@@ -48,6 +68,15 @@ const nonFiniteError = () =>
 function arithmetic(input: unknown, operand: unknown, op: Operator): unknown {
   const a = toNumber(input);
   const b = toNumber(operand);
+  // Checked first, so one huge product fails before it is worked out.
+  if (addWork(mathCost(a, b, op))) {
+    throw new LiquidLimitError(
+      'work',
+      meter.workLimit,
+      position.line,
+      position.column
+    );
+  }
   if (op === '%' && isZero(b)) throw divisionByZero();
   if (isInteger(a) && isInteger(b)) {
     if (op === '/' && b === 0) throw divisionByZero();
@@ -184,12 +213,14 @@ export function atMost(input: unknown, maximum: unknown): unknown {
   return asResult(greater(value, bound) ? bound : value);
 }
 
-const add = (a: Operand, b: Operand): Operand =>
-  isInteger(a) && isInteger(b)
+function add(a: Operand, b: Operand): Operand {
+  meter.workSpent += mathCost(a, b, '+');
+  return isInteger(a) && isInteger(b)
     ? calculate(a, b, '+')
     : isNonFinite(a) || isNonFinite(b)
       ? asFloat(a) + asFloat(b)
       : decimalMath(asDecimal(a), asDecimal(b), '+');
+}
 
 /**
  * The sum of `values` as numbers. A float makes the result a float, but the

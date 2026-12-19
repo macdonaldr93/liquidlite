@@ -1646,8 +1646,11 @@ describe('custom filters', () => {
     });
 
     it('are held to the length limit', () => {
-      const filters = { long: () => 'abcdef', many: () => [1, 2, 3, 4, 5, 6] };
-      const limits = { length: 5 };
+      const limits = { length: 50 };
+      const filters = {
+        long: () => 'x'.repeat(51),
+        many: () => Array.from({ length: 51 }, () => 1),
+      };
       for (const name of ['long', 'many']) {
         const template = `\n {% assign x = 1 | ${name} %}`;
         expect(
@@ -1659,11 +1662,11 @@ describe('custom filters', () => {
           '{% assign x = 1 | many | size %}{{ x }}',
           {},
           {
-            filters: { many: () => [1, 2, 3, 4, 5] },
+            filters: { many: () => Array.from({ length: 50 }, () => 1) },
             limits,
           }
         )
-      ).toBe('5');
+      ).toBe('50');
     });
 
     it('that cannot be read give a LiquidRenderError', () => {
@@ -1783,13 +1786,13 @@ describe('custom filters', () => {
   });
 
   describe('that render a template', () => {
-    const limits = { length: 10 };
-    const inner = compile('{% assign p = "a,b,c,d,e,f" | split: "," %}', {
-      limits,
-    });
+    // A hundred parts each, so the templates fit within the limit.
+    const limits = { length: 200 };
+    const parts = (count: number) => Array(count).fill('a').join(',');
+    const inner = compile('{% assign p = s | split: "," %}', { limits });
     const failing = compile('{{ x | divided_by: 0 }}');
     const filters = {
-      nest: () => inner({}),
+      nest: () => inner({ s: parts(100) }),
       fail: () => {
         try {
           failing({ x: 1 });
@@ -1805,19 +1808,21 @@ describe('custom filters', () => {
     };
     const outer = (between: string, after: number) =>
       renderTemplate(
-        `{% assign p = "a,b,c,d,e,f" | split: "," %}{{ x | ${between} }}\n{% assign q = "${'a,'.repeat(after - 1)}a" | split: "," %}{{ q | size }}`,
-        {},
+        `{% assign p = s | split: "," %}{{ x | ${between} }}\n{% assign q = t | split: "," %}{{ q | size }}`,
+        { s: parts(100), t: parts(after) },
         { filters, limits }
       );
 
     it('leave the item budget of the outer render as it was', () => {
-      expect(outer('nest', 4)).toBe('\n4');
-      expect(limitFailure(() => outer('nest', 5))).toMatchObject({ line: 2 });
+      expect(outer('nest', 100)).toBe('\n100');
+      expect(limitFailure(() => outer('nest', 101))).toMatchObject({
+        line: 2,
+      });
     });
 
     it('leave the outer render as it was when they throw', () => {
-      expect(outer('fail', 4)).toBe('caught\n4');
-      expect(limitFailure(() => outer('fail', 5))).toMatchObject({
+      expect(outer('fail', 100)).toBe('caught\n100');
+      expect(limitFailure(() => outer('fail', 101))).toMatchObject({
         line: 2,
         column: 4,
       });

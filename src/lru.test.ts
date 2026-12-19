@@ -37,4 +37,17 @@ describe('Lru', () => {
     expect(lru.get('a')).toBe(3);
     expect(lru.get('b')).toBeUndefined();
   });
+
+  it('holds keys weighing at most maxWeight, dropping the least recently used', () => {
+    const lru = new Lru<string, number>(10, 5, (key) => key.length);
+    lru.set('aa', 1);
+    lru.set('bb', 2);
+    lru.get('aa');
+    lru.set('ccc', 3);
+    expect(lru.get('bb')).toBeUndefined();
+    expect(lru.get('aa')).toBe(1);
+    expect(lru.get('ccc')).toBe(3);
+    lru.set('ccc', 4);
+    expect(lru.size).toBe(2);
+  });
 });

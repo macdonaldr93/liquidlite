@@ -1,3 +1,4 @@
+import { LiquidLimitError } from '../errors.ts';
 import { limits } from '../limits.ts';
 import { toInteger } from '../numbers.ts';
 import { isStripSpace } from '../tokenize.ts';
@@ -10,6 +11,7 @@ import {
   isTooLong,
   limitError,
   lookup,
+  position,
   renderError,
   toText,
   truthy,
@@ -225,6 +227,25 @@ function nextMatch(text: string, target: string, at: number): number {
   return at + (isPair(text, at) ? 2 : 1);
 }
 
+/**
+ * `insert` before, between and after the code points of `text`, joined at
+ * once: appending twice per code point builds a string of millions of
+ * pieces, each taking far more memory than its text.
+ */
+function betweenCodePoints(text: string, insert: string): string {
+  const points = Array.from(text);
+  const length = text.length + (points.length + 1) * insert.length;
+  if (length > limits.length) {
+    throw new LiquidLimitError(
+      'length',
+      limits.length,
+      position.line,
+      position.column
+    );
+  }
+  return points.length > 0 ? insert + points.join(insert) + insert : insert;
+}
+
 function substitute(
   input: unknown,
   pattern: unknown,
@@ -235,6 +256,9 @@ function substitute(
   const target = toText(pattern);
   const replacementText = toText(replacement);
   const escapes = replacementText.includes('\\');
+  if (all && target === '' && !escapes) {
+    return betweenCodePoints(text, replacementText);
+  }
   let out = '';
   let copied = 0;
   for (
@@ -266,6 +290,27 @@ export const replaceFirst = (
   replacement: unknown = ''
 ): string => substitute(input, pattern, replacement, false);
 
+/**
+ * Where `pattern` last starts in `text`, or -1. A backward KMP search, as
+ * lastIndexOf can take time in the product of their lengths.
+ */
+function lastIndexIn(text: string, pattern: string): number {
+  const { length } = pattern;
+  const unit = (i: number) => pattern.charCodeAt(length - 1 - i);
+  const fallback = new Int32Array(length);
+  for (let i = 1, k = 0; i < length; i++) {
+    while (k > 0 && unit(i) !== unit(k)) k = fallback[k - 1];
+    if (unit(i) === unit(k)) k++;
+    fallback[i] = k;
+  }
+  for (let i = text.length - 1, k = 0; i >= 0; i--) {
+    const code = text.charCodeAt(i);
+    while (k > 0 && code !== unit(k)) k = fallback[k - 1];
+    if (code === unit(k) && ++k === length) return i;
+  }
+  return length === 0 ? text.length : -1;
+}
+
 /** The replacement goes in as it is, backslashes included. */
 export function replaceLast(
   input: unknown,
@@ -274,7 +319,7 @@ export function replaceLast(
 ): string {
   const text = toText(input);
   const target = toText(pattern);
-  const at = text.lastIndexOf(target);
+  const at = lastIndexIn(text, target);
   if (at < 0) return text;
   const start = joinWithinLimit(text.slice(0, at), toText(replacement));
   return joinWithinLimit(start, text.slice(at + target.length));
@@ -390,8 +435,9 @@ export function urlEncode(input: unknown): unknown {
   const text = toText(input);
   let length = text.length;
   return text.replace(UNRESERVED_RUN, (run) => {
-    let encoded = '';
-    for (const byte of encoder.encode(run)) encoded += percentByte(byte);
+    // Joined at once, as appending byte by byte builds a string of
+    // thousands of pieces that takes far more memory than its text.
+    const encoded = Array.from(encoder.encode(run), percentByte).join('');
     length += encoded.length - run.length;
     if (length > limits.length) throw limitError('length');
     return encoded;

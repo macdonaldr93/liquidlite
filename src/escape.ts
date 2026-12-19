@@ -47,8 +47,13 @@ interface TrustedTypes {
   isHTML?(value: unknown): boolean;
 }
 
-/** Whether `value` is a TrustedHTML, asking the browser rather than the DOM. */
+/**
+ * Whether `value` is a TrustedHTML, asking the browser rather than the DOM.
+ * Browsers define trustedTypes on the global object itself, so one found
+ * only on a prototype was planted by polluting it.
+ */
 const isTrustedHtml = (value: unknown): value is TrustedHTML =>
+  Object.hasOwn(globalThis, 'trustedTypes') &&
   (globalThis as { trustedTypes?: TrustedTypes }).trustedTypes?.isHTML?.(
     value
   ) === true;

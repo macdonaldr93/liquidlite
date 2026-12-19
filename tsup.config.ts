@@ -38,6 +38,8 @@ const INTERNAL_PROPERTIES = [
   'node',
   'offset',
   'op',
+  'passCeiling',
+  'passes',
   'power',
   'read',
   'resumeAt',
@@ -58,6 +60,9 @@ const INTERNAL_PROPERTIES = [
   'usage',
   'variable',
   'variables',
+  'workCeiling',
+  'workLimit',
+  'workSpent',
 ];
 
 export default defineConfig({

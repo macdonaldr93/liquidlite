@@ -1,3 +1,4 @@
+import { LiquidLimitError } from './errors.ts';
 import { withLimits } from './limits.ts';
 import { Lru } from './lru.ts';
 import {
@@ -29,6 +30,17 @@ interface FilterCache {
 type Cache = Lru<string, Lru<string, Template>>;
 
 const CACHE_SIZE = 256;
+/**
+ * The longest template kept, and the most source kept in one cache. A
+ * compiled template takes about 46 bytes of memory per character of
+ * source, so a full cache holds about 200 MB. Each filters object has a
+ * cache of its own, but those objects come from host code, so no template
+ * can make more caches.
+ */
+const MAX_CACHED = 256_000;
+const MAX_CACHED_SOURCE = 4_000_000;
+const newCache = (): Cache =>
+  new Lru(CACHE_SIZE, MAX_CACHED_SOURCE, (template) => template.length);
 const NOT_A_STRING = 'Template must be a string';
 
 /** Prototypes of boxed primitives, which aren't variables. */
@@ -54,6 +66,10 @@ function isVariables(value: unknown): value is object {
 
 function makeTemplate(template: string, settings: Settings): Template {
   const { limits } = settings;
+  // Checked first, as tokens and nodes take many times the source's memory.
+  if (template.length > limits.length) {
+    throw new LiquidLimitError('length', limits.length, 1, 1);
+  }
   const nodes = withLimits(limits, () => parse(template, settings));
   return (variables?: object | null) => {
     const scope = variables ?? {};
@@ -77,7 +93,7 @@ const VARIANTS = 8;
  * rendered with. Keyed by the template itself, never a string built from it,
  * because a new string must be hashed in full on every lookup.
  */
-const templates: Cache = new Lru(CACHE_SIZE);
+const templates = newCache();
 /** Keyed by filters object, so inline ones can still be collected. */
 const filterCaches = new WeakMap<object, FilterCache>();
 
@@ -87,6 +103,7 @@ function cachedBySettings(
   settings: Settings,
   key = settingsKey(settings)
 ): Template {
+  if (template.length > MAX_CACHED) return makeTemplate(template, settings);
   let variants = cache.get(template);
   if (!variants) {
     variants = new Lru(VARIANTS);
@@ -103,7 +120,7 @@ function cachedBySettings(
 function filterCache(filters: object): FilterCache {
   let cache = filterCaches.get(filters);
   if (!cache) {
-    cache = { table: toFilters(filters), templates: new Lru(CACHE_SIZE) };
+    cache = { table: toFilters(filters), templates: newCache() };
     filterCaches.set(filters, cache);
   }
   return cache;

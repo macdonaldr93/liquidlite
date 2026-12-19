@@ -25,20 +25,21 @@ describe('number filters', () => {
   });
 
   it('counts the digits of a BigInt result toward the length limit', () => {
-    const limits = { length: 20 };
+    const limits = { length: 41 };
     // Assigned, not printed, so only the filter's check can stop it.
     const template = '{% assign m = n | times: n %}{{ m.size }}';
-    expect(renderTemplate(template, { n: 10n ** 9n }, { limits })).toBe('8');
+    expect(renderTemplate(template, { n: 10n ** 20n }, { limits })).toBe('17');
     const error = limitFailure(() =>
-      renderTemplate(template, { n: 10n ** 10n }, { limits })
+      renderTemplate(template, { n: 10n ** 21n }, { limits })
     );
-    expect(error).toMatchObject({ limit: 'length', max: 20 });
+    expect(error).toMatchObject({ limit: 'length', max: 41 });
   });
 
   // BigInts this long must never be converted to decimal text, which takes
   // far longer than arithmetic on them.
   describe('on BigInts near the length limit', () => {
-    const limits = { length: 1_000_000 };
+    // Without a work limit, so length is the limit these reach.
+    const limits = { length: 1_000_000, work: Infinity };
     const loop = (variable: string, filter: string) =>
       `{% for i in (1..20) %}{% assign y = ${variable} | ${filter} %}{% endfor %}`;
     const time = (template: string, variables: object) =>

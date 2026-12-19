@@ -135,6 +135,7 @@ describe('replace filters', () => {
   it('insert between code points for an empty pattern', () => {
     expect(replace('a😀', '', '-')).toBe('-a-😀-');
     expect(replace('\udc00a', '', '-')).toBe('-\udc00-a-');
+    expect(replace('', '', '-')).toBe('-');
   });
 
   it('expand backslash escapes, except in replace_last', () => {
@@ -158,6 +159,35 @@ describe('replace filters', () => {
         LiquidLimitError
       );
     });
+  });
+
+  it('replace the last match, even one that overlaps an earlier one', () => {
+    const cases: [string, string][] = [
+      ['aaaa', 'aa'],
+      ['abcabcab', 'abcab'],
+      ['abc', 'abcd'],
+      ['abc', ''],
+      ['', ''],
+      ['a😀b😀', '😀'],
+      ['xyx', 'y'],
+    ];
+    for (const [text, pattern] of cases) {
+      const at = text.lastIndexOf(pattern);
+      expect(replaceLast(text, pattern, '-')).toBe(
+        at < 0
+          ? text
+          : `${text.slice(0, at)}-${text.slice(at + pattern.length)}`
+      );
+    }
+  });
+
+  it('find the last match in linear time, however long the pattern', () => {
+    const ratio = growthRatio((n) => {
+      const text = 'a'.repeat(n);
+      const pattern = `${'a'.repeat(n / 2)}b`;
+      return () => replaceLast(text, pattern, '');
+    }, 20_000);
+    expect(ratio).toBeLessThan(30);
   });
 
   it('stop text before each match from growing quadratically', () => {
@@ -451,18 +481,21 @@ describe('decoding filters with escaping on', () => {
 
 describe('split() with many parts', () => {
   it('counts parts against the length limit for the whole render', () => {
-    const limits = { length: 10 };
+    const limits = { length: 100 };
+    const s = Array(51).fill('a').join(',');
     const template =
       '{% assign p = s | split: "," %}{% assign q = s | split: "," %}{{ p.size }}';
     expect(
       renderTemplate(
         '{% assign p = s | split: "," %}{{ p.size }}',
-        { s: 'a,b,c,d,e,f' },
-        { limits }
+        { s },
+        {
+          limits,
+        }
       )
-    ).toBe('6');
+    ).toBe('51');
     const error = limitFailure(() =>
-      renderTemplate(template, { s: 'a,b,c,d,e,f' }, { limits })
+      renderTemplate(template, { s }, { limits })
     );
     expect(error.limit).toBe('length');
   });

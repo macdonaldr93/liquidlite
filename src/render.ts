@@ -1,8 +1,8 @@
-import { describeSource } from './errors.ts';
+import { describeSource, LiquidLimitError } from './errors.ts';
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr } from './expression.ts';
 import { join } from './filters/array.ts';
-import { limits } from './limits.ts';
+import { limits, meter } from './limits.ts';
 import { calculate, leadingInteger, toInteger } from './numbers.ts';
 import type {
   AssignNode,
@@ -18,6 +18,7 @@ import type {
 import { lineColumn } from './tokenize.ts';
 import {
   addItems,
+  addWork,
   compare,
   hasTooManyDigits,
   renderError,
@@ -33,6 +34,7 @@ import {
   toPlainJs,
   Range,
   type Items,
+  textCost,
   toOutput,
   truthy,
 } from './values.ts';
@@ -62,8 +64,6 @@ interface Context {
 
 /** Counters checked against the limits. */
 interface Usage {
-  /** Loop passes so far. */
-  iterations: number;
   /** Characters of output so far. */
   length: number;
 }
@@ -220,6 +220,9 @@ const keepSafe = (value: unknown): unknown =>
 /** Where `call`'s name is, worked out only for an error. */
 const callAt = ({ template, start }: Call) => lineColumn(template, start);
 
+/** A custom filter's limit errors point at it, a built-in's at its tag. */
+const filterAt = (call: Call) => (call.custom ? callAt(call) : position);
+
 const filterError = (call: Call, cause: unknown) =>
   renderError(
     `Filter ${describeSource(call.name)} threw an error`,
@@ -299,7 +302,13 @@ function filter(call: Call, input: unknown, context: Context): unknown {
         ? isTooLong(value)
         : typeof value === 'bigint' && hasTooManyDigits(value)
     ) {
-      throw limitError('length', call.custom ? callAt(call) : position);
+      throw limitError('length', filterAt(call));
+    }
+    const readCost = textCost(input);
+    const madeCost = Array.isArray(value) ? value.length : textCost(value);
+    if (addWork(1 + readCost + madeCost)) {
+      const { line, column } = filterAt(call);
+      throw new LiquidLimitError('work', meter.workLimit, line, column);
     }
     return result;
   } catch (cause) {
@@ -339,7 +348,13 @@ function apply(
   }
   return args.length === 0
     ? fn(input)
-    : fn(input, argument(args[0], context) ?? null);
+    : fn(input, chargeRead(argument(args[0], context) ?? null));
+}
+
+/** An argument's text is read too, so it costs its length. */
+function chargeRead(value: unknown): unknown {
+  meter.workSpent += textCost(value);
+  return value;
 }
 
 /**
@@ -352,11 +367,12 @@ function argumentsOf(
   context: Context
 ): unknown[] {
   const values: unknown[] = [];
-  for (const arg of args) values.push(argument(arg, context) ?? null);
+  for (const arg of args)
+    values.push(chargeRead(argument(arg, context) ?? null));
   if (keywords) {
     const options = Object.create(null) as Record<string, unknown>;
     for (const [name, expr] of keywords) {
-      options[name] = argument(expr, context) ?? null;
+      options[name] = chargeRead(argument(expr, context) ?? null);
     }
     values.push(options);
   }
@@ -398,6 +414,14 @@ function renderNodes(nodes: Node[], context: Context): string {
 /** The value of an output or assign: its expression through its filters. */
 function filtered(node: OutputNode | AssignNode, context: Context): unknown {
   at(node);
+  if (++meter.workSpent > meter.workCeiling) {
+    throw new LiquidLimitError(
+      'work',
+      meter.workLimit,
+      position.line,
+      position.column
+    );
+  }
   let value = evaluate(node.expr, context);
   for (const call of node.filters) value = filter(call, value, context);
   return value;
@@ -432,6 +456,14 @@ function renderIf(node: IfNode | CaseNode, context: Context): string {
   for (const branch of node.branches) {
     if (branch.test) {
       at(branch);
+      if (++meter.workSpent > meter.workCeiling) {
+        throw new LiquidLimitError(
+          'work',
+          meter.workLimit,
+          position.line,
+          position.column
+        );
+      }
       if (truthy(evaluate(branch.test, context)) === branch.negate) continue;
       matched = true;
     } else if (matched) {
@@ -502,9 +534,15 @@ function renderFor(node: ForNode, context: Context): string {
       ? Infinity
       : Math.max(Number(calculate(from, limit, '+')), 0),
     node.reversed,
-    limits.iterations - context.usage.iterations + 1
+    meter.passCeiling - meter.passes + 1
   );
-  context.resumeAt[node.name] = calculate(from, items.length, '+');
+  // Reading the bounds and items costs, as can the passes of loops before.
+  if (meter.workSpent > meter.workCeiling) {
+    throw new LiquidLimitError('work', meter.workLimit, node.line, node.column);
+  }
+  // A range too long for a float has Infinity items, which no BigInt holds.
+  const count = Math.min(items.length, Number.MAX_VALUE);
+  context.resumeAt[node.name] = calculate(from, count, '+');
   if (items.length > 0) return renderPasses(node, items, context);
   return node.else ? renderNodes(node.else, context) : '';
 }
@@ -512,11 +550,12 @@ function renderFor(node: ForNode, context: Context): string {
 /** Renders the body once per item, until a break. */
 function renderPasses(node: ForNode, items: Items, context: Context): string {
   const { length } = items;
-  const { locals, usage, forloop: parentloop } = context;
+  const { locals, forloop: parentloop } = context;
   const outer = shadowLocals(locals, node.variable);
+  const firstPass = meter.passes;
   let out = '';
   for (let i = 0; i < length; i++) {
-    if (++usage.iterations > limits.iterations) {
+    if (++meter.passes > meter.passCeiling) {
       at(node);
       throw limitError('iterations');
     }
@@ -529,6 +568,10 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
     context.interrupt = undefined;
     if (interrupt === 'break') break;
   }
+  // Each pass costs one unit of work, charged once the loop ends rather
+  // than pass by pass, which costs loops measurably. Iterations caps the
+  // passes until then.
+  meter.workSpent += meter.passes - firstPass;
   context.forloop = parentloop;
   restoreLocals(locals, node.variable, outer);
   return out;
@@ -582,31 +625,58 @@ function restoreLocals(
   restore(locals, variable, outer.hadVariable, outer.variable);
 }
 
+/** How many renders are running, counting those started inside another. */
+let rendersRunning = 0;
+
+/**
+ * Starts this render's work and pass budgets. A render started from a
+ * filter, getter or toLiquid of a running one keeps counting the outer
+ * render's spending, and stops at whichever budget runs out first.
+ */
+function narrowBudgets(): void {
+  if (rendersRunning++ === 0) meter.workSpent = meter.passes = 0;
+  const ceiling = meter.workSpent + limits.work;
+  if (ceiling < meter.workCeiling) {
+    meter.workCeiling = ceiling;
+    meter.workLimit = limits.work;
+  }
+  meter.passCeiling = Math.min(
+    meter.passCeiling,
+    meter.passes + limits.iterations
+  );
+}
+
 /**
  * Renders `nodes` with `variables`. Throws LiquidRenderError, or
- * LiquidLimitError when data nests too deeply, output grows too long or
- * loops pass too often, positioned at the output, branch or loop being
- * evaluated.
+ * LiquidLimitError when data nests too deeply, output grows too long, loops
+ * pass too often or the work runs out, positioned at the output, branch,
+ * loop or filter being evaluated.
  */
 export function render(nodes: Node[], variables: object): string {
   // A getter or function can render another template while this one is
-  // evaluating, so the position is put back however this render ends.
+  // evaluating, so what it changes is put back however this render ends.
   const { line, column } = position;
   const { items } = itemUsage;
+  const { workCeiling, passCeiling, workLimit } = meter;
   itemUsage.items = 0;
+  narrowBudgets();
   try {
     return renderNodes(nodes, {
       variables,
       locals: Object.create(null) as Record<string, unknown>,
       assigns: undefined,
-      usage: { iterations: 0, length: 0 },
+      usage: { length: 0 },
       forloop: undefined,
       interrupt: undefined,
       resumeAt: Object.create(null) as Record<string, number | bigint>,
     });
   } finally {
+    rendersRunning--;
     position.line = line;
     position.column = column;
     itemUsage.items = items;
+    meter.workCeiling = workCeiling;
+    meter.passCeiling = passCeiling;
+    meter.workLimit = workLimit;
   }
 }

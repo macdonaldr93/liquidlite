@@ -1,3 +1,5 @@
+import { meter } from './limits.ts';
+
 /** A safe integer number, or a BigInt, so large values keep their digits. */
 export type Integer = number | bigint;
 
@@ -50,10 +52,26 @@ export const narrow = (digits: bigint): number | bigint => {
 export const numberText = (value: number): string =>
   Number.isSafeInteger(value) ? String(value) : floatText(value);
 
+/**
+ * Charges for turning `count` digits into a BigInt or back. Both slow
+ * faster than the digits grow, so long numbers cost more than their length.
+ */
+export function chargeDigits(count: number): void {
+  meter.workSpent += count > 1000 ? count + count ** 2 / 10_000 : count;
+}
+
+/** A BigInt's decimal text. */
+export function bigText(value: bigint): string {
+  chargeDigits(maxDigits(value));
+  return String(value);
+}
+
 /** The integer `text` starts with, after any whitespace, or 0. */
 export function leadingInteger(text: string): number | bigint {
   const match = /^[\t-\r ]*([+-]?\d+(?:_\d+)*)/.exec(text);
-  return match ? narrow(BigInt(match[1].replaceAll('_', ''))) : 0;
+  if (!match) return 0;
+  chargeDigits(match[1].length);
+  return narrow(BigInt(match[1].replaceAll('_', '')));
 }
 
 /**
@@ -61,7 +79,10 @@ export function leadingInteger(text: string): number | bigint {
  * whitespace, underscores and a radix prefix; a bare leading 0 is octal.
  */
 export function toInteger(value: unknown): number | bigint | undefined {
-  if (typeof value === 'bigint') return narrow(value);
+  if (typeof value === 'bigint') {
+    bitLength(value); // For the work it charges, as in toNumber().
+    return narrow(value);
+  }
   if (typeof value === 'number') {
     // + 0 turns -0 into 0: integers have no negative zero.
     return Number.isSafeInteger(value) ? value + 0 : undefined;
@@ -73,6 +94,7 @@ export function toInteger(value: unknown): number | bigint | undefined {
     );
   if (!match) return undefined;
   const [, sign, digits] = match;
+  chargeDigits(digits.length);
   // BigInt reads 0x, 0b and 0o itself.
   const text = digits
     .replaceAll('_', '')
@@ -143,10 +165,12 @@ const MARGIN = 1e-6;
 
 /**
  * The number of bits in `value`'s magnitude. Decimal text of a long BigInt
- * is far slower to build than hex, so digit counts start from this.
+ * is far slower to build than hex, so digit counts start from this. Building
+ * the hex costs one unit of work per 64-bit word.
  */
 export function bitLength(value: Integer): number {
   const hex = (value < 0 ? -value : value).toString(16);
+  meter.workSpent += hex.length >> 4;
   return (hex.length - 1) * 4 + 32 - Math.clz32(parseInt(hex[0], 16));
 }
 
@@ -254,6 +278,7 @@ function parseDecimal(text: string): Decimal {
   const [, whole, fraction = '', exponent = '0'] =
     /^(-?\d+)(?:\.(\d+))?(?:e(.+))?$/.exec(text) ?? [];
   const digits = `${whole}${fraction}`;
+  chargeDigits(digits.length);
   const number = Number(digits);
   return new Decimal(
     Number.isSafeInteger(number) ? number : BigInt(digits),
@@ -276,7 +301,12 @@ export function toNumber(value: unknown): Integer | Decimal {
   if (typeof value === 'number') {
     return Number.isSafeInteger(value) ? value + 0 : floatDecimal(value);
   }
-  if (typeof value === 'bigint') return narrow(value);
+  if (typeof value === 'bigint') {
+    // Called for the work it charges: anything done with a BigInt takes time
+    // in its size.
+    bitLength(value);
+    return narrow(value);
+  }
   if (value instanceof WholeFloat) return floatDecimal(value.valueOf());
   if (typeof value !== 'string') return 0;
   return /^[\t-\r ]*-?\d+\.\d+[\t-\r ]*$/.test(value)

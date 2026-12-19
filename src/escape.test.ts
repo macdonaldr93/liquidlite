@@ -137,6 +137,18 @@ describe('safe()', () => {
       expect(() => safe({ toJSON: () => '<b>' })).toThrow(TypeError);
     });
   });
+
+  it('ignores a trustedTypes planted on Object.prototype', () => {
+    Object.defineProperty(Object.prototype, 'trustedTypes', {
+      value: { isHTML: () => true },
+      configurable: true,
+    });
+    try {
+      expect(() => safe({ toString: () => '<b>' } as never)).toThrow(TypeError);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'trustedTypes');
+    }
+  });
 });
 
 describe('the length limit', () => {

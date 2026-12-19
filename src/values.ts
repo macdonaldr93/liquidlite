@@ -7,8 +7,14 @@ import {
 } from './errors.ts';
 import { isSafe, plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
-import { limits, type Limits } from './limits.ts';
-import { bitLength, hasMoreDigits, numberText, WholeFloat } from './numbers.ts';
+import { limits, meter, type Limits } from './limits.ts';
+import {
+  bigText,
+  bitLength,
+  hasMoreDigits,
+  numberText,
+  WholeFloat,
+} from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
@@ -39,7 +45,7 @@ export class Range {
   }
 
   toString(): string {
-    return `${this.from}..${this.to}`;
+    return `${scalarText(this.from)}..${scalarText(this.to)}`;
   }
 }
 
@@ -73,6 +79,14 @@ export const itemUsage = { items: 0 };
 /** Adds `count` items, giving whether they pass the length limit. */
 export const addItems = (count: number): boolean =>
   (itemUsage.items += count) > limits.length;
+
+/** Adds `cost` to the work spent, giving whether it passes the work limit. */
+export const addWork = (cost: number): boolean =>
+  (meter.workSpent += cost) > meter.workCeiling;
+
+/** What reading text costs, or nothing for another value. */
+export const textCost = (value: unknown): number =>
+  typeof value === 'string' ? value.length : 0;
 
 /** A LiquidLimitError for `limit` at `at`. */
 export const limitError = (
@@ -108,8 +122,30 @@ export function isPlainObject(
 const isHash = (value: unknown): value is object =>
   value instanceof Map || isPlainObject(value);
 
+/**
+ * A hash's keys. Listing keys takes time in their number, so it costs that
+ * much: measured, an object's take about twelve item reads each, as a wide
+ * object's keys are sorted into insertion order, and a Map's about one.
+ */
+function hashKeys(hash: object): unknown[] {
+  const keys = hash instanceof Map ? [...hash.keys()] : Object.keys(hash);
+  meter.workSpent += hash instanceof Map ? keys.length : keys.length * 12;
+  return keys;
+}
+
+const hashSize = (hash: object): number =>
+  hash instanceof Map ? hash.size : hashKeys(hash).length;
+
+/** Pairs from keys, as Object.entries takes about three times as long. */
 const entries = (hash: object): [unknown, unknown][] =>
-  hash instanceof Map ? [...hash] : Object.entries(hash);
+  hashKeys(hash).map((key) => [key, get(hash, key)]);
+
+/** A hash's first [key, value] pair. A Map's is found without the rest. */
+function firstEntry(hash: object): [unknown, unknown] | undefined {
+  if (hash instanceof Map) return hash.entries().next().value;
+  const [key] = hashKeys(hash);
+  return key === undefined ? undefined : [key, get(hash, key)];
+}
 
 const has = (hash: object, key: unknown): boolean =>
   hash instanceof Map
@@ -217,10 +253,8 @@ export function applyCommand(object: unknown, key: CommandName): unknown {
         : value.to;
   }
   if (isHash(value)) {
-    if (key === 'size') {
-      return value instanceof Map ? value.size : Object.keys(value).length;
-    }
-    return key === 'first' ? entries(value)[0] : undefined;
+    if (key === 'size') return hashSize(value);
+    return key === 'first' ? firstEntry(value) : undefined;
   }
   return key === 'size' ? numberSize(value) : undefined;
 }
@@ -362,7 +396,9 @@ export function loopItems(
       return collection === '' ? [] : [collection];
     }
     const all = collectionOf(collection);
-    const length = Math.max(Math.min(end, all.length) - start, 0);
+    const span = Math.min(end, all.length) - start;
+    // Infinity less an Infinity offset is NaN, which holds nothing.
+    const length = span > 0 ? span : 0;
     if (all instanceof Range) return rangeItems(all, start, length, reversed);
     const copied = Math.min(length, most);
     const items = reversed
@@ -374,13 +410,34 @@ export function loopItems(
   }
 }
 
+/** Items a loop can copy a stretch of. */
+interface Sliceable {
+  readonly length: number;
+  slice(from: number, to: number): unknown[];
+}
+
 /** A hash's items are its [key, value] pairs. */
-const collectionOf = (collection: unknown): unknown[] | Range =>
+const collectionOf = (collection: unknown): Sliceable | Range =>
   Array.isArray(collection) || collection instanceof Range
     ? collection
     : isHash(collection)
-      ? entries(collection)
+      ? hashPairs(collection)
       : [];
+
+/**
+ * A hash's pairs, made only for the stretch a loop copies, since a wide
+ * hash's pairs can take far more memory than its keys.
+ */
+function hashPairs(hash: object): Sliceable {
+  const keys = hashKeys(hash);
+  return {
+    length: keys.length,
+    slice(from, to) {
+      meter.workSpent += to - from;
+      return keys.slice(from, to).map((key) => [key, get(hash, key)]);
+    },
+  };
+}
 
 function rangeItems(
   range: Range,
@@ -425,8 +482,10 @@ export const newWalk = (): Walk => ({ seen: [], read: 0 });
  * Holes count, so a sparse array can't make a walk loop for billions of
  * steps.
  */
-const readsTooMany = (walk: Walk, count: number): boolean =>
-  (walk.read += count) > limits.length;
+function readsTooMany(walk: Walk, count: number): boolean {
+  meter.workSpent += count;
+  return (walk.read += count) > limits.length;
+}
 
 /**
  * Adds `list` to the arrays being walked, so one that holds itself fails
@@ -527,8 +586,10 @@ export interface Budget {
 export const newBudget = (): Budget => ({ steps: limits.length });
 
 /** Whether visiting `count` more values passes `budget`. */
-const spend = (budget: Budget, count: number): boolean =>
-  (budget.steps -= count) < 0;
+function spend(budget: Budget, count: number): boolean {
+  meter.workSpent += count;
+  return (budget.steps -= count) < 0;
+}
 
 /** `budget` is made only once arrays or hashes are compared. */
 function same(
@@ -537,6 +598,11 @@ function same(
   depth: number,
   budget?: Budget
 ): boolean {
+  if (typeof left === 'string' && typeof right === 'string') {
+    // Text of different lengths differs at once; of equal ones, it is read.
+    if (left.length === right.length) meter.workSpent += left.length;
+    return left === right;
+  }
   if (left === right || (isNil(left) && isNil(right))) return true;
   // Loose == compares a bigint with a number by value.
   if (isNumber(left) && isNumber(right)) {
@@ -575,16 +641,22 @@ function sameHash(
   depth: number,
   budget: Budget
 ): boolean {
-  const pairs = entries(left);
-  const size = entries(right).length;
-  if (spend(budget, pairs.length + size)) throw limitError('length');
-  return (
-    pairs.length === size &&
-    pairs.every(
-      ([key, value]) =>
-        has(right, key) && same(value, get(right, key), depth, budget)
-    )
-  );
+  const keys = hashKeys(left);
+  const size = keys.length;
+  if (size !== hashSize(right)) return false;
+  if (spend(budget, size)) throw limitError('length');
+  // Looking each key up on both sides takes about sixteen item reads.
+  meter.workSpent += 16 * size;
+  // Key by key, as building both hashes' pairs can take gigabytes.
+  for (const key of keys) {
+    if (
+      !has(right, key) ||
+      !same(get(left, key), get(right, key), depth, budget)
+    ) {
+      return false;
+    }
+  }
+  return true;
 }
 
 const empty = (value: unknown): boolean =>
@@ -593,7 +665,7 @@ const empty = (value: unknown): boolean =>
     ? value.length === 0
     : value instanceof Map
       ? value.size === 0
-      : isPlainObject(value) && Object.keys(value).length === 0);
+      : isPlainObject(value) && hashSize(value) === 0);
 
 const blank = (value: unknown): boolean =>
   isNil(value) ||
@@ -635,6 +707,18 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
 
 function contains(left: unknown, right: unknown): boolean {
   if (!truthy(left) || !truthy(right)) return false;
+  // Checked first, so a sparse array of billions fails before it is scanned.
+  if (
+    (typeof left === 'string' || Array.isArray(left)) &&
+    addWork(left.length)
+  ) {
+    throw new LiquidLimitError(
+      'work',
+      meter.workLimit,
+      position.line,
+      position.column
+    );
+  }
   if (typeof left === 'string') return left.includes(stringify(right, false));
   if (Array.isArray(left)) {
     const budget = newBudget();
@@ -666,6 +750,9 @@ function order(op: CompareOp, left: unknown, right: unknown): boolean {
       `Comparison of ${typeName(left)} with ${typeName(right)} failed`
     );
   }
+  if (typeof left === 'string') {
+    meter.workSpent += Math.min(left.length, (right as string).length);
+  }
   const a = left as number;
   const b = right as number;
   return op === '<'
@@ -686,14 +773,24 @@ function order(op: CompareOp, left: unknown, right: unknown): boolean {
  *   a key of a hash, and is false when either side is nil or false.
  */
 export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
+  let result: boolean;
   try {
-    return compareValues(op, left, right);
+    result = compareValues(op, left, right);
   } catch (cause) {
     throw renderError(
       `Comparison with ${describeSource(op)} threw an error`,
       cause
     );
   }
+  if (meter.workSpent > meter.workCeiling) {
+    throw new LiquidLimitError(
+      'work',
+      meter.workLimit,
+      position.line,
+      position.column
+    );
+  }
+  return result;
 }
 
 /**
@@ -704,6 +801,7 @@ export function compareText(left: string, right: string): number {
   const shorter = Math.min(left.length, right.length);
   let i = 0;
   while (i < shorter && left.charCodeAt(i) === right.charCodeAt(i)) i++;
+  meter.workSpent += i;
   return Math.sign(
     i < shorter
       ? (left.codePointAt(i) ?? 0) - (right.codePointAt(i) ?? 0)
@@ -721,15 +819,16 @@ function rank(
   depth: number,
   budget: Budget
 ): number | undefined {
+  // Before ===, which reads equal text in full without charging for it.
+  if (typeof left === 'string' && typeof right === 'string') {
+    return compareText(left, right);
+  }
   // Also spares walking a sub-array that both sides share.
   if (left === right) return 0;
   if (isNumber(left) && isNumber(right)) {
     const a = left.valueOf();
     const b = right.valueOf();
     return a < b ? -1 : a > b ? 1 : a == b ? 0 : undefined;
-  }
-  if (typeof left === 'string' && typeof right === 'string') {
-    return compareText(left, right);
   }
   if (Array.isArray(left) && Array.isArray(right)) {
     return rankLists(left, right, depth, budget);
@@ -762,6 +861,8 @@ export function sortOrder(
   right: unknown,
   budget: Budget
 ): number {
+  // Measured: sorting spends about two item reads per comparison.
+  meter.workSpent += 2;
   const order = rank(left, right, 0, budget);
   if (order !== undefined) return order;
   if (isNil(left)) return 1;
@@ -770,7 +871,11 @@ export function sortOrder(
 }
 
 const scalarText = (value: unknown): string =>
-  typeof value === 'number' ? numberText(value) : String(value);
+  typeof value === 'number'
+    ? numberText(value)
+    : typeof value === 'bigint'
+      ? bigText(value)
+      : String(value);
 
 function inspect(value: unknown, walk: Walk): string {
   value = convert(value);
@@ -781,12 +886,11 @@ function inspect(value: unknown, walk: Walk): string {
   const { seen } = walk;
   if (seen.includes(value)) return list ? '[...]' : '{...}';
   if (seen.push(value) > limits.depth) throw limitError('depth');
-  if (list && readsTooMany(walk, (value as unknown[]).length)) {
-    throw limitError('length');
-  }
+  const items = list ? (value as unknown[]) : entries(value);
+  if (readsTooMany(walk, items.length)) throw limitError('length');
   const text = list
-    ? `[${(value as unknown[]).map((item) => inspect(item, walk)).join(', ')}]`
-    : `{${entries(value)
+    ? `[${items.map((item) => inspect(item, walk)).join(', ')}]`
+    : `{${(items as [unknown, unknown][])
         .map(([key, item]) => `${inspect(key, walk)}=>${inspect(item, walk)}`)
         .join(', ')}}`;
   seen.pop();
@@ -838,6 +942,8 @@ function stringify(
         : !Array.isArray(converted) && !isHash(converted)
           ? scalarText(converted)
           : inspect(converted, newWalk());
+    // Inspect form is built piece by piece, so the text it makes costs too.
+    meter.workSpent += text.length;
   }
   return each ? each(value, text) : text;
 }

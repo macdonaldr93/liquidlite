@@ -10,16 +10,44 @@ export interface Limits {
    * Default 100, from 1 to 1000.
    */
   depth: number;
-  /** Loop passes per render, nested loops included. Default 100,000. */
+  /**
+   * Loop passes per render, nested loops and renders started inside it
+   * included. Default 100,000.
+   */
   iterations: number;
   /**
    * The length of any one value created, the output included. Default
-   * 10,000,000. Above MAX_LENGTH, Infinity included, it is MAX_LENGTH.
+   * 10,000,000. Above MAX_LENGTH, Infinity included, it is MAX_LENGTH. Also
+   * caps the template's own length.
    */
   length: number;
-  /** Work done per render, once its counting lands. Default 100,000,000. */
+  /**
+   * Work per render. Each output, condition tested, loop pass and filter
+   * call costs one unit, plus one per character, item or key it reads or
+   * makes; listing a wide object's keys, and arithmetic on very large
+   * numbers, cost more. A render started inside another counts toward both.
+   * Default 100,000,000.
+   */
   work: number;
 }
+
+/**
+ * Work and loop passes spent so far, and the totals at which the running
+ * renders stop. A render started inside another keeps adding to the same
+ * counts, so it can't spend more than the outer one has left.
+ *
+ * Reads and comparisons only add to `workSpent`, which stays cheap; the next
+ * output, branch, pass, filter call or comparison checks it. Until then the
+ * work is held back by the length limit, which caps any one operation.
+ */
+export const meter = {
+  workSpent: 0,
+  workCeiling: Infinity,
+  passes: 0,
+  passCeiling: Infinity,
+  /** The work limit `workCeiling` came from, which errors report. */
+  workLimit: Infinity,
+};
 
 /** The longest string the engine can hold. */
 export const MAX_LENGTH = 2 ** 29 - 24;

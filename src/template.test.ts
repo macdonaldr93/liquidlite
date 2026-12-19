@@ -127,6 +127,35 @@ describe('the template cache', () => {
     expect(parses()).toBe(10);
   });
 
+  it('keeps templates up to 256,000 characters, and renders longer ones uncached', () => {
+    const sized = (length: number) => {
+      const template = fresh('');
+      return template + 'x'.repeat(length - template.length);
+    };
+    const longest = sized(256_000);
+    render(longest);
+    expect(render(longest)).toBe(longest);
+    expect(parses()).toBe(1);
+    const tooLong = sized(256_001);
+    render(tooLong);
+    expect(render(tooLong)).toBe(tooLong);
+    expect(parses()).toBe(3);
+  });
+
+  it('keeps at most 4,000,000 characters of source, dropping the least recently used', () => {
+    const templates = Array.from({ length: 17 }, () =>
+      fresh('x'.repeat(249_000))
+    );
+    for (const template of templates.slice(0, 16)) render(template);
+    render(templates[0]);
+    expect(parses()).toBe(16);
+    render(templates[16]);
+    render(templates[0]);
+    expect(parses()).toBe(17);
+    render(templates[1]);
+    expect(parses()).toBe(18);
+  });
+
   it('reads inline options afresh on each call', () => {
     const template = fresh('{{ html }}');
     const options = { escape: false };
@@ -226,32 +255,32 @@ describe('limits', () => {
   });
 
   it('applies length while rendering', () => {
-    const short = compile('{{ s }}', { limits: { length: 3 } });
-    expect(short({ s: 'abc' })).toBe('abc');
-    const error = thrown(() => short({ s: 'abcd' }));
-    expect(error).toMatchObject({ limit: 'length', max: 3 });
+    const short = compile('{{ s }}', { limits: { length: 7 } });
+    expect(short({ s: 'abcdefg' })).toBe('abcdefg');
+    const error = thrown(() => short({ s: 'abcdefgh' }));
+    expect(error).toMatchObject({ limit: 'length', max: 7 });
   });
 
   it('are fixed when the template compiles', () => {
-    const limits = { length: 3 };
+    const limits = { length: 7 };
     const short = compile('{{ s }}', { limits });
     limits.length = 100;
-    expect(() => short({ s: 'abcd' })).toThrow(LiquidLimitError);
+    expect(() => short({ s: 'abcdefgh' })).toThrow(LiquidLimitError);
   });
 
   it('are restored after a render, even one that throws', () => {
-    const short = compile('{{ s }}', { limits: { length: 3 } });
-    expect(() => short({ s: 'abcd' })).toThrow(LiquidLimitError);
-    expect(render('{{ s }}', { s: 'abcd' })).toBe('abcd');
+    const short = compile('{{ s }}', { limits: { length: 7 } });
+    expect(() => short({ s: 'abcdefgh' })).toThrow(LiquidLimitError);
+    expect(render('{{ s }}', { s: 'abcdefgh' })).toBe('abcdefgh');
   });
 
   it('belong to each template when one renders inside another', () => {
-    const short = compile('{{ s }}', { limits: { length: 3 } });
+    const short = compile('{{ s }}', { limits: { length: 7 } });
     const outer = compile('{{ s | short }}-{{ long }}', {
       filters: { short: (s: unknown) => short({ s }) },
     });
     expect(outer({ s: 'ab', long: 'abcdef' })).toBe('ab-abcdef');
-    expect(() => outer({ s: 'abcd' })).toThrow(LiquidLimitError);
+    expect(() => outer({ s: 'abcdefgh' })).toThrow(LiquidLimitError);
   });
 });
 
