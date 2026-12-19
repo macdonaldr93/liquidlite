@@ -92,6 +92,20 @@ export function bestTime(fn: () => unknown, runs = 3): number {
   return fastest;
 }
 
+/**
+ * How many times longer the work `setup(factor * n)` returns takes than the
+ * work `setup(n)` returns. Absolute times vary by machine, so timing tests
+ * bound this instead: linear work gives about `factor`.
+ */
+export function growthRatio(
+  setup: (n: number) => () => unknown,
+  n: number,
+  factor = 10
+): number {
+  const small = bestTime(setup(n));
+  return bestTime(setup(factor * n)) / small;
+}
+
 /** The area names, one per file in test/shopify/cases. */
 export function goldenAreas(): string[] {
   return readdirSync(new URL('cases/', shopifyDir))

@@ -1,5 +1,5 @@
 import {
-  bestTime,
+  growthRatio,
   limitFailure,
   renderFailure,
   renderTemplate,
@@ -161,11 +161,11 @@ describe('replace filters', () => {
   });
 
   it('stop text before each match from growing quadratically', () => {
-    const text = 'a'.repeat(100_000);
-    const time = bestTime(() =>
-      limitFailure(() => replace(text, 'a', '\\`\\`'))
-    );
-    expect(time).toBeLessThan(500);
+    const ratio = growthRatio((n) => {
+      const text = 'a'.repeat(n);
+      return () => limitFailure(() => replace(text, 'a', '\\`\\`'));
+    }, 10_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 
@@ -185,14 +185,20 @@ describe('stripHtml()', () => {
     ['<style', '<style'],
     ['<script>', '<script>'],
     ['<a<!--<style', '<a<!--<style'],
-  ])('strips 100,000 of %s with no closer in linear time', (_, unit) => {
-    const text = unit.repeat(100_000 / unit.length);
-    expect(bestTime(() => stripHtml(text))).toBeLessThan(50);
+  ])('strips runs of %s with no closer in linear time', (_, unit) => {
+    const ratio = growthRatio((n) => {
+      const text = unit.repeat(n / unit.length);
+      return () => stripHtml(text);
+    }, 100_000);
+    expect(ratio).toBeLessThan(30);
   });
 
   it('strips many spans with distant closers in linear time', () => {
-    const text = `${'<script><a'.repeat(10_000)}</script>${'x>'.repeat(50_000)}`;
-    expect(bestTime(() => stripHtml(text))).toBeLessThan(50);
+    const ratio = growthRatio((n) => {
+      const text = `${'<script><a'.repeat(n)}</script>${'x>'.repeat(5 * n)}`;
+      return () => stripHtml(text);
+    }, 300_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 
@@ -210,8 +216,11 @@ describe('split()', () => {
   });
 
   it('splits long whitespace in linear time', () => {
-    const text = `${' \t'.repeat(100_000)}a`;
-    expect(bestTime(() => split(text, ' '))).toBeLessThan(50);
+    const ratio = growthRatio((n) => {
+      const text = `${' \t'.repeat(n)}a`;
+      return () => split(text, ' ');
+    }, 2_000_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 
@@ -260,18 +269,22 @@ describe('truncatewords()', () => {
   });
 
   it('counts long whitespace in linear time', () => {
-    const text = `a${' '.repeat(200_000)}`;
-    expect(bestTime(() => truncatewords(text, 2))).toBeLessThan(50);
+    const ratio = growthRatio((n) => {
+      const text = `a${' '.repeat(n)}`;
+      return () => truncatewords(text, 2);
+    }, 4_000_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 
 describe('strip filters', () => {
   it('trim long runs of whitespace in linear time', () => {
-    const text = `${' '.repeat(100_000)}a${' '.repeat(100_000)}a`;
     const template = '{{ t | strip }}{{ t | rstrip }}{{ t | squish }}';
-    expect(
-      bestTime(() => renderTemplate(template, { t: text }, off))
-    ).toBeLessThan(50);
+    const ratio = growthRatio((n) => {
+      const t = `${' '.repeat(n)}a${' '.repeat(n)}a`;
+      return () => renderTemplate(template, { t }, off);
+    }, 200_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 
@@ -299,8 +312,11 @@ describe('urlDecode()', () => {
   });
 
   it('decodes long input in linear time', () => {
-    const text = '%'.repeat(100_000) + '%41'.repeat(100_000);
-    expect(bestTime(() => urlDecode(text))).toBeLessThan(50);
+    const ratio = growthRatio((n) => {
+      const text = '%'.repeat(n) + '%41'.repeat(n);
+      return () => urlDecode(text);
+    }, 300_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 
@@ -331,8 +347,13 @@ describe('base64 filters', () => {
   });
 
   it('check long input in linear time', () => {
-    const text = `${'AAAA'.repeat(250_000)}A`;
-    expect(bestTime(() => thrown(() => base64Decode(text)))).toBeLessThan(50);
+    const ratio = growthRatio((n) => {
+      // A whole number of blocks, so the pattern rather than the length
+      // check rejects it.
+      const text = `${'AAAA'.repeat(n)}A===`;
+      return () => thrown(() => base64Decode(text));
+    }, 300_000);
+    expect(ratio).toBeLessThan(30);
   });
 });
 

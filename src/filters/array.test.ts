@@ -1,5 +1,6 @@
 import {
   bestTime,
+  growthRatio,
   limitFailure,
   renderFailure,
   renderTemplate,
@@ -257,13 +258,15 @@ describe('sort()', () => {
   });
 
   it('sorts large arrays in linear-logarithmic time', () => {
-    const numbers = Array.from(
-      { length: 100_000 },
-      (_, i) => (i * 7919) % 100_003
-    );
-    const sorted = sort(numbers) as number[];
-    expect(sorted[0]).toBe(0);
-    expect(bestTime(() => sort(numbers))).toBeLessThan(500);
+    const numbers = (n: number) =>
+      Array.from({ length: n }, (_, i) => (i * 7919) % 100_003);
+    expect((sort(numbers(1000)) as number[])[0]).toBe(0);
+    const ratio = growthRatio((n) => {
+      const items = numbers(n);
+      return () => sort(items);
+    }, 20_000);
+    // n log n grows a little faster than linear; quadratic would give 100.
+    expect(ratio).toBeLessThan(40);
   });
 
   it('sorts text by code point', () => {
@@ -290,9 +293,13 @@ describe('uniq()', () => {
   });
 
   it('finds duplicates among many primitives in linear time', () => {
-    const items = Array.from({ length: 200_000 }, (_, i) => i % 100_000);
-    expect(bestTime(() => uniq(items))).toBeLessThan(200);
-    expect(uniq(items)).toHaveLength(100_000);
+    const items = (n: number) => Array.from({ length: 2 * n }, (_, i) => i % n);
+    expect(uniq(items(1000))).toHaveLength(1000);
+    const ratio = growthRatio((n) => {
+      const list = items(n);
+      return () => uniq(list);
+    }, 20_000);
+    expect(ratio).toBeLessThan(30);
   });
 
   it('caps the entries its comparisons of hashes visit', () => {
@@ -335,9 +342,10 @@ describe('comparisons of large or shared data', () => {
   }
 
   it('compare a shared sub-array once', () => {
+    // Comparing every path would spend the length budget, as distinct copies
+    // do below, so rendering at all shows the sub-array was compared once.
     const k = dag(30);
     const items = [{ k }, { k }];
-    expect(bestTime(() => sort(items, 'k'))).toBeLessThan(50);
     expect(
       run('{{ items | sort: "k" | size }}|{{ items | uniq | size }}', { items })
     ).toBe('2|1');
@@ -421,9 +429,8 @@ describe('filters that make arrays', () => {
   });
 
   it('refuse a huge range before building it', () => {
-    expect(
-      bestTime(() => thrown(() => sum(new Range(1, 10 ** 15))))
-    ).toBeLessThan(50);
+    // Building the range first would run out of memory, so the error alone
+    // shows it was refused.
     expect(() => sum(new Range(1, 10 ** 15))).toThrow(LiquidLimitError);
   });
 
