@@ -1,9 +1,3 @@
-// Parses the expressions inside outputs and tags: literals, variable paths,
-// ranges, filter chains and conditions. It follows Shopify's strict parser,
-// with a lexer that reads one token at a time with charCodeAt and indexOf, so
-// hostile input stays linear. Parser state lives in
-// module variables: parsing is synchronous and never re-enters itself, and
-// plain functions minify far smaller than methods.
 import { describeSource, LiquidSyntaxError } from './errors.ts';
 import { toFloat } from './numbers.ts';
 import { isSpace, isWord, lineColumn } from './tokenize.ts';
@@ -88,8 +82,10 @@ const COMMANDS = new Map<string, Command>(
   ])
 );
 
-// The markup being parsed is [offset, markupEnd) in template, and every
-// position is an offset into template.
+// Parser state lives in module variables: parsing is synchronous and never
+// re-enters itself, and plain functions minify far smaller than methods. The
+// markup being parsed is [offset, markupEnd) in template, and every position
+// is an offset into template.
 let template = '';
 let offset = 0;
 let markupEnd = 0;
@@ -135,69 +131,100 @@ function expectedToken(what: string): LiquidSyntaxError {
 function lex(): number {
   const previous = type;
   last = pos;
-  while (isSpace(char(pos))) pos++;
+  pos = skipSpace(pos);
   start = pos;
   if (pos >= markupEnd) return (type = -1 /* end */);
   const code = char(pos++);
-  const next = char(pos);
+  // Errors quote the token, which needs a type other than end.
   type = code;
-  if (isDigit(code) || (code === 0x2d /* - */ && isDigit(next))) {
-    // -?\d+(\.\d+)?, so `1.` and `1..3` leave the dots for later tokens.
-    while (isDigit(char(pos))) pos++;
-    if (char(pos) === 0x2e /* . */ && isDigit(char(pos + 1))) {
-      pos++;
-      while (isDigit(char(pos))) pos++;
-    }
-    type = -3; /* number */
-  } else if (code === 0x2e /* . */) {
-    if (next === 0x2e /* . */) {
-      pos++;
-      type = -6; /* .. */
-    }
-  } else if (code === 0x3d /* = */ || code === 0x21) {
-    // = and ! only start == and !=.
-    if (next !== 0x3d /* = */) throw unexpectedToken();
-    pos++;
-    type = -5; /* comparison */
-  } else if (code === 0x3c /* < */ || code === 0x3e /* > */) {
-    if (
-      next === 0x3d /* = */ ||
-      (code === 0x3c /* < */ && next === 0x3e) /* > */
-    )
-      pos++;
-    type = -5; /* comparison */
+  if (isDigit(code) || (code === 0x2d /* - */ && isDigit(char(pos)))) {
+    type = lexNumber();
   } else if (code === 0x22 || code === 0x27) {
-    // Liquid strings have no escapes: the next matching quote ends them.
-    const close = template.indexOf(template[start], pos);
-    if (close === -1 || close >= markupEnd) {
-      throw syntaxError(
-        start,
-        `String ${describeSource(template.slice(start, markupEnd))} was not closed`
-      );
-    }
-    pos = close + 1;
-    type = -4; /* string */
-  } else if (
-    ((code | 0x20) >= 0x61 && (code | 0x20) <= 0x7a) ||
-    code === 0x5f
-  ) {
-    // [a-zA-Z_][\w-]*\?
-    while (isWord(char(pos)) || char(pos) === 0x2d /* - */) {
-      pos++;
-    }
-    if (char(pos) === 0x3f /* ? */) pos++;
-    // contains is an operator unless it follows a dot.
-    type =
-      previous !== 0x2e /* . */ && pos - start === 8 && text() === 'contains'
-        ? -5 /* comparison */
-        : -2; /* name */
-    // A lone ? or - lexes as punctuation that no rule accepts.
-  } else if (!'|:,[]()?-'.includes(template[start])) {
-    // Quote a whole surrogate pair.
-    if (code >= 0xd800 && code < 0xdc00 && pos < markupEnd) pos++;
-    throw unexpectedToken();
+    type = lexString();
+  } else if (isNameStart(code)) {
+    type = lexWord(previous);
+  } else if (code === 0x2e /* . */) {
+    type = lexDot();
+  } else if (code === 0x3d || code === 0x21 || code === 0x3c || code === 0x3e) {
+    // = ! < >
+    type = lexComparison(code);
+  } else {
+    type = lexPunctuation(code);
   }
   return type;
+}
+
+/** The first offset from `at` that isn't a space. */
+function skipSpace(at: number): number {
+  while (isSpace(char(at))) at++;
+  return at;
+}
+
+function skipDigits(): void {
+  while (isDigit(char(pos))) pos++;
+}
+
+/** -?\d+(\.\d+)?, so `1.` and `1..3` leave the dots for later tokens. */
+function lexNumber(): number {
+  skipDigits();
+  if (char(pos) === 0x2e /* . */ && isDigit(char(pos + 1))) {
+    pos++;
+    skipDigits();
+  }
+  return -3; /* number */
+}
+
+/** Liquid strings have no escapes: the next matching quote ends them. */
+function lexString(): number {
+  const close = template.indexOf(template[start], pos);
+  if (close === -1 || close >= markupEnd) {
+    throw syntaxError(
+      start,
+      `String ${describeSource(template.slice(start, markupEnd))} was not closed`
+    );
+  }
+  pos = close + 1;
+  return -4; /* string */
+}
+
+const isNameStart = (code: number) =>
+  ((code | 0x20) >= 0x61 && (code | 0x20) <= 0x7a) || code === 0x5f;
+
+/** [a-zA-Z_][\w-]*\?, where contains is an operator unless it follows a dot. */
+function lexWord(previous: number): number {
+  while (isWord(char(pos)) || char(pos) === 0x2d /* - */) pos++;
+  if (char(pos) === 0x3f /* ? */) pos++;
+  return previous !== 0x2e /* . */ && pos - start === 8 && text() === 'contains'
+    ? -5 /* comparison */
+    : -2; /* name */
+}
+
+/** A dot, or the `..` of a range. */
+function lexDot(): number {
+  if (char(pos) !== 0x2e /* . */) return 0x2e;
+  pos++;
+  return -6; /* .. */
+}
+
+/** == and !=, as = and ! start nothing else, or <, >, <=, >= and <>. */
+function lexComparison(code: number): number {
+  const next = char(pos);
+  if (code === 0x3d /* = */ || code === 0x21 /* ! */) {
+    if (next !== 0x3d /* = */) throw unexpectedToken();
+    pos++;
+  } else if (next === 0x3d /* = */ || (code === 0x3c && next === 0x3e)) {
+    // <=, >= or <>.
+    pos++;
+  }
+  return -5; /* comparison */
+}
+
+/** A lone ? or - lexes as punctuation that no rule accepts. */
+function lexPunctuation(code: number): number {
+  if ('|:,[]()?-'.includes(template[start])) return code;
+  // Quote a whole surrogate pair.
+  if (code >= 0xd800 && code < 0xdc00 && pos < markupEnd) pos++;
+  throw unexpectedToken();
 }
 
 function begin(
@@ -358,9 +385,7 @@ function filters(): FilterCall[] {
     do {
       const token = lex();
       // A name followed by a colon is a keyword.
-      let at = pos;
-      while (isSpace(char(at))) at++;
-      if (token === -2 /* name */ && char(at) === 0x3a /* : */) {
+      if (token === -2 /* name */ && char(skipSpace(pos)) === 0x3a /* : */) {
         const name = text();
         lex();
         lex();
@@ -425,7 +450,7 @@ export interface AssignMarkup extends Output {
 export const parseAssign = parser((): AssignMarkup => {
   const name = target();
   // A lone = isn't a token, so it's read here rather than lexed.
-  while (isSpace(char(pos))) pos++;
+  pos = skipSpace(pos);
   if (char(pos) !== 0x3d /* = */) {
     lex();
     throw expectedToken('"="');
