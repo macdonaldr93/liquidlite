@@ -22,6 +22,7 @@ const INTERNAL_PROPERTIES = [
   'close',
   'collection',
   'custom',
+  'decodes',
   'digits',
   'end',
   'escapes',

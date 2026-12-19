@@ -19,10 +19,10 @@ import {
   type Output,
 } from './expression.ts';
 import {
-  DECODING,
+  builtinArity,
   ESCAPING,
   filters as builtInFilters,
-  MAX_ARGS,
+  isDecoder,
   type Filter,
   type FilterTable,
 } from './filters/index.ts';
@@ -52,10 +52,12 @@ export interface Call {
   args: Expr[];
   /** In source order; undefined when there are none. */
   keywords: [string, Expr][] | undefined;
-  /** Whether fn came from the filters option. */
+  /** Whether fn came from the filters option and isn't a built-in. */
   custom: boolean;
   /** Whether it is one of ESCAPING. */
   escapes: boolean;
+  /** Whether fn is a built-in decoder, whose result is never safe. */
+  decodes: boolean;
   /** Whether a safe input's result stays safe: see ESCAPING. */
   keepsSafe: boolean;
   /**
@@ -218,24 +220,17 @@ export function arityMessage(
 }
 
 /**
- * A built-in filter for `call`. A call with the wrong number of arguments is
- * bound to a failing filter, so the error comes only if the output renders.
+ * `fn`, or a failing filter when `call` passes it the wrong number of
+ * arguments, so the error comes only if the output renders.
  */
-function builtIn(call: FilterCall): Filter {
-  const { name, args, keywords, start } = call;
-  const fn = builtInFilters[name];
-  if (!fn) {
-    throw new LiquidSyntaxError(
-      `Unknown filter ${describeSource(name)}`,
-      lineColumn(template, start)
-    );
-  }
+function checkArity(call: FilterCall, fn: Filter): Filter {
+  const { name, args, keywords } = call;
   const min = fn.length - 1;
   const message = arityMessage(
     name,
     args.length + (keywords ? 1 : 0),
     min,
-    MAX_ARGS[name] ?? min
+    builtinArity(fn) ?? min
   );
   if (message === undefined) return fn;
   return () => {
@@ -243,21 +238,33 @@ function builtIn(call: FilterCall): Filter {
   };
 }
 
-/** Binds `call` to a custom filter, or else a built-in one. */
+/**
+ * Binds `call` to a custom filter, or else a built-in one, from the filters
+ * option or the built-in table.
+ */
 function bindFilter(call: FilterCall): Call {
   const { name, args, keywords, start } = call;
-  // The table has no prototype, so only names it was given are found.
-  const customFn = customFilters?.[name];
-  const custom = customFn !== undefined;
+  // The tables have no prototype, so only names they were given are found.
+  const given = customFilters?.[name];
+  const custom = given !== undefined && builtinArity(given) === undefined;
+  const fn = given ?? builtInFilters[name];
+  if (!fn) {
+    throw new LiquidSyntaxError(
+      `Unknown filter ${describeSource(name)}`,
+      lineColumn(template, start)
+    );
+  }
   const escapes = ESCAPING.includes(name);
+  const decoding = isDecoder(fn);
   return {
     name,
-    fn: customFn ?? builtIn(call),
+    fn: custom ? fn : checkArity(call, fn),
     args,
     keywords,
     custom,
     escapes,
-    keepsSafe: !custom && escape && !escapes && !DECODING.includes(name),
+    decodes: decoding,
+    keepsSafe: !custom && escape && !escapes && !decoding,
     start,
     template,
   };
@@ -286,8 +293,8 @@ function takesCharge(calls: Call[]): boolean {
   return calls.reduce(chargeAfter, false);
 }
 
-function chargeAfter(charge: boolean, { name, escapes, custom }: Call) {
-  return escapes || (charge && !custom && !DECODING.includes(name));
+function chargeAfter(charge: boolean, { escapes, custom, decodes }: Call) {
+  return escapes || (charge && !custom && !decodes);
 }
 
 // Parser state lives in module variables, as in expression.ts: parsing is

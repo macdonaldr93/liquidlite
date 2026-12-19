@@ -318,6 +318,15 @@ export function replaceFirst(
   return substitute(input, pattern, replacement, false);
 }
 
+// Apart from replace, as a built-in's mark gives its function one arity.
+export function remove(input: unknown, pattern: unknown): string {
+  return substitute(input, pattern, '', true);
+}
+
+export function removeFirst(input: unknown, pattern: unknown): string {
+  return substitute(input, pattern, '', false);
+}
+
 /**
  * Where `pattern` last starts in `text`, or -1. A backward KMP search, as
  * lastIndexOf can take time in the product of their lengths.

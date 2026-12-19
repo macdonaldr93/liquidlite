@@ -42,6 +42,8 @@ import {
   lstrip,
   newlineToBr,
   prepend,
+  remove,
+  removeFirst,
   removeLast,
   replace,
   replaceFirst,
@@ -82,101 +84,110 @@ function table<T>(entries: Record<string, T>): Partial<Record<string, T>> {
   return Object.freeze(Object.assign(Object.create(null) as object, entries));
 }
 
-// A built-in's required parameters, `length` less the input, are the fewest
-// positional arguments a call may pass.
-export const filters = /* @__PURE__ */ table<Filter>({
-  abs,
-  append,
-  at_least: atLeast,
-  at_most: atMost,
-  base64_decode: base64Decode,
-  base64_encode: base64Encode,
-  base64_url_safe_decode: base64UrlSafeDecode,
-  base64_url_safe_encode: base64UrlSafeEncode,
-  capitalize,
-  ceil,
-  compact,
-  concat,
-  default: defaultTo,
-  divided_by: dividedBy,
-  downcase,
-  escape,
-  escape_once: escapeOnce,
-  find,
-  find_index: findIndex,
-  first,
-  floor,
-  h: escape,
-  has,
-  join,
-  last,
-  lstrip,
-  map,
-  minus,
-  modulo,
-  newline_to_br: newlineToBr,
-  plus,
-  prepend,
-  raw,
-  reject,
-  remove: replace,
-  remove_first: replaceFirst,
-  remove_last: removeLast,
-  replace,
-  replace_first: replaceFirst,
-  replace_last: replaceLast,
-  reverse,
-  round,
-  rstrip,
-  size,
-  slice,
-  sort,
-  sort_natural: sortNatural,
-  split,
-  squish,
-  strip,
-  strip_html: stripHtml,
-  strip_newlines: stripNewlines,
-  sum,
-  times,
-  truncate,
-  truncatewords,
-  uniq,
-  upcase,
-  url_decode: urlDecode,
-  url_encode: urlEncode,
-  where,
-});
+/** Each built-in filter's most positional arguments, by function. */
+const builtins = new WeakMap<Filter, number>();
+const decoders = new WeakSet<Filter>();
 
 /**
- * The most positional arguments a filter with optional parameters takes.
- * Every other filter takes exactly its required ones.
+ * Marks `fn` as a built-in filter, which takes from `fn.length - 1` to
+ * `arity` positional arguments. A marked filter keeps built-in semantics under
+ * any name it is given, so the mark is by function, not by name.
  */
-export const MAX_ARGS = /* @__PURE__ */ table<number>({
-  compact: 1,
-  default: 2,
-  find: 2,
-  find_index: 2,
-  has: 2,
-  join: 1,
-  reject: 2,
-  replace: 2,
-  replace_first: 2,
-  round: 1,
-  slice: 2,
-  sort: 1,
-  sort_natural: 1,
-  sum: 1,
-  truncate: 2,
-  truncatewords: 2,
-  uniq: 1,
-  where: 2,
+function builtin<F extends Filter>(fn: F, arity = fn.length - 1): F {
+  builtins.set(fn, arity);
+  return fn;
+}
+
+/**
+ * Marks `fn` as a built-in whose result is never safe, since decoding escaped
+ * text can bring back the HTML that escaping took out. An escaping filter
+ * before one doesn't take charge of escaping, as the decoding undoes it.
+ * Marked by function, so a decoder renamed in the filters option still
+ * decodes.
+ */
+function decoder<F extends Filter>(fn: F): F {
+  decoders.add(fn);
+  return builtin(fn);
+}
+
+/** The most positional arguments `fn` takes, or undefined for a custom one. */
+export function builtinArity(fn: Filter): number | undefined {
+  return builtins.get(fn);
+}
+
+/** Whether `fn` is a decoder: see decoder(). */
+export function isDecoder(fn: Filter): boolean {
+  return decoders.has(fn);
+}
+
+export const filters = /* @__PURE__ */ table<Filter>({
+  abs: builtin(abs),
+  append: builtin(append),
+  at_least: builtin(atLeast),
+  at_most: builtin(atMost),
+  base64_decode: decoder(base64Decode),
+  base64_encode: builtin(base64Encode),
+  base64_url_safe_decode: decoder(base64UrlSafeDecode),
+  base64_url_safe_encode: builtin(base64UrlSafeEncode),
+  capitalize: builtin(capitalize),
+  ceil: builtin(ceil),
+  compact: builtin(compact, 1),
+  concat: builtin(concat),
+  default: builtin(defaultTo, 2),
+  divided_by: builtin(dividedBy),
+  downcase: builtin(downcase),
+  escape: builtin(escape),
+  escape_once: builtin(escapeOnce),
+  find: builtin(find, 2),
+  find_index: builtin(findIndex, 2),
+  first: builtin(first),
+  floor: builtin(floor),
+  h: builtin(escape),
+  has: builtin(has, 2),
+  join: builtin(join, 1),
+  last: builtin(last),
+  lstrip: builtin(lstrip),
+  map: builtin(map),
+  minus: builtin(minus),
+  modulo: builtin(modulo),
+  newline_to_br: builtin(newlineToBr),
+  plus: builtin(plus),
+  prepend: builtin(prepend),
+  raw: builtin(raw),
+  reject: builtin(reject, 2),
+  remove: builtin(remove),
+  remove_first: builtin(removeFirst),
+  remove_last: builtin(removeLast),
+  replace: builtin(replace, 2),
+  replace_first: builtin(replaceFirst, 2),
+  replace_last: builtin(replaceLast),
+  reverse: builtin(reverse),
+  round: builtin(round, 1),
+  rstrip: builtin(rstrip),
+  size: builtin(size),
+  slice: builtin(slice, 2),
+  sort: builtin(sort, 1),
+  sort_natural: builtin(sortNatural, 1),
+  split: builtin(split),
+  squish: builtin(squish),
+  strip: builtin(strip),
+  strip_html: builtin(stripHtml),
+  strip_newlines: builtin(stripNewlines),
+  sum: builtin(sum, 1),
+  times: builtin(times),
+  truncate: builtin(truncate, 2),
+  truncatewords: builtin(truncatewords, 2),
+  uniq: builtin(uniq, 1),
+  upcase: builtin(upcase),
+  url_decode: decoder(urlDecode),
+  url_encode: builtin(urlEncode),
+  where: builtin(where, 2),
 });
 
 /**
  * The filters that escape, or that leave escaping to the template's author.
  * With escaping on, an output whose chain has one of them after its last
- * DECODING or custom filter prints exactly what its filters return, and
+ * decoding or custom filter prints exactly what its filters return, and
  * every other output's result is escaped. This is a trap: the author who
  * writes escape owns the rest of the chain, so `{{ x | escape | append: y }}`
  * and `{{ x | escape | default: y }}` print y unescaped.
@@ -198,7 +209,7 @@ export const MAX_ARGS = /* @__PURE__ */ table<number>({
  * escaped, so with one among them all go in as plain text too, a safe value
  * as its HTML, and the result is escaped when printed. After an escaping
  * filter takes charge, the filters that follow take all as plain text, as
- * the author now owns escaping. A DECODING filter's result is never safe.
+ * the author now owns escaping. A decoder's result is never safe.
  * With escaping off nothing is made safe.
  *
  * A custom filter gets safe values as their HTML and engine values as plain
@@ -216,15 +227,4 @@ export const ESCAPING: readonly string[] = Object.freeze([
   'escape_once',
   'h',
   'raw',
-]);
-
-/**
- * The filters whose result is never safe, since decoding escaped text can
- * bring back the HTML that escaping took out. An escaping filter before one
- * of them doesn't take charge of escaping, as the decoding undoes it.
- */
-export const DECODING: readonly string[] = Object.freeze([
-  'base64_decode',
-  'base64_url_safe_decode',
-  'url_decode',
 ]);
