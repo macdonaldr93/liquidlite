@@ -173,8 +173,7 @@ interface Bounds {
 let bounds: Bounds = { digits: 0, below: 1n, above: 1n };
 
 /** Whether `value` has more than `count` decimal digits. */
-export function hasMoreDigits(value: Integer, count: number): boolean {
-  if (typeof value === 'number') return Math.abs(value) >= 10 ** count;
+export function hasMoreDigits(value: bigint, count: number): boolean {
   const magnitude = value < 0n ? -value : value;
   if (bounds.digits !== count) {
     const bits = count * LOG2_10;
