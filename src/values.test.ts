@@ -716,11 +716,13 @@ describe('toOutput()', () => {
         d: '#{x} #$x #@x #x',
       })
     ).toBe(
-      String.raw`{"a\"b"=>"q\"\\", "c"=>"\u0000\u0001\a\b\t\n\v\f\r\e\u001F\u007F\u0085\u009F` +
-        '\u00a0é' +
-        String.raw`\u2028\u2029` +
-        '😀' +
-        String.raw`", "d"=>"\#{x} \#$x \#@x #x"}`
+      [
+        String.raw`{"a\"b"=>"q\"\\", "c"=>"\u0000\u0001\a\b\t\n\v\f\r\e\u001F\u007F\u0085\u009F`,
+        '\u00a0é',
+        String.raw`\u2028\u2029`,
+        '😀',
+        String.raw`", "d"=>"\#{x} \#$x \#@x #x"}`,
+      ].join('')
     );
   });
 

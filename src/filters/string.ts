@@ -82,7 +82,7 @@ function titleCase(letter: string): string {
   // uppercasing makes it a capital Ι. Only a letter and the mark compose
   // into one title case letter; a perispomeni between them stays apart.
   if (/.\u0345/.test(letter.normalize('NFD'))) {
-    const title = upper.slice(0, -1) + '\u0345';
+    const title = `${upper.slice(0, -1)}\u0345`;
     return upper.length > 2 ? title : title.normalize('NFC');
   }
   // A letter that uppercases to several, such as ß to SS, keeps only its

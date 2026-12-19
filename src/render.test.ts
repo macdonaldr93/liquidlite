@@ -241,21 +241,19 @@ describe('render()', () => {
   describe('nesting', () => {
     const levels = 10;
     function inline(open: (i: number) => string) {
-      return (
-        Array.from({ length: levels }, (_, i) => `${open(i)}<${i}>`).join('') +
-        'x' +
-        Array.from(
-          { length: levels },
-          (_, i) => `</${levels - 1 - i}>{% endif %}`
-        ).join('')
+      const opens = Array.from(
+        { length: levels },
+        (_, i) => `${open(i)}<${i}>`
       );
+      const closes = Array.from(
+        { length: levels },
+        (_, i) => `</${levels - 1 - i}>{% endif %}`
+      );
+      return `${opens.join('')}x${closes.join('')}`;
     }
     function spread(open: (i: number) => string) {
-      return (
-        Array.from({ length: levels }, (_, i) => `${open(i)}\n`).join('') +
-        'x' +
-        '\n{%\n  endif\n%}'.repeat(levels)
-      );
+      const opens = Array.from({ length: levels }, (_, i) => `${open(i)}\n`);
+      return `${opens.join('')}x${'\n{%\n  endif\n%}'.repeat(levels)}`;
     }
 
     it('renders ten levels on one line', () => {
@@ -291,8 +289,7 @@ describe('render()', () => {
     });
 
     it('renders 100 levels', () => {
-      const template =
-        '{% if a %}'.repeat(100) + 'x' + '{% endif %}'.repeat(100);
+      const template = `${'{% if a %}'.repeat(100)}x${'{% endif %}'.repeat(100)}`;
       expect(run(template, { a: 1 })).toBe('x');
     });
   });
