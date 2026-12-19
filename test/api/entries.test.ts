@@ -103,9 +103,18 @@ describe('the core entry', () => {
     );
   });
 
-  it('has no other filter built in', () => {
+  it('has no other filter built in, and says where they are', () => {
     const error = thrown(() => core.compile('{{ x | upcase }}'));
     expect(error).toBeInstanceOf(core.LiquidSyntaxError);
+    expect((error as Error).message).toBe(
+      'Unknown filter "upcase"; built-in filters are imported from @bloombug/liquidlite/filters at line 1, column 8'
+    );
+  });
+
+  it('gives the hint for any unknown name, with filters passed in', () => {
+    expect(() =>
+      core.compile('{{ x | nope }}', { filters: { upcase: filters.upcase } })
+    ).toThrow(/^Unknown filter "nope"; built-in filters are imported from/);
   });
 
   it('renders as the default entry does when given every filter', () => {
@@ -163,7 +172,7 @@ describe('the filters entry', () => {
       expect(() => library.compile(`{{ x | ${name} }}`)).not.toThrow();
     }
     expect(() => library.compile('{{ x | nope }}')).toThrow(
-      library.LiquidSyntaxError
+      /^Unknown filter "nope" at line 1, column 8$/
     );
   });
 });

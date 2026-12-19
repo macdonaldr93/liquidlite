@@ -249,8 +249,13 @@ function bindFilter(call: FilterCall): Call {
   const custom = given !== undefined && builtinArity(given) === undefined;
   const fn = given ?? builtins[name];
   if (!fn) {
+    // Only the core entry has no more than the HTML filters built in.
+    const hint =
+      builtins === HTML
+        ? '; built-in filters are imported from @bloombug/liquidlite/filters'
+        : '';
     throw new LiquidSyntaxError(
-      `Unknown filter ${describeSource(name)}`,
+      `Unknown filter ${describeSource(name)}${hint}`,
       lineColumn(template, start)
     );
   }
