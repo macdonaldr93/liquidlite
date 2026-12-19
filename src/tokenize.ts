@@ -72,10 +72,6 @@ export function tokenize(template: string): Token[] {
   // The next {% at or after the last position asked for. Positions only move
   // forward, so each {% is found once instead of rescanning to the end.
   let nextTagOpen = -2;
-  // Text that a following {%- or {{- may trim: only text that directly
-  // precedes the tag, never a raw body, and never text with a comment or raw
-  // block between it and the tag.
-  let trimmable: TextToken | undefined;
   // Set by -}} or -%}: the next text loses its leading whitespace.
   let trimNext = false;
   // Set by outputEnd: the {{ ran into a {% before any }.
@@ -215,13 +211,27 @@ export function tokenize(template: string): Token[] {
     return bodyEnd;
   }
 
-  function pushText(start: number, end: number, raw: boolean): void {
+  /**
+   * `trimmed` marks text that a {%- or {{- directly follows, which loses its
+   * trailing whitespace. Trimmed as it's scanned, so no token is changed
+   * once pushed. A raw body, or text with a comment or raw block between it
+   * and the tag, is never trimmed.
+   */
+  function pushText(
+    start: number,
+    to: number,
+    raw: boolean,
+    trimmed = false
+  ): void {
     let from = start;
+    let end = to;
     if (trimNext && !raw) {
       while (from < end && isStripSpace(template.charCodeAt(from))) from++;
     }
+    if (trimmed) {
+      while (end > from && isStripSpace(template.charCodeAt(end - 1))) end--;
+    }
     trimNext = false;
-    trimmable = undefined;
     if (from === end) return;
     const token: TextToken = {
       type: 'text',
@@ -230,18 +240,6 @@ export function tokenize(template: string): Token[] {
     };
     if (raw) token.raw = true;
     tokens.push(token);
-    if (!raw) trimmable = token;
-  }
-
-  /** Applies a {%- or {{-: strips the end of the text just before it. */
-  function trimBefore(): void {
-    if (trimmable === undefined) return;
-    const value = trimmable.value;
-    let end = value.length;
-    while (end > 0 && isStripSpace(value.charCodeAt(end - 1))) end--;
-    if (end === 0) tokens.pop();
-    else trimmable.value = value.slice(0, end);
-    trimmable = undefined;
   }
 
   /** The first offset in [from, to) that isn't a space, or `to`. */
@@ -272,13 +270,11 @@ export function tokenize(template: string): Token[] {
     const trimLeft = template.charCodeAt(open + 2) === 0x2d; /* - */
     const trimRight =
       close - 1 >= open + 2 && template.charCodeAt(close - 1) === 0x2d; /* - */
-    if (trimLeft) trimBefore();
     pushOutput(
       open,
       trimLeft ? open + 3 : open + 2,
       trimRight ? close - 1 : close
     );
-    trimmable = undefined;
     trimNext = trimRight;
     return end;
   }
@@ -311,8 +307,6 @@ export function tokenize(template: string): Token[] {
       );
     }
     const trimRight = template.charCodeAt(close - 1) === 0x2d; /* - */
-    if (template.charCodeAt(open + 2) === 0x2d /* - */) trimBefore();
-    trimmable = undefined;
     trimNext = trimRight;
     const markupEnd = trimRight ? Math.max(end, close - 1) : close;
     // Errors from here on point at the tag name, which may be on a later line
@@ -405,7 +399,9 @@ export function tokenize(template: string): Token[] {
       pushText(at, length, false);
       break;
     }
-    if (open > at) pushText(at, open, false);
+    if (open > at) {
+      pushText(at, open, false, template.charCodeAt(open + 2) === 0x2d /* - */);
+    }
     at =
       template.charCodeAt(open + 1) === 0x25 /* % */
         ? readTag(open)

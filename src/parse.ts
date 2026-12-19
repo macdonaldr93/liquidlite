@@ -271,17 +271,9 @@ function bindFilter(call: FilterCall, binder: Binder): Call {
   };
 }
 
-/**
- * Binds an output's filters, throwing for one that doesn't exist, and
- * decides whether its result is escaped: see ESCAPING.
- */
-function bindFilters(
-  output: Output,
-  binder: Binder
-): { filters: Call[]; escape: boolean } {
-  const calls = output.filters.map((call) => bindFilter(call, binder));
-  return { filters: calls, escape: binder.escape && !takesCharge(calls) };
-}
+/** Binds an output's filters, throwing for one that doesn't exist. */
+const bindFilters = ({ filters }: Output, binder: Binder): Call[] =>
+  filters.map((call) => bindFilter(call, binder));
 
 /**
  * Whether an escaping filter comes after the last decoding or custom one. A
@@ -348,10 +340,13 @@ export function parse(
 
   function appendOutput({ offset, end }: OutputToken): void {
     const output = parseOutput(template, offset, end, locals);
+    const filters = bindFilters(output, binder);
     body.push({
       type: 'output',
       expr: output.expr,
-      ...bindFilters(output, binder),
+      filters,
+      // Escaped as it prints, unless a filter takes charge: see ESCAPING.
+      escape: escape && !takesCharge(filters),
       line,
       column,
     });
@@ -361,13 +356,13 @@ export function parse(
   /** Assigns print nothing, so they leave a block blank. */
   function appendAssign({ offset, end }: TagToken): void {
     const markup = parseAssign(template, offset, end, locals);
-    const bound = bindFilters(markup, binder);
+    const filters = bindFilters(markup, binder);
     body.push({
       type: 'assign',
       name: markup.name,
       expr: markup.expr,
-      filters: bound.filters,
-      safe: escape && !bound.escape,
+      filters,
+      safe: escape && takesCharge(filters),
       line,
       column,
     });

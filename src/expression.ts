@@ -116,9 +116,11 @@ let locals: readonly string[] = [];
 
 const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
 const text = () => template.slice(start, pos);
-/** The code at `at`, or NaN past the markup, which no character test matches. */
-const char = (at: number) =>
-  at < markupEnd ? template.charCodeAt(at) : Number.NaN;
+/**
+ * The code at `at`, or -1 past the markup, which no character test matches.
+ * -1 rather than NaN keeps every code a small integer, which compares faster.
+ */
+const char = (at: number) => (at < markupEnd ? template.charCodeAt(at) : -1);
 
 /** Ends every message, so an error quotes the markup it is about. */
 const inMarkup = () =>
@@ -143,12 +145,13 @@ function lex(): number {
   const code = char(pos++);
   // Errors quote the token, which needs a type other than end.
   type = code;
-  if (isDigit(code) || (code === 0x2d /* - */ && isDigit(char(pos)))) {
+  // Names are the most common token, so they're tested first.
+  if (isNameStart(code)) {
+    type = lexWord(previous);
+  } else if (isDigit(code) || (code === 0x2d /* - */ && isDigit(char(pos)))) {
     type = lexNumber();
   } else if (code === 0x22 || code === 0x27) {
     type = lexString();
-  } else if (isNameStart(code)) {
-    type = lexWord(previous);
   } else if (code === 0x2e /* . */) {
     type = lexDot();
   } else if (code === 0x3d || code === 0x21 || code === 0x3c || code === 0x3e) {
@@ -329,11 +332,16 @@ function path(): Expr {
     const keyword = KEYWORDS.get(name);
     if (keyword) return keyword;
   }
-  const keys: Key[] = [];
+  // The first key makes the array from a literal, sized to fit, where a
+  // push would reserve room for many: most paths have one key.
+  let keys: Key[] = [];
   for (;;) {
-    if (type === 0x2e /* . */) keys.push(dotKey());
-    else if (type === 0x5b /* [ */) keys.push(key(bracketed()));
+    let next: Key;
+    if (type === 0x2e /* . */) next = dotKey();
+    else if (type === 0x5b /* [ */) next = key(bracketed());
     else break;
+    if (keys.length === 0) keys = [next];
+    else keys.push(next);
   }
   if (typeof root !== 'string')
     return { kind: 'path', root, keys, names: locals };
