@@ -2,38 +2,45 @@ import { bestTime, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import { lineColumn, tokenize, type Token } from './tokenize.ts';
 
-const text = (value: string, start: number): Token => ({
-  type: 'text',
-  value,
-  start,
-});
-const output = (markup: string, start: number, offset: number): Token => ({
-  type: 'output',
-  start,
-  offset,
-  end: offset + markup.length,
-});
-const tag = (
+function text(value: string, start: number): Token {
+  return {
+    type: 'text',
+    value,
+    start,
+  };
+}
+function output(markup: string, start: number, offset: number): Token {
+  return {
+    type: 'output',
+    start,
+    offset,
+    end: offset + markup.length,
+  };
+}
+function tag(
   name: string,
   markup: string,
   start: number,
   offset: number
-): Token => ({
-  type: 'tag',
-  name,
-  start,
-  offset,
-  end: offset + markup.length,
-});
+): Token {
+  return {
+    type: 'tag',
+    name,
+    start,
+    offset,
+    end: offset + markup.length,
+  };
+}
 
 /**
  * Each text token as [value, start], every other token as its type: enough to
  * see what trimming, raw and comment leave behind.
  */
-const texts = (template: string) =>
-  tokenize(template).map((token) =>
+function texts(template: string) {
+  return tokenize(template).map((token) =>
     token.type === 'text' ? [token.value, token.start] : token.type
   );
+}
 
 function syntaxError(template: string): LiquidSyntaxError {
   const error = thrown(() => tokenize(template));
@@ -436,15 +443,19 @@ describe('tokenize()', () => {
   // Loose bounds: they catch quadratic scans, not small slowdowns. Each input
   // is timed at n and 10n; linear work takes about 10 times as long.
   describe('scaling', () => {
-    const time = (fn: () => void) => bestTime(fn, 5);
+    function time(fn: () => void) {
+      return bestTime(fn, 5);
+    }
 
-    const run = (template: string) => () => {
-      try {
-        tokenize(template);
-      } catch {
-        // Unclosed inputs throw; only the time matters here.
-      }
-    };
+    function run(template: string) {
+      return () => {
+        try {
+          tokenize(template);
+        } catch {
+          // Unclosed inputs throw; only the time matters here.
+        }
+      };
+    }
 
     it.each([
       ['{{', (n: number) => '{{'.repeat(n)],

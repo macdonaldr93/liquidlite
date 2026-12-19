@@ -134,8 +134,9 @@ describe('floatOf()', () => {
 });
 
 describe('decimalMath()', () => {
-  const d = (digits: number | bigint, scale: number) =>
-    new Decimal(digits, scale);
+  function d(digits: number | bigint, scale: number) {
+    return new Decimal(digits, scale);
+  }
 
   it('adds and subtracts at the finer scale', () => {
     expect(decimalMath(d(1, 1), d(2, 1), '+')).toEqual(d(3, 1));

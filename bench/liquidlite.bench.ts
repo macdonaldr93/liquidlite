@@ -19,7 +19,9 @@ const liquidjs = new Liquid({ outputEscape: 'escape' });
 const liquidjsPlain = new Liquid();
 
 /** Whitespace differs where Handlebars drops lines holding only a block. */
-const collapse = (html: string): string => html.replace(/\s+/g, ' ').trim();
+function collapse(html: string): string {
+  return html.replace(/\s+/g, ' ').trim();
+}
 
 /** Each engine's entity for a character, written the way liquidlite does. */
 const ENTITIES: [string, string][] = [
@@ -28,8 +30,9 @@ const ENTITIES: [string, string][] = [
   ['&#x3D;', '='],
   ['&#x60;', '`'],
 ];
-const sameEntities = (html: string): string =>
-  ENTITIES.reduce((out, [from, to]) => out.replaceAll(from, to), html);
+function sameEntities(html: string): string {
+  return ENTITIES.reduce((out, [from, to]) => out.replaceAll(from, to), html);
+}
 
 interface Row {
   name: string;
@@ -122,8 +125,9 @@ describe.each(SCALING)('$title', ({ title, template, variables }) => {
   });
 });
 
-const calls = (hz: number): string =>
-  hz.toLocaleString('en-US', { maximumSignificantDigits: 3 });
+function calls(hz: number): string {
+  return hz.toLocaleString('en-US', { maximumSignificantDigits: 3 });
+}
 
 afterAll(() => {
   const lines = results.flatMap(({ title, rows }) => {

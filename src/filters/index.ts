@@ -75,8 +75,9 @@ import {
 export type Filter = (input: any, ...args: any[]) => unknown;
 
 // Null-prototype, so no filter name from a template can reach a prototype.
-const table = <T>(entries: Record<string, T>): Partial<Record<string, T>> =>
-  Object.freeze(Object.assign(Object.create(null) as object, entries));
+function table<T>(entries: Record<string, T>): Partial<Record<string, T>> {
+  return Object.freeze(Object.assign(Object.create(null) as object, entries));
+}
 
 // A built-in's required parameters, `length` less the input, are the fewest
 // positional arguments a call may pass.

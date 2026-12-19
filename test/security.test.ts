@@ -111,14 +111,16 @@ describe('each limit', () => {
   });
 
   it('prices integer text past 1,000 digits by more than its length', () => {
-    const plus = (digits: number, work: number) => () =>
-      renderTemplate(
-        '{{ s | plus: 1 }}',
-        { s: '1'.repeat(digits) },
-        {
-          limits: { work },
-        }
-      );
+    function plus(digits: number, work: number) {
+      return () =>
+        renderTemplate(
+          '{{ s | plus: 1 }}',
+          { s: '1'.repeat(digits) },
+          {
+            limits: { work },
+          }
+        );
+    }
     expect(plus(100_000, 1_300_000)()).toMatch(/^1+2$/);
     limitFailure(plus(100_000, 1_000_000));
     expect(limitFailure(plus(1_000_000, 100_000_000))).toMatchObject({
@@ -159,8 +161,11 @@ describe('each limit', () => {
 });
 
 describe('the work limit', () => {
-  const wide = () =>
-    Object.fromEntries(Array.from({ length: 100_000 }, (_, i) => [`k${i}`, i]));
+  function wide() {
+    return Object.fromEntries(
+      Array.from({ length: 100_000 }, (_, i) => [`k${i}`, i])
+    );
+  }
   const long = 'x'.repeat(100_000);
   const texts = Array.from({ length: 10 }, () => 'x'.repeat(10_000));
 
@@ -426,11 +431,11 @@ describe('scaling', () => {
 
   it.each(heavy)('takes linear time for %s', (_, template) => {
     const compiled = compile(template);
-    const sample = (size: number) => {
+    function sample(size: number) {
       const s = 'a <b>c\n&'.repeat(size / 10).slice(0, size);
       const variables = { s, list: Array.from(s) };
       return bestTime(() => compiled(variables));
-    };
+    }
     sample(10_000);
     // Ten times the input; quadratic work would take a hundred times longer.
     expect(sample(90_000)).toBeLessThan(sample(9_000) * 40 + 5);
@@ -438,11 +443,13 @@ describe('scaling', () => {
 });
 
 describe('native errors', () => {
-  const throwing = (key: string | symbol) => ({
-    [key]: () => {
-      throw new TypeError('host');
-    },
-  });
+  function throwing(key: string | symbol) {
+    return {
+      [key]: () => {
+        throw new TypeError('host');
+      },
+    };
+  }
   const hostile: [string, unknown][] = [
     ['a throwing toString', throwing('toString')],
     ['a throwing valueOf', throwing('valueOf')],

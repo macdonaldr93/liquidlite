@@ -9,7 +9,9 @@ const SPECIAL_ALL = /[&<>"']/g;
 const UNESCAPED = /["'<>]|&(?![a-zA-Z]+;|#\d+;)/;
 const UNESCAPED_ALL = /["'<>]|&(?![a-zA-Z]+;|#\d+;)/g;
 const ENTITIES = ['&amp;', '&lt;', '&gt;', '&quot;', '&#39;'];
-const entity = (c: string) => ENTITIES['&<>"\''.indexOf(c)];
+function entity(c: string) {
+  return ENTITIES['&<>"\''.indexOf(c)];
+}
 
 /**
  * HTML that prints as it is. Only safe() makes one, so a plain object from
@@ -54,11 +56,14 @@ interface TrustedTypes {
  * Browsers define trustedTypes on the global object itself, so one found
  * only on a prototype was planted by polluting it.
  */
-const isTrustedHtml = (value: unknown): value is TrustedHTML =>
-  Object.hasOwn(globalThis, 'trustedTypes') &&
-  (globalThis as { trustedTypes?: TrustedTypes }).trustedTypes?.isHTML?.(
-    value
-  ) === true;
+function isTrustedHtml(value: unknown): value is TrustedHTML {
+  return (
+    Object.hasOwn(globalThis, 'trustedTypes') &&
+    (globalThis as { trustedTypes?: TrustedTypes }).trustedTypes?.isHTML?.(
+      value
+    ) === true
+  );
+}
 
 /**
  * Marks `html`, a string or a browser TrustedHTML, as safe to print
@@ -79,12 +84,14 @@ export function safe(html: string | TrustedHTML): SafeHtml {
 }
 
 /** Whether `value` came from safe(). */
-export const isSafe = (value: unknown): value is SafeHtml =>
-  made.has(value as object);
+export function isSafe(value: unknown): value is SafeHtml {
+  return made.has(value as object);
+}
 
 /** The text of a safe value; any other value as it is. */
-export const plain = (value: unknown): unknown =>
-  isSafe(value) ? value.html : value;
+export function plain(value: unknown): unknown {
+  return isSafe(value) ? value.html : value;
+}
 
 /** Escapes & < > " and ', returning `text` itself when none is present. */
 export function escapeHtml(text: string): string {
@@ -95,8 +102,9 @@ export function escapeHtml(text: string): string {
 }
 
 /** The escape filter: nil stays nil, and a safe value is returned as it is. */
-export const escape = (input: unknown): unknown =>
-  input == null || isSafe(input) ? input : escapeHtml(toText(input));
+export function escape(input: unknown): unknown {
+  return input == null || isSafe(input) ? input : escapeHtml(toText(input));
+}
 
 /**
  * The escape_once filter: as escape, but entities already present stay, and
@@ -112,4 +120,6 @@ export function escapeOnce(input: unknown): unknown {
 }
 
 /** The raw filter: its input, which the output then prints unescaped. */
-export const raw = (input: unknown): unknown => input;
+export function raw(input: unknown): unknown {
+  return input;
+}

@@ -96,8 +96,9 @@ type CompareExpr = Extract<Expr, { kind: 'compare' }>;
 type PathExpr = Extract<Expr, { kind: 'path' | 'local' }>;
 type LogicExpr = Extract<Expr, { kind: 'logic' }>;
 
-const matches = (predicate: Predicate, value: unknown): boolean =>
-  predicate.name === 'empty' ? isEmpty(value) : isBlank(value);
+function matches(predicate: Predicate, value: unknown): boolean {
+  return predicate.name === 'empty' ? isEmpty(value) : isBlank(value);
+}
 
 function at(node: { line: number; column: number }): void {
   position.line = node.line;
@@ -220,8 +221,9 @@ function evaluateCompare(
   return matched === (op === '==');
 }
 
-const evaluatePlain = (expr: Expr, context: Context): unknown =>
-  plain(evaluate(expr, context));
+function evaluatePlain(expr: Expr, context: Context): unknown {
+  return plain(evaluate(expr, context));
+}
 
 /**
  * A range bound. When both bounds are literals, each is cut to the integer
@@ -253,37 +255,46 @@ function range({ from, to }: RangeExpr, context: Context): Range {
 }
 
 /** Escapes what an output prints, item by item, except safe items. */
-const escapeItem = (item: unknown, text: string): string =>
-  isSafe(item) ? text : escapeHtml(text);
+function escapeItem(item: unknown, text: string): string {
+  return isSafe(item) ? text : escapeHtml(text);
+}
 
 type Argument = (expr: Expr, context: Context) => unknown;
 
-const keepSafe = (value: unknown): unknown =>
-  typeof value === 'string'
+function keepSafe(value: unknown): unknown {
+  return typeof value === 'string'
     ? safe(value)
     : Array.isArray(value)
       ? value.map((item: unknown) =>
           typeof item === 'string' ? safe(item) : item
         )
       : value;
+}
 
 /**
  * Whether printing `value` could give HTML that no one escaped: text, or an
  * array, hash or host object, which can hold text. A whole float or a range
  * prints only digits.
  */
-const mayHoldHtml = (value: unknown): boolean =>
-  typeof value === 'string' ||
-  (typeof value === 'object' &&
-    value !== null &&
-    !(value instanceof WholeFloat) &&
-    !(value instanceof Range));
+function mayHoldHtml(value: unknown): boolean {
+  return (
+    typeof value === 'string' ||
+    (typeof value === 'object' &&
+      value !== null &&
+      !(value instanceof WholeFloat) &&
+      !(value instanceof Range))
+  );
+}
 
 /** Where `call`'s name is, worked out only for an error. */
-const callAt = ({ template, start }: Call) => lineColumn(template, start);
+function callAt({ template, start }: Call) {
+  return lineColumn(template, start);
+}
 
 /** A custom filter's limit errors point at it, a built-in's at its tag. */
-const filterAt = (call: Call) => (call.custom ? callAt(call) : position);
+function filterAt(call: Call) {
+  return call.custom ? callAt(call) : position;
+}
 
 /**
  * The items of an array join is given, or undefined for anything else. They
@@ -320,10 +331,13 @@ function applyEscaping(call: Call, input: unknown, context: Context): unknown {
 }
 
 /** Calling then would run code the template doesn't wait for. */
-const isThenable = (value: unknown): boolean =>
-  ((typeof value === 'object' && value !== null) ||
-    typeof value === 'function') &&
-  typeof (value as { then?: unknown }).then === 'function';
+function isThenable(value: unknown): boolean {
+  return (
+    ((typeof value === 'object' && value !== null) ||
+      typeof value === 'function') &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
+}
 
 /** See ESCAPING. */
 function applyCustom(call: Call, input: unknown, context: Context): unknown {
@@ -578,10 +592,11 @@ function loopAttribute(
 }
 
 /** Where a loop starts: its offset, or where the last loop of its name ended. */
-const loopOffset = (node: ForNode, context: Context): number | bigint =>
-  node.offset === 'continue'
+function loopOffset(node: ForNode, context: Context): number | bigint {
+  return node.offset === 'continue'
     ? (context.resumeAt[node.name] ?? 0)
     : (loopAttribute(node.offset, 'Offset', context) ?? 0);
+}
 
 function renderFor(node: ForNode, context: Context): string {
   at(node);
@@ -640,22 +655,24 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
   return out;
 }
 
-const forloopFor = (
+function forloopFor(
   name: string,
   index: number,
   length: number,
   parentloop: Forloop | undefined
-): Forloop => ({
-  first: index === 0,
-  index: index + 1,
-  index0: index,
-  last: index === length - 1,
-  length,
-  name,
-  parentloop,
-  rindex: length - index,
-  rindex0: length - index - 1,
-});
+): Forloop {
+  return {
+    first: index === 0,
+    index: index + 1,
+    index0: index,
+    last: index === length - 1,
+    length,
+    name,
+    parentloop,
+    rindex: length - index,
+    rindex0: length - index - 1,
+  };
+}
 
 /**
  * Checked once per render rather than on every lookup, which costs renders

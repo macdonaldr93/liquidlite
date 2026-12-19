@@ -19,8 +19,9 @@ delete env.RUBYOPT;
 delete env.RUBYLIB;
 delete env.BUNDLE_GEMFILE;
 
-const format = (/** @type {number} */ hz) =>
-  Math.round(hz).toLocaleString('en-US').padStart(10);
+function format(/** @type {number} */ hz) {
+  return Math.round(hz).toLocaleString('en-US').padStart(10);
+}
 
 for (const [name, args] of engines) {
   console.log(name);

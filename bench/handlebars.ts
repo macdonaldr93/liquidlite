@@ -7,9 +7,12 @@ import Handlebars from 'handlebars';
  */
 export const handlebars = Handlebars.create();
 
-const text = (value: unknown): string =>
-  typeof value === 'string' ? value : String(value);
-const num = (value: unknown): number => Number(value);
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : String(value);
+}
+function num(value: unknown): number {
+  return Number(value);
+}
 
 interface Line {
   price: number;

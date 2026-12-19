@@ -15,8 +15,9 @@ import { concat, join, map, sort, sortNatural, sum, uniq } from './array.ts';
 const off = { escape: false };
 
 /** Renders with escaping off, so only the filters' results are seen. */
-const run = (template: string, variables?: object) =>
-  renderTemplate(template, variables, off);
+function run(template: string, variables?: object) {
+  return renderTemplate(template, variables, off);
+}
 
 /** Runs `fn` with the length limit at `length` and no items counted yet. */
 function withLength(length: number, fn: () => void): void {
@@ -159,9 +160,9 @@ describe('recursive and deep arrays', () => {
 
 describe('hostile data', () => {
   const boom = new Error('boom');
-  const throws = () => {
+  function throws(): never {
     throw boom;
-  };
+  }
 
   it.each([
     [
@@ -258,8 +259,9 @@ describe('sort()', () => {
   });
 
   it('sorts large arrays in linear-logarithmic time', () => {
-    const numbers = (n: number) =>
-      Array.from({ length: n }, (_, i) => (i * 7919) % 100_003);
+    function numbers(n: number) {
+      return Array.from({ length: n }, (_, i) => (i * 7919) % 100_003);
+    }
     expect((sort(numbers(1000)) as number[])[0]).toBe(0);
     const ratio = growthRatio((n) => {
       const items = numbers(n);
@@ -293,7 +295,9 @@ describe('uniq()', () => {
   });
 
   it('finds duplicates among many primitives in linear time', () => {
-    const items = (n: number) => Array.from({ length: 2 * n }, (_, i) => i % n);
+    function items(n: number) {
+      return Array.from({ length: 2 * n }, (_, i) => i % n);
+    }
     expect(uniq(items(1000))).toHaveLength(1000);
     const ratio = growthRatio((n) => {
       const list = items(n);
@@ -314,13 +318,14 @@ describe('uniq()', () => {
 });
 
 describe('comparisons of large or shared data', () => {
-  const bigHashes = (count: number) =>
-    Array.from({ length: count }, (_, i) => {
+  function bigHashes(count: number) {
+    return Array.from({ length: count }, (_, i) => {
       const hash: Record<string, number> = {};
       for (let key = 0; key < 200; key++) hash[`k${key}`] = key;
       hash.z = i;
       return hash;
     });
+  }
 
   it('stop uniq on many large hashes within one budget', () => {
     withLength(1_000_000, () => {

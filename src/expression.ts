@@ -72,10 +72,14 @@ export interface Output {
 // with a comment because esbuild keeps top-level consts as variables.
 // -1 end, -2 name, -3 number, -4 string, -5 comparison, -6 `..`.
 
-const literal = (value: unknown): Expr => ({ kind: 'literal', value });
+function literal(value: unknown): Expr {
+  return { kind: 'literal', value };
+}
 // Shared nodes are frozen so no later stage can change them for every
 // template.
-const frozen = (value: unknown) => Object.freeze(literal(value));
+function frozen(value: unknown) {
+  return Object.freeze(literal(value));
+}
 const NIL = frozen(null);
 // Two objects, so a condition can tell which keyword it read.
 const EMPTY = frozen('');
@@ -113,26 +117,36 @@ let depth = 0;
 // forloop, then its variable.
 let locals: readonly string[] = [];
 
-const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
-const text = () => template.slice(start, pos);
+function isDigit(code: number) {
+  return code >= 0x30 && code <= 0x39;
+}
+function text() {
+  return template.slice(start, pos);
+}
 /**
  * The code at `at`, or -1 past the markup, which no character test matches.
  * -1 rather than NaN keeps every code a small integer, which compares faster.
  */
-const char = (at: number) => (at < markupEnd ? template.charCodeAt(at) : -1);
+function char(at: number) {
+  return at < markupEnd ? template.charCodeAt(at) : -1;
+}
 
 /** Ends every message, so an error quotes the markup it is about. */
-const inMarkup = () =>
-  ` in ${describeSource(template.slice(offset, markupEnd))}`;
+function inMarkup() {
+  return ` in ${describeSource(template.slice(offset, markupEnd))}`;
+}
 
 function found(): string {
   return type === -1 /* end */ ? 'the end' : describeSource(text());
 }
 
-const unexpected = () => `Unexpected ${found()}${inMarkup()}`;
+function unexpected() {
+  return `Unexpected ${found()}${inMarkup()}`;
+}
 
-const expected = (what: string) =>
-  `Expected ${what} but found ${found()}${inMarkup()}`;
+function expected(what: string) {
+  return `Expected ${what} but found ${found()}${inMarkup()}`;
+}
 
 /** Moves to the next token and returns its type. */
 function lex(): number {
@@ -189,8 +203,9 @@ function lexString(): number {
   return -4; /* string */
 }
 
-const isNameStart = (code: number) =>
-  ((code | 0x20) >= 0x61 && (code | 0x20) <= 0x7a) || code === 0x5f;
+function isNameStart(code: number) {
+  return ((code | 0x20) >= 0x61 && (code | 0x20) <= 0x7a) || code === 0x5f;
+}
 
 /** [a-zA-Z_][\w-]*\?, where contains is an operator unless it follows a dot. */
 function lexWord(previous: number): number {
@@ -419,8 +434,9 @@ function range(): Expr {
   return { kind: 'range', from, to };
 }
 
-const isIntegerBound = (expr: Expr): boolean =>
-  expr.kind === 'literal' && typeof expr.value !== 'boolean';
+function isIntegerBound(expr: Expr): boolean {
+  return expr.kind === 'literal' && typeof expr.value !== 'boolean';
+}
 
 function filters(): FilterCall[] {
   const calls: FilterCall[] = [];
@@ -472,9 +488,8 @@ type Parser<T> = (
 ) => T;
 
 /** A parser of markup that `read` reads to its end. */
-const parser =
-  <T>(read: () => T): Parser<T> =>
-  (within, from, to, names = []) => {
+function parser<T>(read: () => T): Parser<T> {
+  return (within, from, to, names = []) => {
     begin(within, from, to, names);
     const result = read();
     if (type !== -1 /* end */) {
@@ -482,6 +497,7 @@ const parser =
     }
     return result;
   };
+}
 
 function output(): Output {
   const expr = type === -1 /* end */ ? NIL : expression();
@@ -622,8 +638,9 @@ export const parseFor = parser((): ForMarkup => {
 });
 
 /** Spaces inside quotes are part of the collection's markup; others are not. */
-const loopName = (variable: string, collection: string): string =>
-  `${variable}-${collection.replace(/("[^"]*"|'[^']*')|\s+/g, '$1')}`;
+function loopName(variable: string, collection: string): string {
+  return `${variable}-${collection.replace(/("[^"]*"|'[^']*')|\s+/g, '$1')}`;
+}
 
 function operand(): Expr {
   const expr = expression();

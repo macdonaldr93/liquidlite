@@ -77,10 +77,13 @@ const TEXT_PIECES = [
 ];
 const LITERAL_PIECES = ['a', 'b', ' ', ',', '<i>', '&', '$&', '$1', 'é', '😀'];
 
-const join = (parts: readonly string[]): string => parts.join('');
+function join(parts: readonly string[]): string {
+  return parts.join('');
+}
 
-const pieces = (from: readonly string[], maxLength: number) =>
-  fc.array(fc.constantFrom(...from), { maxLength }).map(join);
+function pieces(from: readonly string[], maxLength: number) {
+  return fc.array(fc.constantFrom(...from), { maxLength }).map(join);
+}
 
 // Values
 
@@ -115,11 +118,12 @@ const scalar = fc.oneof(
 );
 
 /** Plain objects only: the golden decoder leaves any other object as it is. */
-const hash = (value: fc.Arbitrary<unknown>, maxKeys: number) =>
-  fc.dictionary(fc.constantFrom(...KEYS), value, {
+function hash(value: fc.Arbitrary<unknown>, maxKeys: number) {
+  return fc.dictionary(fc.constantFrom(...KEYS), value, {
     maxKeys,
     noNullPrototype: true,
   });
+}
 
 const { value: dataValue } = fc.letrec<{ value: unknown }>((tie) => ({
   value: fc.oneof(
@@ -156,8 +160,9 @@ const variables = fc.record(
 
 // Expressions
 
-const quoted = (text: string, quote: string): string =>
-  `${quote}${text}${quote}`;
+function quoted(text: string, quote: string): string {
+  return `${quote}${text}${quote}`;
+}
 
 const stringLiteral = fc
   .tuple(pieces(LITERAL_PIECES, 4), fc.constantFrom("'", '"'))
@@ -243,31 +248,41 @@ function operand(context: Context, maxRange: number) {
 
 // Filters
 
-const stringArg = (context: Context) =>
-  fc.oneof({ arbitrary: stringLiteral, weight: 3 }, variablePath(context));
+function stringArg(context: Context) {
+  return fc.oneof(
+    { arbitrary: stringLiteral, weight: 3 },
+    variablePath(context)
+  );
+}
 
 /** Paths that usually hold an integer, so filters seldom reject them. */
 const INTEGER_PATHS = ['n', 's.size', 'list.size'];
 /** Paths that usually hold an array, as concat needs. */
 const ARRAY_PATHS = ['list', 'list', 'items', 'items', 'x'];
 
-const integerPath = ({ inLoop }: Context) =>
-  fc.constantFrom(...INTEGER_PATHS, ...(inLoop ? ['forloop.index'] : []));
+function integerPath({ inLoop }: Context) {
+  return fc.constantFrom(
+    ...INTEGER_PATHS,
+    ...(inLoop ? ['forloop.index'] : [])
+  );
+}
 
 const smallInteger = fc.integer({ min: -3, max: 10 }).map(String);
 
 /** For lengths and places, which must be integers. */
-const integerArg = (context: Context) =>
-  fc.oneof({ arbitrary: smallInteger, weight: 4 }, integerPath(context));
+function integerArg(context: Context) {
+  return fc.oneof({ arbitrary: smallInteger, weight: 4 }, integerPath(context));
+}
 
 /** For arithmetic, which takes any number. */
-const numberArg = (context: Context) =>
-  fc.oneof(
+function numberArg(context: Context) {
+  return fc.oneof(
     { arbitrary: smallInteger, weight: 4 },
     floatLiteral,
     fc.constantFrom('d', 'items[0].price'),
     integerPath(context)
   );
+}
 
 const arrayArg = fc.constantFrom(...ARRAY_PATHS);
 
@@ -331,13 +346,17 @@ const KEY_ARGUMENT = ['map', 'sort', 'sort_natural', 'sum', 'uniq', 'compact'];
 const KEY_VALUE_ARGUMENTS = ['where', 'find', 'find_index', 'has', 'reject'];
 const TWO_STRING_ARGUMENTS = ['replace', 'replace_first', 'replace_last'];
 
-const call = (name: string, args: readonly string[]): string =>
-  args.length === 0 ? name : `${name}: ${args.join(', ')}`;
+function call(name: string, args: readonly string[]): string {
+  return args.length === 0 ? name : `${name}: ${args.join(', ')}`;
+}
 
 /** A filter call, `name: args`, with arguments of the kinds it expects. */
 function filterCall(context: Context, maxRange: number) {
-  const named = (names: readonly string[], args: fc.Arbitrary<string[]>) =>
-    fc.tuple(fc.constantFrom(...names), args).map(([name, a]) => call(name, a));
+  function named(names: readonly string[], args: fc.Arbitrary<string[]>) {
+    return fc
+      .tuple(fc.constantFrom(...names), args)
+      .map(([name, a]) => call(name, a));
+  }
   const str = stringArg(context);
   const num = numberArg(context);
   const int = integerArg(context);
@@ -410,7 +429,9 @@ function tag(markup: fc.Arbitrary<string>) {
     );
 }
 
-const fixedTag = (markup: string) => tag(fc.constant(markup));
+function fixedTag(markup: string) {
+  return tag(fc.constant(markup));
+}
 
 function output(context: Context, maxRange: number) {
   return fc
@@ -428,8 +449,9 @@ const text = pieces(TEXT_PIECES, 4).map((t) =>
 
 const assignName = fc.constantFrom(...LOCALS, 's', 'n');
 
-const concatAll = (parts: readonly fc.Arbitrary<string>[]) =>
-  fc.tuple(...parts).map(join);
+function concatAll(parts: readonly fc.Arbitrary<string>[]) {
+  return fc.tuple(...parts).map(join);
+}
 
 interface Grammar {
   body: (context: Context) => fc.Arbitrary<string>;
@@ -437,10 +459,12 @@ interface Grammar {
 
 function makeGrammar(maxRange: number): Grammar {
   const cache = new Map<string, fc.Arbitrary<string>>();
-  const deeper = ({ depth, inLoop }: Context, loop = inLoop): Context => ({
-    depth: depth + 1,
-    inLoop: loop,
-  });
+  function deeper({ depth, inLoop }: Context, loop = inLoop): Context {
+    return {
+      depth: depth + 1,
+      inLoop: loop,
+    };
+  }
 
   function ifTag(context: Context) {
     const inner = body(deeper(context));
@@ -668,8 +692,9 @@ export function liquidCase(
 // Shrinking
 
 /** Each tag and output of `template`, and the text between them. */
-const piecesOf = (template: string): string[] =>
-  template.split(/({%.*?%}|{{.*?}})/s).filter((piece) => piece !== '');
+function piecesOf(template: string): string[] {
+  return template.split(/({%.*?%}|{{.*?}})/s).filter((piece) => piece !== '');
+}
 
 /** An output's parts: its opening, expression, filters and closing. */
 const OUTPUT = /^({{-?\s*)(.*?)((?:\s*\|[^|]*?)*)(\s*-?}})$/s;
@@ -685,8 +710,11 @@ function withoutEachFilter(output: string): string[] {
   );
 }
 
-const without = (variables: Record<string, unknown>, name: string) =>
-  Object.fromEntries(Object.entries(variables).filter(([key]) => key !== name));
+function without(variables: Record<string, unknown>, name: string) {
+  return Object.fromEntries(
+    Object.entries(variables).filter(([key]) => key !== name)
+  );
+}
 
 /**
  * Cases a little smaller than `testCase`, the biggest cuts first: runs of
@@ -696,7 +724,9 @@ const without = (variables: Record<string, unknown>, name: string) =>
  */
 export function smallerCases({ template, variables }: FuzzCase): FuzzCase[] {
   const pieces = piecesOf(template);
-  const withPieces = (kept: string[]) => ({ template: join(kept), variables });
+  function withPieces(kept: string[]) {
+    return { template: join(kept), variables };
+  }
   const smaller: FuzzCase[] = [];
   for (let size = Math.max(pieces.length >> 1, 1); size >= 1; size >>= 1) {
     for (let at = 0; at + size <= pieces.length; at++) {

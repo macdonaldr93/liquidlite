@@ -50,8 +50,9 @@ export class Range {
 }
 
 /** What reading text costs, or nothing for another value. */
-export const textCost = (value: unknown): number =>
-  typeof value === 'string' ? value.length : 0;
+export function textCost(value: unknown): number {
+  return typeof value === 'string' ? value.length : 0;
+}
 
 /**
  * An object made by a literal or Object.create(null). Anything else could
@@ -66,8 +67,9 @@ export function isPlainObject(
 }
 
 /** A Liquid hash: a plain or null-prototype object, or a Map. */
-const isHash = (value: unknown): value is object =>
-  value instanceof Map || isPlainObject(value);
+function isHash(value: unknown): value is object {
+  return value instanceof Map || isPlainObject(value);
+}
 
 /**
  * A hash's keys. Listing keys takes time in their number, so it costs that
@@ -80,12 +82,14 @@ function hashKeys(hash: object): unknown[] {
   return keys;
 }
 
-const hashSize = (hash: object): number =>
-  hash instanceof Map ? hash.size : hashKeys(hash).length;
+function hashSize(hash: object): number {
+  return hash instanceof Map ? hash.size : hashKeys(hash).length;
+}
 
 /** Pairs from keys, as Object.entries takes about three times as long. */
-const entries = (hash: object): [unknown, unknown][] =>
-  hashKeys(hash).map((key) => [key, get(hash, key)]);
+function entries(hash: object): [unknown, unknown][] {
+  return hashKeys(hash).map((key) => [key, get(hash, key)]);
+}
 
 /** A hash's first [key, value] pair. A Map's is found without the rest. */
 function firstEntry(hash: object): [unknown, unknown] | undefined {
@@ -94,19 +98,22 @@ function firstEntry(hash: object): [unknown, unknown] | undefined {
   return key === undefined ? undefined : [key, get(hash, key)];
 }
 
-const has = (hash: object, key: unknown): boolean =>
-  hash instanceof Map
+function has(hash: object, key: unknown): boolean {
+  return hash instanceof Map
     ? hash.has(key)
     : typeof key === 'string' && Object.hasOwn(hash, key);
+}
 
-const get = (hash: object, key: unknown): unknown =>
-  hash instanceof Map
+function get(hash: object, key: unknown): unknown {
+  return hash instanceof Map
     ? hash.get(key)
     : (hash as Record<string, unknown>)[key as string];
+}
 
 /** Functions are only called by an explicit lookup; elsewhere they are nil. */
-const isNil = (value: unknown): boolean =>
-  value == null || typeof value === 'function';
+function isNil(value: unknown): boolean {
+  return value == null || typeof value === 'function';
+}
 
 /** A class instance becomes its toLiquid(), falling back to toJSON(). */
 function convert(value: unknown): unknown {
@@ -318,10 +325,11 @@ function lookupKey<C>(
     : lookup(value, evaluate(key as Expr, context));
 }
 
-const mapEntry = (value: unknown, key: string): unknown =>
-  !Array.isArray(value) && value instanceof Map && value.has(key)
+function mapEntry(value: unknown, key: string): unknown {
+  return !Array.isArray(value) && value instanceof Map && value.has(key)
     ? resolve(value.get(key), value)
     : undefined;
+}
 
 /** As resolve(), for a value found that isn't a plain object. */
 function classifyFound(found: unknown, owner: object): unknown {
@@ -386,12 +394,13 @@ interface Sliceable {
 }
 
 /** A hash's items are its [key, value] pairs. */
-const collectionOf = (collection: unknown): Sliceable | Range =>
-  Array.isArray(collection) || collection instanceof Range
+function collectionOf(collection: unknown): Sliceable | Range {
+  return Array.isArray(collection) || collection instanceof Range
     ? collection
     : isHash(collection)
       ? hashPairs(collection)
       : [];
+}
 
 /**
  * A hash's pairs, made only for the stretch a loop copies, since a wide
@@ -451,7 +460,9 @@ export interface Walk {
   read: number;
 }
 
-export const newWalk = (): Walk => ({ seen: [], read: 0 });
+export function newWalk(): Walk {
+  return { seen: [], read: 0 };
+}
 
 /**
  * Counts `count` more items read on `walk`. Holes count, so a sparse array
@@ -549,13 +560,17 @@ function plainHash(hash: object, pairs: [unknown, unknown][]): object {
 }
 
 /** Only nil and false are falsy. */
-export const truthy = (value: unknown): boolean =>
-  value != null && value !== false;
+export function truthy(value: unknown): boolean {
+  return value != null && value !== false;
+}
 
-const isNumber = (value: unknown): value is number | bigint | WholeFloat =>
-  typeof value === 'number' ||
-  typeof value === 'bigint' ||
-  value instanceof WholeFloat;
+function isNumber(value: unknown): value is number | bigint | WholeFloat {
+  return (
+    typeof value === 'number' ||
+    typeof value === 'bigint' ||
+    value instanceof WholeFloat
+  );
+}
 
 /** `walk` is made only once arrays or hashes are compared. */
 function same(left: unknown, right: unknown, walk?: Walk): boolean {
@@ -614,23 +629,28 @@ function sameHash(left: object, right: object, walk: Walk): boolean {
   return true;
 }
 
-const empty = (value: unknown): boolean =>
-  value === '' ||
-  (Array.isArray(value)
-    ? value.length === 0
-    : value instanceof Map
-      ? value.size === 0
-      : isPlainObject(value) && hashSize(value) === 0);
+function empty(value: unknown): boolean {
+  return (
+    value === '' ||
+    (Array.isArray(value)
+      ? value.length === 0
+      : value instanceof Map
+        ? value.size === 0
+        : isPlainObject(value) && hashSize(value) === 0)
+  );
+}
 
-const blank = (value: unknown): boolean =>
-  isNil(value) ||
-  value === false ||
-  (typeof value === 'string' ? !/[^ \t\n\v\f\r]/.test(value) : empty(value));
+function blank(value: unknown): boolean {
+  return (
+    isNil(value) ||
+    value === false ||
+    (typeof value === 'string' ? !/[^ \t\n\v\f\r]/.test(value) : empty(value))
+  );
+}
 
 /** Turns anything `fn` throws into a LiquidRenderError. */
-const guard =
-  <A extends unknown[]>(fn: (...args: A) => boolean) =>
-  (...args: A): boolean => {
+function guard<A extends unknown[]>(fn: (...args: A) => boolean) {
+  return (...args: A): boolean => {
     try {
       return fn(...args);
     } catch (cause) {
@@ -641,6 +661,7 @@ const guard =
           });
     }
   };
+}
 
 /**
  * Arrays and hashes compare by value; strings and numbers never match.
@@ -686,16 +707,18 @@ function contains(left: unknown, right: unknown): boolean {
   return isHash(left) && has(left, right);
 }
 
-const isOrdered = (value: unknown) =>
-  isNumber(value) || typeof value === 'string';
+function isOrdered(value: unknown) {
+  return isNumber(value) || typeof value === 'string';
+}
 
 /** Errors name only the type, as the value is variable data. */
-const typeName = (value: unknown) =>
-  typeof value === 'string'
+function typeName(value: unknown) {
+  return typeof value === 'string'
     ? 'String'
     : Number.isSafeInteger(value) || typeof value === 'bigint'
       ? 'Integer'
       : 'Float';
+}
 
 function order(op: CompareOp, left: unknown, right: unknown): boolean {
   if (!isOrdered(left) || !isOrdered(right)) return false;
@@ -819,12 +842,13 @@ export function sortOrder(left: unknown, right: unknown, walk: Walk): number {
   );
 }
 
-const scalarText = (value: unknown): string =>
-  typeof value === 'number'
+function scalarText(value: unknown): string {
+  return typeof value === 'number'
     ? numberText(value)
     : typeof value === 'bigint'
       ? bigText(value)
       : String(value);
+}
 
 function inspect(value: unknown, walk: Walk): string {
   // A safe value inspects as the string it stands for.
@@ -935,12 +959,15 @@ function print(value: unknown, flat: boolean, each?: Each): string {
  * nil is '', and arrays and hashes print in inspect form, such as
  * `[1, "a"]` and `{"k"=>nil}`.
  */
-export const toText = (value: unknown): string => print(value, false);
+export function toText(value: unknown): string {
+  return print(value, false);
+}
 
 /**
  * The text `{{ }}` prints for a value: as toText(), except that arrays are
  * flattened and joined with nothing. `each` rewrites the text of the value,
  * or of each item a flattened array holds.
  */
-export const toOutput = (value: unknown, each?: Each): string =>
-  print(value, true, each);
+export function toOutput(value: unknown, each?: Each): string {
+  return print(value, true, each);
+}

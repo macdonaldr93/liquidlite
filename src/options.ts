@@ -43,13 +43,15 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   limits: DEFAULT_LIMITS,
 });
 
-const own = (object: object, key: string): unknown =>
-  Object.hasOwn(object, key)
+function own(object: object, key: string): unknown {
+  return Object.hasOwn(object, key)
     ? (object as Record<string, unknown>)[key]
     : undefined;
+}
 
-const hasUnknownKey = (value: object, known: readonly string[]): boolean =>
-  Object.keys(value).some((key) => !known.includes(key));
+function hasUnknownKey(value: object, known: readonly string[]): boolean {
+  return Object.keys(value).some((key) => !known.includes(key));
+}
 
 function toLimit(name: keyof Limits, value: unknown): number {
   if (typeof value !== 'number') {

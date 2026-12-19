@@ -30,8 +30,9 @@ const NO_PROPERTIES = Symbol();
 
 const NO_PROPERTY = "Can't select that property";
 
-const isWhole = (value: unknown): value is number | bigint =>
-  Number.isSafeInteger(value) || typeof value === 'bigint';
+function isWhole(value: unknown): value is number | bigint {
+  return Number.isSafeInteger(value) || typeof value === 'bigint';
+}
 
 /** Floats, booleans, nil and ranges have no properties. */
 function hasProperties(item: unknown): boolean {
@@ -60,12 +61,13 @@ function propertyOf(item: unknown, property: unknown): unknown {
 }
 
 /** A number as an index into text or bits; a float is cut to an integer. */
-const toIndex = (property: unknown): number | bigint | undefined =>
-  typeof property === 'bigint'
+function toIndex(property: unknown): number | bigint | undefined {
+  return typeof property === 'bigint'
     ? property
     : typeof property === 'number' || property instanceof WholeFloat
       ? Math.trunc(Number(property))
       : undefined;
+}
 
 function textProperty(text: string, property: unknown): unknown {
   if (typeof property === 'string') {
@@ -102,12 +104,15 @@ function propertiesOf(
 }
 
 /** The items themselves without a property, or else their properties. */
-const keysOf = (items: unknown[], property: unknown): unknown[] | undefined =>
-  property == null ? items : propertiesOf(items, property);
+function keysOf(items: unknown[], property: unknown): unknown[] | undefined {
+  return property == null ? items : propertiesOf(items, property);
+}
 
 /** Without a target, any truthy property matches. */
-const matcher = (target: unknown, walk: Walk) => (value: unknown) =>
-  target == null ? truthy(value) : equals(value, target, walk);
+function matcher(target: unknown, walk: Walk) {
+  return (value: unknown) =>
+    target == null ? truthy(value) : equals(value, target, walk);
+}
 
 /** An item without properties makes the result nil. */
 function filterMatches(
@@ -152,12 +157,17 @@ export function join(input: unknown, separator: unknown = ' '): string {
   return texts.join(glue);
 }
 
-export const first = (input: unknown): unknown => applyCommand(input, 'first');
+export function first(input: unknown): unknown {
+  return applyCommand(input, 'first');
+}
 
-export const last = (input: unknown): unknown => applyCommand(input, 'last');
+export function last(input: unknown): unknown {
+  return applyCommand(input, 'last');
+}
 
-export const reverse = (input: unknown): unknown[] =>
-  counted(itemsOf(input).reverse());
+export function reverse(input: unknown): unknown[] {
+  return counted(itemsOf(input).reverse());
+}
 
 /**
  * The items in the order of their keys. With a property, every item must
@@ -186,8 +196,9 @@ function sortBy(
   );
 }
 
-export const sort = (input: unknown, property: unknown = null): unknown =>
-  sortBy(input, property, plain);
+export function sort(input: unknown, property: unknown = null): unknown {
+  return sortBy(input, property, plain);
+}
 
 /** Only ASCII letters fold, so É and é stay apart. */
 function naturalKey(value: unknown): string | null {
@@ -197,18 +208,18 @@ function naturalKey(value: unknown): string | null {
   return text.replace(/[A-Z]+/g, (letters) => letters.toLowerCase());
 }
 
-export const sortNatural = (
-  input: unknown,
-  property: unknown = null
-): unknown => sortBy(input, property, naturalKey);
+export function sortNatural(input: unknown, property: unknown = null): unknown {
+  return sortBy(input, property, naturalKey);
+}
 
 /** One Set key for values == finds equal, such as 1 and 1n. */
-const primitiveKey = (key: unknown): unknown =>
-  key instanceof WholeFloat
+function primitiveKey(key: unknown): unknown {
+  return key instanceof WholeFloat
     ? key.valueOf()
     : typeof key === 'bigint'
       ? narrow(key)
       : (key ?? null);
+}
 
 /**
  * A test for keys not seen before, comparing them as == does. Primitives
@@ -263,26 +274,31 @@ export function concat(input: unknown, array: unknown): unknown[] {
 }
 
 /** Items without properties give nil; `to_liquid` gives each item itself. */
-export const map = (input: unknown, property: unknown): unknown[] =>
-  counted(
+export function map(input: unknown, property: unknown): unknown[] {
+  return counted(
     itemsOf(input).map((item) => {
       if (property === 'to_liquid') return item;
       const value = propertyOf(item, property);
       return value === NO_PROPERTIES ? undefined : value;
     })
   );
+}
 
-export const where = (
+export function where(
   input: unknown,
   property: unknown,
   target: unknown = null
-): unknown => filterMatches(input, property, target, true);
+): unknown {
+  return filterMatches(input, property, target, true);
+}
 
-export const reject = (
+export function reject(
   input: unknown,
   property: unknown,
   target: unknown = null
-): unknown => filterMatches(input, property, target, false);
+): unknown {
+  return filterMatches(input, property, target, false);
+}
 
 export function has(
   input: unknown,

@@ -12,8 +12,9 @@ export interface Fixture {
   shopify: string;
 }
 
-const read = (file: string): string =>
-  readFileSync(new URL(`fixtures/${file}`, import.meta.url), 'utf8');
+function read(file: string): string {
+  return readFileSync(new URL(`fixtures/${file}`, import.meta.url), 'utf8');
+}
 
 export const FIXTURE_NAMES = ['card', 'listing', 'page', 'document'] as const;
 

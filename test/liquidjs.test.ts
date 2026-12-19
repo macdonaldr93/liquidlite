@@ -39,7 +39,9 @@ function outcomeOf(run: () => string): Outcome {
 
 /** Both engines' outcomes, with escaping off as liquidjs's default is. */
 function renderBoth(testCase: FuzzCase): Mismatch {
-  const variables = () => decodeValue(testCase.variables) as object;
+  function variables() {
+    return decodeValue(testCase.variables) as object;
+  }
   return {
     ...testCase,
     ours: outcomeOf(() =>
@@ -59,7 +61,9 @@ function agrees({ ours, liquidjs: theirs }: Mismatch): boolean {
     : 'error' in theirs;
 }
 
-const differs = (testCase: FuzzCase) => !agrees(renderBoth(testCase));
+function differs(testCase: FuzzCase) {
+  return !agrees(renderBoth(testCase));
+}
 
 function describeOutcome(outcome: Outcome): string {
   if ('output' in outcome) return JSON.stringify(outcome.output);
@@ -77,8 +81,9 @@ function describeMismatch(mismatch: Mismatch): string {
   ].join('\n');
 }
 
-const knownDifferenceOf = (mismatch: Mismatch) =>
-  KNOWN.find(({ matches }) => matches(mismatch));
+function knownDifferenceOf(mismatch: Mismatch) {
+  return KNOWN.find(({ matches }) => matches(mismatch));
+}
 
 /** Every golden case by id, with Shopify's recorded result. */
 function goldenCases() {

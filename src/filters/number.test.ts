@@ -40,10 +40,12 @@ describe('number filters', () => {
   describe('on BigInts near the length limit', () => {
     // Without a work limit, so length is the limit these reach.
     const limits = { length: 1_000_000, work: Infinity };
-    const loop = (variable: string, filter: string) =>
-      `{% for i in (1..20) %}{% assign y = ${variable} | ${filter} %}{% endfor %}`;
-    const time = (template: string, variables: object) =>
-      bestTime(() => renderTemplate(template, variables, { limits }), 2);
+    function loop(variable: string, filter: string) {
+      return `{% for i in (1..20) %}{% assign y = ${variable} | ${filter} %}{% endfor %}`;
+    }
+    function time(template: string, variables: object) {
+      return bestTime(() => renderTemplate(template, variables, { limits }), 2);
+    }
 
     it('checks a value just under the limit about as fast as a shorter one', () => {
       const under = 10n ** 999_999n;

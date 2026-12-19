@@ -23,12 +23,13 @@ const expectedDir = fileURLToPath(
 const check = process.argv.includes('--check');
 
 /** @param {string} dir */
-const jsonFiles = (dir) =>
-  existsSync(dir)
+function jsonFiles(dir) {
+  return existsSync(dir)
     ? readdirSync(dir)
         .filter((file) => file.endsWith('.json'))
         .sort()
     : [];
+}
 
 /** @param {string} message @returns {never} */
 function fail(message) {
@@ -51,7 +52,9 @@ try {
 }
 
 /** @param {string} id */
-const variantId = (id) => `${id} (escape)`;
+function variantId(id) {
+  return `${id} (escape)`;
+}
 
 // Each case also renders as its escape variant, which is what escaping mode
 // must print; that result is recorded as `escape` when the variant differs.

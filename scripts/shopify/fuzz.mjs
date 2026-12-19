@@ -14,10 +14,11 @@ import { renderWithShopify } from './ruby.mjs';
  */
 
 /** @param {Outcome} ours */
-const syntaxError = (ours) =>
-  'error' in ours && ours.error instanceof LiquidSyntaxError
+function syntaxError(ours) {
+  return 'error' in ours && ours.error instanceof LiquidSyntaxError
     ? ours.error
     : undefined;
+}
 
 /**
  * The offset of a 1-based line and column; templates here have no \r.
@@ -49,11 +50,14 @@ const LOOSE_TAG = /^-?\s*(case|when|assign|capture)\b/;
  * How many more `open` than `close` `text` holds.
  * @param {string} text @param {string} open @param {string} close
  */
-const unclosed = (text, open, close) =>
-  text.split(open).length - text.split(close).length;
+function unclosed(text, open, close) {
+  return text.split(open).length - text.split(close).length;
+}
 
 /** @param {string} text @param {string} quote */
-const oddQuotes = (text, quote) => (text.split(quote).length - 1) % 2 !== 0;
+function oddQuotes(text, quote) {
+  return (text.split(quote).length - 1) % 2 !== 0;
+}
 
 /**
  * Whether markup was broken by an inserted piece or a cut: generated markup
@@ -189,10 +193,10 @@ function probeEveryOutput(template) {
 function printsArray(testCase) {
   let seen = false;
   /** @param {unknown} value */
-  const probe = (value) => {
+  function probe(value) {
     if (Array.isArray(value)) seen = true;
     return value;
-  };
+  }
   try {
     renderOurs(
       { ...testCase, template: probeEveryOutput(testCase.template) },
@@ -214,11 +218,13 @@ function printsArray(testCase) {
 function decodesBytes(testCase) {
   let seen = false;
   /** @param {BufferEncoding} encoding */
-  const decoder = (encoding) => (/** @type {unknown} */ input) => {
-    const bytes = Buffer.from(String(input), encoding);
-    if (bytes.some((byte) => byte > 0x7f)) seen = true;
-    return new TextDecoder().decode(bytes);
-  };
+  function decoder(encoding) {
+    return (/** @type {unknown} */ input) => {
+      const bytes = Buffer.from(String(input), encoding);
+      if (bytes.some((byte) => byte > 0x7f)) seen = true;
+      return new TextDecoder().decode(bytes);
+    };
+  }
   renderOurs(testCase, false, {
     base64_decode: decoder('base64'),
     base64_url_safe_decode: decoder('base64url'),
@@ -276,8 +282,9 @@ function mismatchOf(testCase, results, id) {
 }
 
 /** @param {FuzzCase} testCase @param {Mismatch} mismatch */
-const deviationOf = (testCase, mismatch) =>
-  DEVIATIONS.find(({ applies }) => applies(testCase, mismatch));
+function deviationOf(testCase, mismatch) {
+  return DEVIATIONS.find(({ applies }) => applies(testCase, mismatch));
+}
 
 /**
  * Renders `cases` with Shopify and sorts out the ones that differ: the

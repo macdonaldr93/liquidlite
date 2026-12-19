@@ -93,23 +93,28 @@ export const position = { line: 1, column: 1 };
 export const itemUsage = { items: 0 };
 
 /** Adds `count` items, giving whether they pass the length limit. */
-export const addItems = (count: number): boolean =>
-  (itemUsage.items += count) > limits.length;
+export function addItems(count: number): boolean {
+  return (itemUsage.items += count) > limits.length;
+}
 
 /** Adds `cost` to the work spent, giving whether it passes the work limit. */
-export const addWork = (cost: number): boolean =>
-  (meter.workSpent += cost) > meter.workCeiling;
+export function addWork(cost: number): boolean {
+  return (meter.workSpent += cost) > meter.workCeiling;
+}
 
 /**
  * Whether `text` is too long to rewrite. Escaping can grow text several times
  * over, and growing a long enough string aborts the engine rather than
  * throwing.
  */
-export const isTooLong = (text: string): boolean => text.length > limits.length;
+export function isTooLong(text: string): boolean {
+  return text.length > limits.length;
+}
 
 /** Whether `value` has more digits than the length limit allows. */
-export const hasTooManyDigits = (value: bigint): boolean =>
-  hasMoreDigits(value, limits.length);
+export function hasTooManyDigits(value: bigint): boolean {
+  return hasMoreDigits(value, limits.length);
+}
 
 /** How many renders are running, counting those started inside another. */
 let rendersRunning = 0;

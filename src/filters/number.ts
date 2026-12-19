@@ -19,24 +19,30 @@ import { addWork, meter, position } from '../limits.ts';
 type Operand = ReturnType<typeof toNumber>;
 
 /** NaN or ±Infinity, which do their arithmetic as floats. */
-const isNonFinite = (value: Operand): value is number =>
-  typeof value === 'number' && !Number.isFinite(value);
+function isNonFinite(value: Operand): value is number {
+  return typeof value === 'number' && !Number.isFinite(value);
+}
 
-const isInteger = (value: Operand): value is Integer =>
-  !(value instanceof Decimal) && !isNonFinite(value);
+function isInteger(value: Operand): value is Integer {
+  return !(value instanceof Decimal) && !isNonFinite(value);
+}
 
-const isZero = (value: Operand): boolean =>
-  value instanceof Decimal ? value.digits == 0 : value === 0;
+function isZero(value: Operand): boolean {
+  return value instanceof Decimal ? value.digits == 0 : value === 0;
+}
 
-const asDecimal = (value: Integer | Decimal): Decimal =>
-  value instanceof Decimal ? value : new Decimal(value, 0);
+function asDecimal(value: Integer | Decimal): Decimal {
+  return value instanceof Decimal ? value : new Decimal(value, 0);
+}
 
-const asFloat = (value: Operand): number =>
-  value instanceof Decimal ? floatOf(value) : Number(value);
+function asFloat(value: Operand): number {
+  return value instanceof Decimal ? floatOf(value) : Number(value);
+}
 
 /** What a filter returns for `value`: a Decimal becomes a float. */
-const asResult = (value: Operand): unknown =>
-  value instanceof Decimal ? toFloat(floatOf(value)) : value;
+function asResult(value: Operand): unknown {
+  return value instanceof Decimal ? toFloat(floatOf(value)) : value;
+}
 
 const DIVIDED_BY_ZERO = 'Divided by 0';
 
@@ -93,26 +99,32 @@ function arithmetic(input: unknown, operand: unknown, op: Operator): unknown {
   return asResult(decimalMath(asDecimal(a), asDecimal(b), op));
 }
 
-export const plus = (input: unknown, operand: unknown): unknown =>
-  arithmetic(input, operand, '+');
+export function plus(input: unknown, operand: unknown): unknown {
+  return arithmetic(input, operand, '+');
+}
 
-export const minus = (input: unknown, operand: unknown): unknown =>
-  arithmetic(input, operand, '-');
+export function minus(input: unknown, operand: unknown): unknown {
+  return arithmetic(input, operand, '-');
+}
 
-export const times = (input: unknown, operand: unknown): unknown =>
-  arithmetic(input, operand, '*');
+export function times(input: unknown, operand: unknown): unknown {
+  return arithmetic(input, operand, '*');
+}
 
 /** `input` divided by `operand`, floored when both are integers. */
-export const dividedBy = (input: unknown, operand: unknown): unknown =>
-  arithmetic(input, operand, '/');
+export function dividedBy(input: unknown, operand: unknown): unknown {
+  return arithmetic(input, operand, '/');
+}
 
 /** The floored remainder of `input` divided by `operand`. */
-export const modulo = (input: unknown, operand: unknown): unknown =>
-  arithmetic(input, operand, '%');
+export function modulo(input: unknown, operand: unknown): unknown {
+  return arithmetic(input, operand, '%');
+}
 
 /** `digits` as an integer, given `scale` of zero or less. */
-const integerOf = ({ digits, scale }: Decimal): Integer =>
-  digits == 0 ? 0 : calculate(digits, pow10(-scale), '*');
+function integerOf({ digits, scale }: Decimal): Integer {
+  return digits == 0 ? 0 : calculate(digits, pow10(-scale), '*');
+}
 
 /** `decimal` rounded half away from zero to `places` decimal places. */
 function roundDecimal(decimal: Decimal, places: number): Decimal {
@@ -178,12 +190,21 @@ function toWhole(input: unknown, ceiling: boolean): Integer {
     : calculate(digits, unit, '/');
 }
 
-export const floor = (input: unknown): Integer => toWhole(input, false);
+export function floor(input: unknown): Integer {
+  return toWhole(input, false);
+}
 
-export const ceil = (input: unknown): Integer => toWhole(input, true);
+export function ceil(input: unknown): Integer {
+  return toWhole(input, true);
+}
 
-const absolute = (value: Integer): Integer =>
-  typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value);
+function absolute(value: Integer): Integer {
+  return typeof value === 'bigint'
+    ? value < 0n
+      ? -value
+      : value
+    : Math.abs(value);
+}
 
 export function abs(input: unknown): unknown {
   const value = toNumber(input);
@@ -192,10 +213,11 @@ export function abs(input: unknown): unknown {
     : absolute(value);
 }
 
-const greater = (a: Operand, b: Operand): boolean =>
-  isNonFinite(a) || isNonFinite(b)
+function greater(a: Operand, b: Operand): boolean {
+  return isNonFinite(a) || isNonFinite(b)
     ? asFloat(a) > asFloat(b)
     : decimalMath(asDecimal(a), asDecimal(b), '-').digits > 0;
+}
 
 /** `input`, or `minimum` when that is greater. */
 export function atLeast(input: unknown, minimum: unknown): unknown {
@@ -224,7 +246,8 @@ function add(a: Operand, b: Operand): Operand {
  * The sum of `values` as numbers. A float makes the result a float, but the
  * sum stays exact until the end, so 0.1 and 0.2 make 0.3.
  */
-export const total = (values: unknown[]): unknown =>
-  asResult(
+export function total(values: unknown[]): unknown {
+  return asResult(
     values.reduce<Operand>((sum, value) => add(sum, toNumber(value)), 0)
   );
+}

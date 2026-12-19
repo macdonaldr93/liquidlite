@@ -17,14 +17,17 @@ import {
 import { decodeValue, thrown } from './helpers.ts';
 
 const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
-const runs = (numRuns: number) => ({ seed, numRuns });
+function runs(numRuns: number) {
+  return { seed, numRuns };
+}
 /** Generated cases take several times longer on CI, under coverage. */
 const SLOW = { timeout: 60_000 };
 
 type Outcome = { output: string } | { error: unknown };
 
-const variablesOf = ({ variables }: FuzzCase) =>
-  decodeValue(variables) as Record<string, unknown>;
+function variablesOf({ variables }: FuzzCase) {
+  return decodeValue(variables) as Record<string, unknown>;
+}
 
 function outcomeOf(run: () => string): Outcome {
   try {
@@ -41,14 +44,18 @@ function describeOutcome(outcome: Outcome): string {
   return error instanceof Error ? `${error.name}: ${error.message}` : 'thrown';
 }
 
-const renderCase = (testCase: FuzzCase, options?: Options) =>
-  outcomeOf(() => compile(testCase.template, options)(variablesOf(testCase)));
+function renderCase(testCase: FuzzCase, options?: Options) {
+  return outcomeOf(() =>
+    compile(testCase.template, options)(variablesOf(testCase))
+  );
+}
 
 const escaping = fc.boolean().map((escape) => ({ escape }));
 
 /** Each tag's and output's markup, braces included. */
-const markupOf = (template: string): string[] =>
-  template.match(/{{[\s\S]*?}}|{%[\s\S]*?%}/g) ?? [];
+function markupOf(template: string): string[] {
+  return template.match(/{{[\s\S]*?}}|{%[\s\S]*?%}/g) ?? [];
+}
 
 const LITERAL = /"[^"]*"|'[^']*'/g;
 const ESCAPING_FILTER = /\|\s*(?:escape|escape_once|h)\b/;
@@ -58,13 +65,14 @@ const ESCAPING_FILTER = /\|\s*(?:escape|escape_once|h)\b/;
  * author who escapes takes charge of the rest of the chain, so that data
  * prints as it is.
  */
-const passesDataAfterEscaping = (template: string): boolean =>
-  markupOf(template).some((markup) => {
+function passesDataAfterEscaping(template: string): boolean {
+  return markupOf(template).some((markup) => {
     const at = markup.search(ESCAPING_FILTER);
     if (at < 0) return false;
     const after = markup.slice(at).replace(LITERAL, '""');
     return /[:,]\s*[a-z_[(]/i.test(after);
   });
+}
 
 /** `value` with a marked `<` at the end of every string in it. */
 function marked(value: unknown): unknown {
@@ -107,20 +115,22 @@ function vouchesFor(template: string): boolean {
 }
 
 /** `variables` without its arrays and hashes. */
-const scalarsOf = (variables: Record<string, unknown>) =>
-  Object.fromEntries(
+function scalarsOf(variables: Record<string, unknown>) {
+  return Object.fromEntries(
     Object.entries(variables).filter(
       ([, value]) => typeof value !== 'object' || value === null
     )
   );
+}
 
-const withSafeStrings = (variables: Record<string, unknown>) =>
-  Object.fromEntries(
+function withSafeStrings(variables: Record<string, unknown>) {
+  return Object.fromEntries(
     Object.entries(variables).map(([key, value]) => [
       key,
       typeof value === 'string' ? safe(value) : value,
     ])
   );
+}
 
 describe('escaping', () => {
   it('never prints a < from data unescaped', SLOW, () => {
@@ -255,9 +265,9 @@ describe('error classes', () => {
   it('throws TypeError for variables that are not an object', () => {
     fc.assert(
       fc.property(validTemplate(), notVariables, (template, variables) => {
-        const run = () => {
+        function run() {
           compile(template)(variables as object);
-        };
+        }
         expect(thrown(run)).toBeInstanceOf(TypeError);
       }),
       runs(200)

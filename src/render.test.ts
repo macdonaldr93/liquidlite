@@ -16,14 +16,18 @@ import { parse } from './parse.ts';
 import { render } from './render.ts';
 
 /** Renders without escaping. */
-const run = (template: string, variables: object = {}) =>
-  render(parse(template, { escape: false }), variables);
+function run(template: string, variables: object = {}) {
+  return render(parse(template, { escape: false }), variables);
+}
 
 /** Renders with escaping on. */
-const escaped = (template: string, variables: object = {}) =>
-  render(parse(template), variables);
+function escaped(template: string, variables: object = {}) {
+  return render(parse(template), variables);
+}
 
-const escape2 = (text: string) => text.replaceAll('&', '&amp;');
+function escape2(text: string) {
+  return text.replaceAll('&', '&amp;');
+}
 
 describe('render()', () => {
   it('prints text and outputs', () => {
@@ -200,10 +204,12 @@ describe('render()', () => {
 
     it('evaluates conditions only until one is true', () => {
       const calls: string[] = [];
-      const spy = (name: string, value: boolean) => () => {
-        calls.push(name);
-        return value;
-      };
+      function spy(name: string, value: boolean) {
+        return () => {
+          calls.push(name);
+          return value;
+        };
+      }
       run('{% if a %}{% elsif b %}{% elsif c %}{% endif %}', {
         a: spy('a', false),
         b: spy('b', true),
@@ -234,17 +240,23 @@ describe('render()', () => {
 
   describe('nesting', () => {
     const levels = 10;
-    const inline = (open: (i: number) => string) =>
-      Array.from({ length: levels }, (_, i) => `${open(i)}<${i}>`).join('') +
-      'x' +
-      Array.from(
-        { length: levels },
-        (_, i) => `</${levels - 1 - i}>{% endif %}`
-      ).join('');
-    const spread = (open: (i: number) => string) =>
-      Array.from({ length: levels }, (_, i) => `${open(i)}\n`).join('') +
-      'x' +
-      '\n{%\n  endif\n%}'.repeat(levels);
+    function inline(open: (i: number) => string) {
+      return (
+        Array.from({ length: levels }, (_, i) => `${open(i)}<${i}>`).join('') +
+        'x' +
+        Array.from(
+          { length: levels },
+          (_, i) => `</${levels - 1 - i}>{% endif %}`
+        ).join('')
+      );
+    }
+    function spread(open: (i: number) => string) {
+      return (
+        Array.from({ length: levels }, (_, i) => `${open(i)}\n`).join('') +
+        'x' +
+        '\n{%\n  endif\n%}'.repeat(levels)
+      );
+    }
 
     it('renders ten levels on one line', () => {
       const template = inline((i) => `{% if v${i} %}`);
@@ -426,10 +438,12 @@ describe('render()', () => {
 
     it('stops at the first operand that decides the result', () => {
       const calls: string[] = [];
-      const spy = (name: string, value: boolean) => () => {
-        calls.push(name);
-        return value;
-      };
+      function spy(name: string, value: boolean) {
+        return () => {
+          calls.push(name);
+          return value;
+        };
+      }
       run('{% if a and b or c %}{% endif %}', {
         a: spy('a', true),
         b: spy('b', true),
@@ -1256,7 +1270,9 @@ describe('render()', () => {
     });
 
     describe('the iterations limit', () => {
-      const loop = (n: number) => `{% for i in (1..${n}) %}{% endfor %}`;
+      function loop(n: number) {
+        return `{% for i in (1..${n}) %}{% endfor %}`;
+      }
 
       it('allows 100,000 passes', () => {
         expect(renderTemplate(loop(100_000))).toBe('');
@@ -1317,10 +1333,11 @@ describe('render()', () => {
         sparse.length = 2 ** 32 - 1;
         const dense = Array.from({ length: 100_001 }, () => 1);
         const template = compile('{% for x in a %}{% endfor %}');
-        const time = (a: unknown[]) =>
-          bestTime(() => {
+        function time(a: unknown[]) {
+          return bestTime(() => {
             limitFailure(() => template({ a }));
           });
+        }
         time(dense);
         expect(time(sparse)).toBeLessThan(time(dense) * 10);
         expect(
@@ -1440,23 +1457,24 @@ describe('render()', () => {
 
     describe('scaling', () => {
       it('never builds the items of a range', () => {
-        const time = (n: number) => {
+        function time(n: number) {
           const template = compile(
             `{% for i in (1..${n}) limit: 3 %}{{ i }}{% endfor %}`
           );
           return bestTime(() => {
             for (let i = 0; i < 1000; i++) template();
           });
-        };
+        }
         time(10);
         expect(time(1e15)).toBeLessThan(time(10) * 4);
       });
 
       it('renders long loops in linear time', () => {
-        const time = (n: number) =>
-          bestTime(() =>
+        function time(n: number) {
+          return bestTime(() =>
             renderTemplate('{% for i in (1..n) %}<{{ i }}>{% endfor %}', { n })
           );
+        }
         time(1000);
         expect(time(64_000) / time(8000)).toBeLessThan(8 * 3);
       });
@@ -1465,12 +1483,15 @@ describe('render()', () => {
 
   describe('scaling', () => {
     it('renders long templates in linear time', () => {
-      const template = (n: number) =>
-        '{% if a %}{{ x }}{% elsif b %}y{% else %}z{% endif %}\n'.repeat(n);
-      const time = (n: number) => {
+      function template(n: number) {
+        return '{% if a %}{{ x }}{% elsif b %}y{% else %}z{% endif %}\n'.repeat(
+          n
+        );
+      }
+      function time(n: number) {
         const source = template(n);
         return bestTime(() => run(source, { b: true }));
-      };
+      }
       time(1000);
       expect(time(32_000) / time(4000)).toBeLessThan(8 * 3);
     });
@@ -1529,7 +1550,9 @@ describe('custom filters', () => {
     });
 
     it('without the argument count check of the built-in they override', () => {
-      const join = (...args: unknown[]) => args.length;
+      function join(...args: unknown[]) {
+        return args.length;
+      }
       const filters = { join };
       expect(renderTemplate('{{ 0 | join: 1, 2, 3 }}', {}, { filters })).toBe(
         '4'
@@ -1600,8 +1623,9 @@ describe('custom filters', () => {
   });
 
   describe('receive arrays and hashes', () => {
-    const bare = (entries: object) =>
-      Object.assign(Object.create(null) as object, entries);
+    function bare(entries: object) {
+      return Object.assign(Object.create(null) as object, entries);
+    }
 
     it('as copies, with engine values inside made plain', () => {
       const h = safe('<b>');
@@ -1707,8 +1731,9 @@ describe('custom filters', () => {
       html: () => safe('<i>'),
     };
     const variables = { x: 'hi', bad: '<img>' };
-    const run = (template: string) =>
-      renderTemplate(template, variables, { filters });
+    function run(template: string) {
+      return renderTemplate(template, variables, { filters });
+    }
 
     it.each(['escape', 'h', 'escape_once'])(
       'leave escaping on after %s',
@@ -1976,7 +2001,9 @@ describe('custom filters', () => {
   describe('that render a template', () => {
     // A hundred parts each, so the templates fit within the limit.
     const limits = { length: 200 };
-    const parts = (count: number) => Array(count).fill('a').join(',');
+    function parts(count: number) {
+      return Array(count).fill('a').join(',');
+    }
     const inner = compile('{% assign p = s | split: "," %}', { limits });
     const failing = compile('{{ x | divided_by: 0 }}');
     const filters = {
@@ -1994,12 +2021,13 @@ describe('custom filters', () => {
         throw new Error('boom');
       },
     };
-    const outer = (between: string, after: number) =>
-      renderTemplate(
+    function outer(between: string, after: number) {
+      return renderTemplate(
         `{% assign p = s | split: "," %}{{ x | ${between} }}\n{% assign q = t | split: "," %}{{ q | size }}`,
         { s: parts(100), t: parts(after) },
         { filters, limits }
       );
+    }
 
     it('leave the item budget of the outer render as it was', () => {
       expect(outer('nest', 100)).toBe('\n100');

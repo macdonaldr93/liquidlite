@@ -27,6 +27,7 @@ export default defineConfig(
         { allowNumber: true },
       ],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'func-style': ['error', 'declaration'],
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
         {

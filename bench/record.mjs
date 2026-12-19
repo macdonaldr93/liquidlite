@@ -2,8 +2,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { renderWithShopify } from '../scripts/shopify/ruby.mjs';
 
 const names = ['card', 'listing', 'page', 'document'];
-const fixture = (/** @type {string} */ file) =>
-  new URL(`fixtures/${file}`, import.meta.url);
+function fixture(/** @type {string} */ file) {
+  return new URL(`fixtures/${file}`, import.meta.url);
+}
 
 const results = renderWithShopify(
   names.map((id) => ({

@@ -31,16 +31,18 @@ const reported = new WeakSet<object>();
  * at the position the running render is at.
  * @internal
  */
-export const isOwnError = (value: unknown): boolean =>
-  made.has(value as object) && !reported.has(value as object);
+export function isOwnError(value: unknown): boolean {
+  return made.has(value as object) && !reported.has(value as object);
+}
 
 /**
  * Whether `value` is a LiquidLimitError, which passes through every render
  * it leaves, so that `limit` and `max` name the limit that stopped it.
  * @internal
  */
-export const isLimitError = (value: unknown): boolean =>
-  made.has(value as object) && value instanceof LiquidLimitError;
+export function isLimitError(value: unknown): boolean {
+  return made.has(value as object) && value instanceof LiquidLimitError;
+}
 
 /**
  * Marks `error` as having left the compile or render that raised it. A

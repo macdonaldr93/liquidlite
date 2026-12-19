@@ -35,11 +35,13 @@ function indexAfterCodePoints(text: string, points: number): number {
   return index;
 }
 
-export const append = (input: unknown, string: unknown): string =>
-  joinWithinLimit(toText(input), toText(string));
+export function append(input: unknown, string: unknown): string {
+  return joinWithinLimit(toText(input), toText(string));
+}
 
-export const prepend = (input: unknown, string: unknown): string =>
-  joinWithinLimit(toText(string), toText(input));
+export function prepend(input: unknown, string: unknown): string {
+  return joinWithinLimit(toText(string), toText(input));
+}
 
 /** `change` applied to the text of `input`; it can triple the length. */
 function changeCase(input: unknown, change: (text: string) => string): string {
@@ -54,22 +56,26 @@ function changeCase(input: unknown, change: (text: string) => string): string {
   return changed;
 }
 
-export const upcase = (input: unknown): string =>
-  changeCase(input, (text) => text.toUpperCase());
+export function upcase(input: unknown): string {
+  return changeCase(input, (text) => text.toUpperCase());
+}
 
 /** Σ is lowered first on its own, so no final-sigma rule turns it into ς. */
-const lowercase = (text: string): string =>
-  text.replaceAll('Σ', 'σ').toLowerCase();
+function lowercase(text: string): string {
+  return text.replaceAll('Σ', 'σ').toLowerCase();
+}
 
-export const downcase = (input: unknown): string =>
-  changeCase(input, lowercase);
+export function downcase(input: unknown): string {
+  return changeCase(input, lowercase);
+}
 
 /** Title-cases the first character and lowercases the rest. */
-export const capitalize = (input: unknown): string =>
-  changeCase(input, (text) => {
+export function capitalize(input: unknown): string {
+  return changeCase(input, (text) => {
     const first = isPair(text, 0) ? 2 : 1;
     return titleCase(text.slice(0, first)) + lowercase(text.slice(first));
   });
+}
 
 /** DŽ, LJ, NJ and DZ, each in upper, title and lower case. */
 const DIGRAPHS = 'ǄǅǆǇǈǉǊǋǌǱǲǳ';
@@ -110,19 +116,26 @@ function trimEnd(text: string): string {
   return text.slice(0, to);
 }
 
-export const strip = (input: unknown): string =>
-  trimEnd(trimStart(toText(input)));
+export function strip(input: unknown): string {
+  return trimEnd(trimStart(toText(input)));
+}
 
-export const lstrip = (input: unknown): string => trimStart(toText(input));
+export function lstrip(input: unknown): string {
+  return trimStart(toText(input));
+}
 
-export const rstrip = (input: unknown): string => trimEnd(toText(input));
+export function rstrip(input: unknown): string {
+  return trimEnd(toText(input));
+}
 
 /** Strips, then makes each run of ASCII whitespace one space; nil stays nil. */
-export const squish = (input: unknown): unknown =>
-  input == null ? input : strip(input).replace(/[\t-\r ]+/g, ' ');
+export function squish(input: unknown): unknown {
+  return input == null ? input : strip(input).replace(/[\t-\r ]+/g, ' ');
+}
 
-export const stripNewlines = (input: unknown): string =>
-  toText(input).replace(/\r?\n/g, '');
+export function stripNewlines(input: unknown): string {
+  return toText(input).replace(/\r?\n/g, '');
+}
 
 export function newlineToBr(input: unknown): string {
   const text = toText(input);
@@ -147,8 +160,9 @@ const BLOCKS: readonly Span[] = [
 const TAGS: readonly Span[] = [['<', '>']];
 const NO_CLOSER = -1;
 
-export const stripHtml = (input: unknown): string =>
-  removeSpans(removeSpans(toText(input), BLOCKS), TAGS);
+export function stripHtml(input: unknown): string {
+  return removeSpans(removeSpans(toText(input), BLOCKS), TAGS);
+}
 
 /**
  * Removes each span from an opener to the first closer after it. Where each
@@ -280,17 +294,21 @@ function substitute(
   return joinWithinLimit(out, text.slice(copied));
 }
 
-export const replace = (
+export function replace(
   input: unknown,
   pattern: unknown,
   replacement: unknown = ''
-): string => substitute(input, pattern, replacement, true);
+): string {
+  return substitute(input, pattern, replacement, true);
+}
 
-export const replaceFirst = (
+export function replaceFirst(
   input: unknown,
   pattern: unknown,
   replacement: unknown = ''
-): string => substitute(input, pattern, replacement, false);
+): string {
+  return substitute(input, pattern, replacement, false);
+}
 
 /**
  * Where `pattern` last starts in `text`, or -1. A backward KMP search, as
@@ -298,7 +316,9 @@ export const replaceFirst = (
  */
 function lastIndexIn(text: string, pattern: string): number {
   const { length } = pattern;
-  const unit = (i: number) => pattern.charCodeAt(length - 1 - i);
+  function unit(i: number) {
+    return pattern.charCodeAt(length - 1 - i);
+  }
   const fallback = new Int32Array(length);
   for (let i = 1, k = 0; i < length; i++) {
     while (k > 0 && unit(i) !== unit(k)) k = fallback[k - 1];
@@ -327,8 +347,9 @@ export function replaceLast(
   return joinWithinLimit(start, text.slice(at + target.length));
 }
 
-export const removeLast = (input: unknown, pattern: unknown): string =>
-  replaceLast(input, pattern, '');
+export function removeLast(input: unknown, pattern: unknown): string {
+  return replaceLast(input, pattern, '');
+}
 
 /** Every part counts against the length limit, as each costs memory. */
 export function split(input: unknown, pattern: unknown): string[] {
@@ -347,7 +368,9 @@ export function split(input: unknown, pattern: unknown): string[] {
   return parts;
 }
 
-const splitWords = (text: string): string[] => text.match(/[^\t-\r ]+/g) ?? [];
+function splitWords(text: string): string[] {
+  return text.match(/[^\t-\r ]+/g) ?? [];
+}
 
 function splitOn(text: string, separator: string): string[] {
   const parts = text.split(separator);
@@ -429,8 +452,11 @@ function leadingWords(text: string, count: number): string[] | undefined {
 
 const encoder = new TextEncoder();
 
-const percentByte = (byte: number): string =>
-  byte === 32 ? '+' : `%${byte.toString(16).padStart(2, '0').toUpperCase()}`;
+function percentByte(byte: number): string {
+  return byte === 32
+    ? '+'
+    : `%${byte.toString(16).padStart(2, '0').toUpperCase()}`;
+}
 
 // Runs are capped so each one's growth is checked before much is built.
 const UNRESERVED_RUN = /[^\w.~-]{1,4096}/gu;
@@ -483,10 +509,13 @@ function encodeBase64(input: unknown): string {
   return btoa(binary);
 }
 
-export const base64Encode = (input: unknown): string => encodeBase64(input);
+export function base64Encode(input: unknown): string {
+  return encodeBase64(input);
+}
 
-export const base64UrlSafeEncode = (input: unknown): string =>
-  encodeBase64(input).replace(/[+/]/g, (c) => (c === '+' ? '-' : '_'));
+export function base64UrlSafeEncode(input: unknown): string {
+  return encodeBase64(input).replace(/[+/]/g, (c) => (c === '+' ? '-' : '_'));
+}
 
 // With the length a multiple of 4, the character before the padding must
 // leave no stray bits.
@@ -503,17 +532,20 @@ function decodeBase64(text: string): string {
   return utf8.decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
 }
 
-export const base64Decode = (input: unknown): string =>
-  decodeBase64(toText(input));
+export function base64Decode(input: unknown): string {
+  return decodeBase64(toText(input));
+}
 
-const padBase64 = (text: string): string =>
-  text.endsWith('=') ? text : text.padEnd((text.length + 3) & ~3, '=');
+function padBase64(text: string): string {
+  return text.endsWith('=') ? text : text.padEnd((text.length + 3) & ~3, '=');
+}
 
 /** Padding is optional, and + and / are accepted as well as - and _. */
-export const base64UrlSafeDecode = (input: unknown): string =>
-  decodeBase64(
+export function base64UrlSafeDecode(input: unknown): string {
+  return decodeBase64(
     padBase64(toText(input)).replace(/[-_]/g, (c) => (c === '-' ? '+' : '/'))
   );
+}
 
 /** `fallback` for nil, false, '', [] or {}; `allow_false: true` keeps false. */
 export function defaultTo(
@@ -528,5 +560,6 @@ export function defaultTo(
 }
 
 /** Code points, items or entries; an integer's size is its byte count. */
-export const size = (input: unknown): unknown =>
-  applyCommand(input, 'size') ?? 0;
+export function size(input: unknown): unknown {
+  return applyCommand(input, 'size') ?? 0;
+}

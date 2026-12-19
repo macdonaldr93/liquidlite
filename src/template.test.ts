@@ -8,11 +8,15 @@ import { parse } from './parse.ts';
 
 vi.mock('./parse.ts', { spy: true });
 
-const parses = () => vi.mocked(parse).mock.calls.length;
+function parses() {
+  return vi.mocked(parse).mock.calls.length;
+}
 
 // The cache outlives each test, so every test renders templates of its own.
 let unique = 0;
-const fresh = (template = '{{ name }}') => `${template}<!--${unique++}-->`;
+function fresh(template = '{{ name }}') {
+  return `${template}<!--${unique++}-->`;
+}
 
 /** The TypeError `fn` throws. */
 function typeError(fn: () => unknown): TypeError {
@@ -116,7 +120,9 @@ describe('the template cache', () => {
 
   it('keeps one template compiled under up to 8 settings', () => {
     const template = fresh();
-    const under = (depth: number) => ({ limits: { depth } });
+    function under(depth: number) {
+      return { limits: { depth } };
+    }
     for (let depth = 1; depth <= 8; depth++) render(template, {}, under(depth));
     render(template, {}, under(1));
     expect(parses()).toBe(8);
@@ -128,10 +134,10 @@ describe('the template cache', () => {
   });
 
   it('keeps templates up to 256,000 characters, and renders longer ones uncached', () => {
-    const sized = (length: number) => {
+    function sized(length: number) {
       const template = fresh('');
       return template + 'x'.repeat(length - template.length);
-    };
+    }
     const longest = sized(256_000);
     render(longest);
     expect(render(longest)).toBe(longest);
@@ -160,10 +166,10 @@ describe('the template cache', () => {
     const templates = Array.from({ length: 9 }, () =>
       fresh('x'.repeat(249_000))
     );
-    const renderBoth = (template: string) => {
+    function renderBoth(template: string) {
       render(template);
       render(template, {}, { escape: false });
-    };
+    }
     for (const template of templates.slice(0, 8)) renderBoth(template);
     renderBoth(templates[0]);
     expect(parses()).toBe(16);
@@ -303,7 +309,9 @@ describe('limits', () => {
 });
 
 describe('custom filters', () => {
-  const shout = (input: unknown) => String(input).toUpperCase();
+  function shout(input: unknown) {
+    return String(input).toUpperCase();
+  }
 
   it('resolve by name when the template compiles', () => {
     expect(render('{{ a | shout }}', { a: 'hi' }, { filters: { shout } })).toBe(

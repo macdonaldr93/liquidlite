@@ -13,8 +13,9 @@ function random() {
 }
 
 /** @param {number} length */
-const digits = (length) =>
-  Array.from({ length }, () => Math.floor(random() * 10)).join('');
+function digits(length) {
+  return Array.from({ length }, () => Math.floor(random() * 10)).join('');
+}
 
 /** A decimal literal: up to 7 integer digits and 0 to 10 places. */
 function decimal() {

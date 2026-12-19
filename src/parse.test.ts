@@ -22,12 +22,12 @@ function failure(template: string) {
   };
 }
 
-const outputNode = (node: Node | undefined) => {
+function outputNode(node: Node | undefined) {
   if (typeof node !== 'object' || node.type !== 'output') {
     throw new Error('expected an output node');
   }
   return node;
-};
+}
 
 /** The escape decision for the template's only output, and its filters. */
 function decision(template: string, escaping = true) {
@@ -35,12 +35,12 @@ function decision(template: string, escaping = true) {
   return { escape: node.escape, filters: node.filters.map(({ fn }) => fn) };
 }
 
-const ifNode = (node: Node | undefined) => {
+function ifNode(node: Node | undefined) {
   if (typeof node !== 'object' || node.type !== 'if') {
     throw new Error('expected an if node');
   }
   return node;
-};
+}
 
 describe('parse()', () => {
   it('keeps text and outputs in order', () => {
@@ -96,7 +96,9 @@ describe('parse()', () => {
   });
 
   it('binds a custom filter before a built-in one', () => {
-    const append = () => 'mine';
+    function append() {
+      return 'mine';
+    }
     const { filters: calls } = outputNode(
       parse('{{ x | append: 1 }}', toSettings({ filters: { append } }))[0]
     );
@@ -263,10 +265,10 @@ describe('parse()', () => {
     });
 
     it('tracks lines in linear time', () => {
-      const time = (n: number) => {
+      function time(n: number) {
         const template = `${'{{ x }}'.repeat(n)}\n`;
         return bestTime(() => parse(template), 2);
-      };
+      }
       time(2000);
       const small = time(5000);
       const large = time(40_000);
@@ -429,12 +431,13 @@ describe('parse()', () => {
     });
 
     it('marks paths to the variables of enclosing loop bodies as locals', () => {
-      const kinds = (template: string) =>
-        JSON.stringify(parse(template, { escape: false }))
+      function kinds(template: string) {
+        return JSON.stringify(parse(template, { escape: false }))
           .match(/"kind":"(path|local)","root":"\w+"/g)
           ?.map((match) =>
             match.replace(/"kind":"(\w+)","root":"(\w+)"/, '$2:$1')
           );
+      }
       expect(
         kinds(
           '{{ x }}{% for x in x %}{{ x }}{{ forloop.index }}{{ y }}{% for y in x %}{{ y }}{% else %}{{ y }}{{ x }}{% endfor %}{% endfor %}{{ x }}'
@@ -531,8 +534,9 @@ describe('parse()', () => {
   });
 
   describe('depth', () => {
-    const nested = (depth: number) =>
-      '{% if a %}'.repeat(depth) + '{% endif %}'.repeat(depth);
+    function nested(depth: number) {
+      return '{% if a %}'.repeat(depth) + '{% endif %}'.repeat(depth);
+    }
 
     it('allows 100 nested blocks', () => {
       expect(parse(nested(100))).toHaveLength(1);

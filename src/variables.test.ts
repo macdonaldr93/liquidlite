@@ -133,8 +133,9 @@ describe('assign and capture', () => {
         `${String(open)}${String(input)}`,
     };
     const capture = '{% capture t %} {{ x }} {% endcapture %}';
-    const run = (template: string, escape = true) =>
-      renderTemplate(capture + template, { x, y }, { escape, filters });
+    function run(template: string, escape = true) {
+      return renderTemplate(capture + template, { x, y }, { escape, filters });
+    }
 
     it('keeps a string result safe', () => {
       expect(run('{{ t | strip }}')).toBe('A &amp; B');
@@ -187,8 +188,12 @@ describe('assign and capture', () => {
   });
 
   describe('arguments that hold data', () => {
-    const run = (template: string, variables: object) =>
-      renderTemplate(`{% capture c %}x{% endcapture %}${template}`, variables);
+    function run(template: string, variables: object) {
+      return renderTemplate(
+        `{% capture c %}x{% endcapture %}${template}`,
+        variables
+      );
+    }
 
     it('leaves the result unsafe when an argument is an array or hash', () => {
       expect(run('{{ c | append: a }}', { a: ['<script>'] })).toBe(
@@ -345,8 +350,11 @@ describe('assign and capture', () => {
     });
 
     it('counts captures and cases as nested blocks', () => {
-      const capture = (depth: number) =>
-        '{% capture a %}'.repeat(depth) + '{% endcapture %}'.repeat(depth);
+      function capture(depth: number) {
+        return (
+          '{% capture a %}'.repeat(depth) + '{% endcapture %}'.repeat(depth)
+        );
+      }
       expect(parse(capture(100))).toHaveLength(1);
       expect(limitFailure(() => parse(capture(101)))).toMatchObject({
         limit: 'depth',

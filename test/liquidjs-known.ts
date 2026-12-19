@@ -21,8 +21,9 @@ export interface KnownDifference {
   matches: (mismatch: Mismatch) => boolean;
 }
 
-const outputOf = (outcome: Outcome): string | undefined =>
-  'output' in outcome ? outcome.output : undefined;
+function outputOf(outcome: Outcome): string | undefined {
+  return 'output' in outcome ? outcome.output : undefined;
+}
 
 /** Our render error's message, without its position. */
 function renderError({ ours }: Mismatch): string | undefined {
@@ -33,24 +34,28 @@ function renderError({ ours }: Mismatch): string | undefined {
 }
 
 /** Whether liquidjs printed something where we raised `message`. */
-const raisesOnly =
-  (message: RegExp) =>
-  (mismatch: Mismatch): boolean =>
+function raisesOnly(message: RegExp) {
+  return (mismatch: Mismatch): boolean =>
     outputOf(mismatch.liquidjs) !== undefined &&
     message.test(renderError(mismatch) ?? '');
+}
 
-const usesFilter = (template: string, names: string): boolean =>
-  new RegExp(`\\|\\s*(${names})\\b`).test(template);
+function usesFilter(template: string, names: string): boolean {
+  return new RegExp(`\\|\\s*(${names})\\b`).test(template);
+}
 
-const isSyntaxError = (outcome: Outcome): boolean =>
-  'error' in outcome && outcome.error instanceof LiquidSyntaxError;
+function isSyntaxError(outcome: Outcome): boolean {
+  return 'error' in outcome && outcome.error instanceof LiquidSyntaxError;
+}
 
 /** Whether we printed where liquidjs threw. */
-const liquidjsThrows = ({ ours, liquidjs }: Mismatch): boolean =>
-  'output' in ours && 'error' in liquidjs;
+function liquidjsThrows({ ours, liquidjs }: Mismatch): boolean {
+  return 'output' in ours && 'error' in liquidjs;
+}
 
-const bothPrint = ({ ours, liquidjs }: Mismatch): boolean =>
-  'output' in ours && 'output' in liquidjs;
+function bothPrint({ ours, liquidjs }: Mismatch): boolean {
+  return 'output' in ours && 'output' in liquidjs;
+}
 
 /** Whether `output` holds an array's inspect form, maybe URL or base64 encoded. */
 function showsArray(output: string): boolean {
@@ -129,8 +134,9 @@ export const KNOWN: readonly KnownDifference[] = [
     description: 'liquidjs prints a whole float such as 2.0 without its .0',
     golden: 'numbers.whole-floats',
     matches: ({ ours, liquidjs }) => {
-      const dropZeros = (outcome: Outcome) =>
-        outputOf(outcome)?.replace(/(\d)\.0/g, '$1');
+      function dropZeros(outcome: Outcome) {
+        return outputOf(outcome)?.replace(/(\d)\.0/g, '$1');
+      }
       return (
         dropZeros(ours) !== undefined && dropZeros(ours) === dropZeros(liquidjs)
       );
@@ -270,8 +276,9 @@ export const KNOWN: readonly KnownDifference[] = [
       'liquidjs keeps the whitespace of a block that holds only whitespace',
     golden: 'control.blank-with-comment',
     matches: ({ ours, liquidjs }) => {
-      const strip = (outcome: Outcome) =>
-        outputOf(outcome)?.replace(/\s+/g, '');
+      function strip(outcome: Outcome) {
+        return outputOf(outcome)?.replace(/\s+/g, '');
+      }
       return strip(ours) !== undefined && strip(ours) === strip(liquidjs);
     },
   },

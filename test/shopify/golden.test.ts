@@ -24,7 +24,9 @@ function expectGolden(
     string,
     unknown
   >;
-  const render = () => renderGolden(testCase.template, variables, { escape });
+  function render() {
+    return renderGolden(testCase.template, variables, { escape });
+  }
   const result: GoldenOutcome =
     (escape ? recorded.escape : undefined) ?? recorded;
 

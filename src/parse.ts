@@ -165,8 +165,9 @@ interface Block {
 }
 
 /** A Map, so no template-supplied name reaches a prototype. */
-const table = <T>(entries: Record<string, T>): Map<string, T> =>
-  new Map(Object.entries(entries));
+function table<T>(entries: Record<string, T>): Map<string, T> {
+  return new Map(Object.entries(entries));
+}
 
 const UNSUPPORTED = [
   'render',
@@ -271,8 +272,9 @@ function bindFilter(call: FilterCall, binder: Binder): Call {
 }
 
 /** Binds an output's filters, throwing for one that doesn't exist. */
-const bindFilters = ({ filters }: Output, binder: Binder): Call[] =>
-  filters.map((call) => bindFilter(call, binder));
+function bindFilters({ filters }: Output, binder: Binder): Call[] {
+  return filters.map((call) => bindFilter(call, binder));
+}
 
 /**
  * Whether an escaping filter comes after the last decoding or custom one. A
@@ -516,13 +518,15 @@ export function parse(
    * A branch of the current body. Every branch has the same keys in the same
    * order, so the renderer sees one shape.
    */
-  const branch = (test: Expr | undefined): Branch => ({
-    test,
-    negate: false,
-    body,
-    line,
-    column,
-  });
+  function branch(test: Expr | undefined): Branch {
+    return {
+      test,
+      negate: false,
+      body,
+      line,
+      column,
+    };
+  }
 
   function addBranch({ node }: OpenBlock, { offset, end }: TagToken): void {
     const test = parseCondition(template, offset, end, locals);
@@ -596,8 +600,9 @@ export function parse(
   }
 
   /** The clauses `open` still takes: a loop's else is its last. */
-  const clausesLeft = ({ block, node }: OpenBlock): string[] =>
-    node.type === 'for' && node.else ? [] : [...block.clauses.keys()];
+  function clausesLeft({ block, node }: OpenBlock): string[] {
+    return node.type === 'for' && node.else ? [] : [...block.clauses.keys()];
+  }
 
   /**
    * Such as `{% when %}, {% else %} or {% endcase %}` for a misplaced clause,
@@ -612,8 +617,8 @@ export function parse(
   }
 
   /** Why the tag `name` can't stand here. */
-  const badTagMessage = (name: string): string =>
-    UNSUPPORTED.includes(name)
+  function badTagMessage(name: string): string {
+    return UNSUPPORTED.includes(name)
       ? `Tag ${describeSource(name)} is not supported`
       : name === 'else' ||
           name === 'elsif' ||
@@ -621,6 +626,7 @@ export function parse(
           name.startsWith('end')
         ? `Unexpected tag ${describeSource(name)}, ${open ? `expected ${expectedTags(open, name.startsWith('end'))}` : 'no block is open'}`
         : `Unknown tag ${describeSource(name)}`;
+  }
 
   for (const token of tokenize(template)) {
     if (token.type === 'text') {

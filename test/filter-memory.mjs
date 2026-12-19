@@ -4,7 +4,9 @@ import { render } from '../src/index.ts';
 const alive = [];
 // A function, so the last filter made isn't still in scope here.
 function renderOnce() {
-  const shout = () => 'x';
+  function shout() {
+    return 'x';
+  }
   render('{{ a | shout }}', {}, { filters: { shout } });
   alive.push(new WeakRef(shout));
 }

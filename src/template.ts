@@ -42,7 +42,9 @@ const CACHE_SIZE = 256;
  */
 const MAX_CACHED = 256_000;
 const MAX_CACHED_SOURCE = 4_000_000;
-const newCache = (): Cache => new Lru(CACHE_SIZE, MAX_CACHED_SOURCE);
+function newCache(): Cache {
+  return new Lru(CACHE_SIZE, MAX_CACHED_SOURCE);
+}
 const NOT_A_STRING = 'Template must be a string';
 
 /** Prototypes of boxed primitives, which aren't variables. */
@@ -94,8 +96,9 @@ function makeTemplate(template: string, settings: Settings): Template {
 }
 
 /** What sets settings apart in a cache key; filters never reach it. */
-const settingsKey = ({ escape, limits: l }: Settings): string =>
-  `${escape}|${l.depth}|${l.iterations}|${l.length}|${l.work}`;
+function settingsKey({ escape, limits: l }: Settings): string {
+  return `${escape}|${l.depth}|${l.iterations}|${l.length}|${l.work}`;
+}
 
 const DEFAULT_KEY = settingsKey(DEFAULT_SETTINGS);
 

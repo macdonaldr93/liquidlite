@@ -130,7 +130,9 @@ describe('limits', () => {
 });
 
 describe('filters', () => {
-  const shout = (input: unknown) => String(input).toUpperCase();
+  function shout(input: unknown) {
+    return String(input).toUpperCase();
+  }
 
   it('are copied into a table with no prototype', () => {
     const filters = toSettings({ filters: { shout } }).filters;

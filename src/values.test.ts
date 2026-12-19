@@ -20,7 +20,9 @@ import {
 } from './values.ts';
 
 /** A dotted command such as `.size`, as opposed to `["size"]`. */
-const command = (name: 'size' | 'first' | 'last') => ({ name });
+function command(name: 'size' | 'first' | 'last') {
+  return { name };
+}
 type Step = string | number | ReturnType<typeof command>;
 
 /** Looks up `steps` from `root`, as a path `root.a[0].size` would. */
@@ -48,12 +50,12 @@ function nested(depth: number, wrap = (inner: unknown): unknown => [inner]) {
   return value;
 }
 
-const throwingCases = (boom: Error): [string, unknown][] => {
+function throwingCases(boom: Error): [string, unknown][] {
   const revocable = Proxy.revocable({}, {});
   revocable.revoke();
-  const trap = () => {
+  function trap(): never {
     throw boom;
-  };
+  }
   return [
     ['ownKeys trap', new Proxy({}, { ownKeys: trap })],
     ['getPrototypeOf trap', new Proxy({}, { getPrototypeOf: trap })],
@@ -69,7 +71,7 @@ const throwingCases = (boom: Error): [string, unknown][] => {
       },
     ],
   ];
-};
+}
 
 function renderError(fn: () => unknown): LiquidRenderError {
   const error = thrown(fn);
@@ -286,9 +288,9 @@ describe('lookup()', () => {
 
   it('wraps throwing callbacks in LiquidRenderError', () => {
     const boom = new Error('secret');
-    const throws = () => {
+    function throws(): never {
       throw boom;
-    };
+    }
     const cases: [unknown, string][] = [
       [
         {
@@ -442,7 +444,9 @@ describe('equals()', () => {
     expect(depthError(() => equals(nested(101), nested(101))).limit).toBe(
       'depth'
     );
-    const hash = (inner: unknown) => ({ a: inner });
+    function hash(inner: unknown) {
+      return { a: inner };
+    }
     expect(
       depthError(() => equals(nested(101, hash), nested(101, hash))).limit
     ).toBe('depth');
@@ -760,7 +764,9 @@ describe('toOutput()', () => {
   });
 
   it('prints a function that returns itself in a hash as nil', () => {
-    const f = (): unknown => ({ f });
+    function f(): unknown {
+      return { f };
+    }
     expect(toText(f)).toBe('');
     expect(toText(f())).toBe('{"f"=>nil}');
   });
@@ -776,9 +782,9 @@ describe('toOutput()', () => {
 
   it('wraps a throwing toString, toJSON or getter', () => {
     const boom = new Error('secret');
-    const throws = () => {
+    function throws(): never {
       throw boom;
-    };
+    }
     for (const value of [
       new (class {
         toString = throws;
@@ -893,18 +899,18 @@ describe('Range', () => {
 });
 
 describe('loopItems()', () => {
-  const visit = (
+  function visit(
     collection: unknown,
     start = 0,
     end = Infinity,
     reversed = false,
     most = Infinity
-  ) => {
+  ) {
     const items = loopItems(collection, start, end, reversed, most);
     return Array.from({ length: Math.min(items.length, 10) }, (_, i) =>
       items.at(i)
     );
-  };
+  }
 
   it('slices arrays and ranges, in either order', () => {
     expect(visit([1, 2, 3], 1)).toEqual([2, 3]);

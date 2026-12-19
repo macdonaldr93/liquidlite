@@ -18,14 +18,17 @@ export class WholeFloat extends Number {
 }
 
 /** `value` as a float, marked when it is whole. */
-export const toFloat = (value: number): number | WholeFloat =>
-  Number.isInteger(value) ? new WholeFloat(value) : value;
+export function toFloat(value: number): number | WholeFloat {
+  return Number.isInteger(value) ? new WholeFloat(value) : value;
+}
 
-const withPoint = (digits: string): string =>
-  digits.includes('.') ? digits : `${digits}.0`;
+function withPoint(digits: string): string {
+  return digits.includes('.') ? digits : `${digits}.0`;
+}
 
-const twoDigitExponent = (exponent: string): string =>
-  exponent.replace(/\b\d$/, '0$&');
+function twoDigitExponent(exponent: string): string {
+  return exponent.replace(/\b\d$/, '0$&');
+}
 
 /**
  * A float's text: shortest round-trip digits that always show a point, and
@@ -42,14 +45,15 @@ export function floatText(value: number): string {
 }
 
 /** A BigInt as a number when it is a safe integer. */
-export const narrow = (digits: bigint): number | bigint => {
+export function narrow(digits: bigint): number | bigint {
   const number = Number(digits);
   return Number.isSafeInteger(number) ? number : digits;
-};
+}
 
 /** A number's text: safe integers print as integers, the rest as floats. */
-export const numberText = (value: number): string =>
-  Number.isSafeInteger(value) ? String(value) : floatText(value);
+export function numberText(value: number): string {
+  return Number.isSafeInteger(value) ? String(value) : floatText(value);
+}
 
 /**
  * Charges for turning `count` digits into a BigInt or back. Both slow
@@ -153,8 +157,9 @@ export class Decimal {
 }
 
 /** 10^`exponent`, a BigInt once past the safe integers. */
-export const pow10 = (exponent: number): Integer =>
-  exponent < 16 ? 10 ** exponent : 10n ** BigInt(exponent);
+export function pow10(exponent: number): Integer {
+  return exponent < 16 ? 10 ** exponent : 10n ** BigInt(exponent);
+}
 
 const LOG10_2 = Math.log10(2);
 
@@ -174,8 +179,9 @@ export function bitLength(value: Integer): number {
 }
 
 /** At least as many as `value`'s decimal digits, and close to it. */
-export const maxDigits = (value: Integer): number =>
-  Math.floor(bitLength(value) * LOG10_2 + MARGIN) + 1;
+export function maxDigits(value: Integer): number {
+  return Math.floor(bitLength(value) * LOG10_2 + MARGIN) + 1;
+}
 
 const LOG2_10 = Math.log2(10);
 
@@ -213,8 +219,9 @@ export function hasMoreDigits(value: bigint, count: number): boolean {
 }
 
 /** `decimal`'s digits at scale `to`, which is at least its own. */
-const rescale = ({ digits, scale }: Decimal, to: number): Integer =>
-  calculate(digits, pow10(to - scale), '*');
+function rescale({ digits, scale }: Decimal, to: number): Integer {
+  return calculate(digits, pow10(to - scale), '*');
+}
 
 /**
  * `a op b`, exact except that / stops after about 40 significant digits,
@@ -287,10 +294,11 @@ function parseDecimal(text: string): Decimal {
 }
 
 /** A float as the decimal it prints as, or itself when it isn't finite. */
-const floatDecimal = (value: number): Decimal | number =>
-  Number.isFinite(value)
+function floatDecimal(value: number): Decimal | number {
+  return Number.isFinite(value)
     ? parseDecimal(Object.is(value, -0) ? '-0' : value.toExponential())
     : value;
+}
 
 /**
  * `value` as an operand: an integer, a Decimal of a float's printed digits,

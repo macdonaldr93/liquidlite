@@ -10,29 +10,43 @@ import {
 import { WholeFloat } from './numbers.ts';
 
 /** Parses `source` as the whole template, so offsets are columns - 1. */
-const output = (source: string) => parseOutput(source, 0, source.length);
-const expr = (source: string) => output(source).expr;
-const condition = (source: string) => parseCondition(source, 0, source.length);
-const forMarkup = (source: string) => parseFor(source, 0, source.length);
+function output(source: string) {
+  return parseOutput(source, 0, source.length);
+}
+function expr(source: string) {
+  return output(source).expr;
+}
+function condition(source: string) {
+  return parseCondition(source, 0, source.length);
+}
+function forMarkup(source: string) {
+  return parseFor(source, 0, source.length);
+}
 
-const lit = (value: unknown): Expr => ({ kind: 'literal', value });
-const path = (root: string | Expr, ...keys: unknown[]) =>
-  ({ kind: 'path', root, keys }) as Expr;
-const compare = (op: string, left: Expr, right: Expr) => ({
-  kind: 'compare',
-  op,
-  left,
-  right,
-});
-const call = (
+function lit(value: unknown): Expr {
+  return { kind: 'literal', value };
+}
+function path(root: string | Expr, ...keys: unknown[]) {
+  return { kind: 'path', root, keys } as Expr;
+}
+function compare(op: string, left: Expr, right: Expr) {
+  return {
+    kind: 'compare',
+    op,
+    left,
+    right,
+  };
+}
+function call(
   name: string,
   start: number,
   args: Expr[] = [],
   keywords?: [string, Expr][]
-): FilterCall =>
-  keywords === undefined
+): FilterCall {
+  return keywords === undefined
     ? { name, args, start }
     : { name, args, keywords, start };
+}
 
 function syntaxError(fn: () => unknown): LiquidSyntaxError {
   const error = thrown(fn);
@@ -333,8 +347,12 @@ describe('parseOutput()', () => {
     });
 
     describe('nesting', () => {
-      const brackets = (n: number) => `${'a['.repeat(n)}0${']'.repeat(n)}`;
-      const ranges = (n: number) => `${'(a..'.repeat(n)}b${')'.repeat(n)}`;
+      function brackets(n: number) {
+        return `${'a['.repeat(n)}0${']'.repeat(n)}`;
+      }
+      function ranges(n: number) {
+        return `${'(a..'.repeat(n)}b${')'.repeat(n)}`;
+      }
 
       it('parses 100 levels of brackets and parentheses', () => {
         expect(() => output(brackets(100))).not.toThrow();
@@ -550,20 +568,24 @@ describe('parseFor()', () => {
 
 describe('scaling', () => {
   // Relative timing: 10× the input must take well under 20× the time.
-  const time = (fn: () => unknown) => bestTime(fn, 1);
+  function time(fn: () => unknown) {
+    return bestTime(fn, 1);
+  }
 
   it.each([
     ['filters', (n: number) => `x${' | f: "a", k: b.c[0]'.repeat(n)}`],
     ['lookups', (n: number) => `a${'.b[0]["c"]'.repeat(n)}`],
     ['an unclosed string', (n: number) => `"${'a '.repeat(n)}`],
   ])('parses %s in linear time', (_, make) => {
-    const parse = (n: number) => () => {
-      try {
-        output(make(n));
-      } catch {
-        // An error is a result too; only the time matters.
-      }
-    };
+    function parse(n: number) {
+      return () => {
+        try {
+          output(make(n));
+        } catch {
+          // An error is a result too; only the time matters.
+        }
+      };
+    }
     parse(2000)();
     const small = time(parse(2000));
     const large = time(parse(20_000));

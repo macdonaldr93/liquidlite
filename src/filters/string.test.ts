@@ -452,7 +452,9 @@ describe('decoding filters with escaping on', () => {
   const encoded = { u: '%3Cscript%3E', b: 'PGI+' };
   const capture =
     '{% capture u %}{{ u }}{% endcapture %}{% capture b %}{{ b }}{% endcapture %}';
-  const run = (template: string) => renderTemplate(capture + template, encoded);
+  function run(template: string) {
+    return renderTemplate(capture + template, encoded);
+  }
 
   it.each([
     '{{ u | url_decode }}',
