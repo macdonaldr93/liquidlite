@@ -20,7 +20,7 @@ const liquidjsPlain = new Liquid();
 
 /** Whitespace differs where Handlebars drops lines holding only a block. */
 function collapse(html: string): string {
-  return html.replace(/\s+/g, ' ').trim();
+  return html.replaceAll(/\s+/g, ' ').trim();
 }
 
 /** Each engine's entity for a character, written the way liquidlite does. */

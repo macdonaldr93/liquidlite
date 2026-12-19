@@ -41,7 +41,7 @@ function inspectString(text: string): string {
     /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
     (c) => {
       const named = '"\\#\x07\b\t\n\v\f\r\x1b'.indexOf(c);
-      return named < 0
+      return named === -1
         ? `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`
         : `\\${'"\\#abtnvfre'[named]}`;
     }

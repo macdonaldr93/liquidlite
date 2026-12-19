@@ -174,7 +174,7 @@ describe('replace filters', () => {
     for (const [text, pattern] of cases) {
       const at = text.lastIndexOf(pattern);
       expect(replaceLast(text, pattern, '-')).toBe(
-        at < 0
+        at === -1
           ? text
           : `${text.slice(0, at)}-${text.slice(at + pattern.length)}`
       );

@@ -133,7 +133,7 @@ function evaluatePath(expr: PathExpr, context: Context): unknown {
   const name = typeof root === 'string' ? root : evaluatePlain(root, context);
   if (names !== undefined && typeof name === 'string') {
     const slot = names.lastIndexOf(name);
-    if (slot >= 0) return lookupSlot(names, slot, keys, context);
+    if (slot !== -1) return lookupSlot(names, slot, keys, context);
   }
   const scope = scopeOf(name, context);
   // Only a name is read as an own key; assigns is a Map.

@@ -171,7 +171,7 @@ function table<T>(entries: Record<string, T>): Map<string, T> {
   return new Map(Object.entries(entries));
 }
 
-const UNSUPPORTED = [
+const UNSUPPORTED = new Set([
   'render',
   'include',
   'layout',
@@ -184,7 +184,7 @@ const UNSUPPORTED = [
   'decrement',
   'ifchanged',
   'doc',
-];
+]);
 
 function isBlankText(text: string): boolean {
   for (let i = 0; i < text.length; i++) {
@@ -638,7 +638,7 @@ function expectedTags(block: OpenBlock, end: boolean): string {
 /** Why the tag `name` can't stand here. */
 function badTagMessage(name: string): string {
   const tag = describeSource(name);
-  if (UNSUPPORTED.includes(name)) return `Tag ${tag} is not supported`;
+  if (UNSUPPORTED.has(name)) return `Tag ${tag} is not supported`;
   const end = name.startsWith('end');
   if (!end && name !== 'else' && name !== 'elsif' && name !== 'when') {
     return `Unknown tag ${tag}`;

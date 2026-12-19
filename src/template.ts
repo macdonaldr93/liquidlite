@@ -49,20 +49,18 @@ function newCache(): Cache {
 const NOT_A_STRING = 'Template must be a string';
 
 /** Prototypes of boxed primitives, which aren't variables. */
-const BOXED: unknown[] = [
+const BOXED = new Set<unknown>([
   Number.prototype,
   String.prototype,
   Boolean.prototype,
   BigInt.prototype,
   Symbol.prototype,
-];
+]);
 
 function isVariables(value: unknown): value is object {
   if (typeof value !== 'object' || value === null) return false;
   try {
-    return (
-      !Array.isArray(value) && !BOXED.includes(Object.getPrototypeOf(value))
-    );
+    return !Array.isArray(value) && !BOXED.has(Object.getPrototypeOf(value));
   } catch {
     // A Proxy's trap threw, so it can't be checked.
     return false;

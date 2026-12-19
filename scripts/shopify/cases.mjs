@@ -3,8 +3,12 @@ import { tokenize } from '../../src/tokenize.ts';
 
 // Written out rather than imported, so a mistake in the engine's own lists
 // shows up as a golden failure instead of passing on both sides.
-const ESCAPING = ['escape', 'escape_once', 'h', 'raw'];
-const DECODING = ['base64_decode', 'base64_url_safe_decode', 'url_decode'];
+const ESCAPING = new Set(['escape', 'escape_once', 'h', 'raw']);
+const DECODING = new Set([
+  'base64_decode',
+  'base64_url_safe_decode',
+  'url_decode',
+]);
 
 /**
  * @typedef {object} GoldenCase
@@ -28,7 +32,7 @@ const DECODING = ['base64_decode', 'base64_url_safe_decode', 'url_decode'];
  */
 
 /** The deviations docs/COMPATIBILITY.md names. */
-const DEVIATIONS = [
+const DEVIATIONS = new Set([
   'safe-integers',
   'compile-time-errors',
   'strict-markup',
@@ -36,12 +40,12 @@ const DEVIATIONS = [
   'huge-indexes',
   'invalid-utf8',
   'uniq-by-value',
-];
+]);
 
 /** @type {Record<string, (value: unknown) => boolean>} */
 const optional = {
   variables: isPlainObject,
-  deviation: (value) => DEVIATIONS.includes(/** @type {string} */ (value)),
+  deviation: (value) => DEVIATIONS.has(/** @type {string} */ (value)),
   note: (value) => typeof value === 'string',
   deviationOutput: (value) => typeof value === 'string',
   deviationError: (value) => typeof value === 'string',
@@ -179,8 +183,8 @@ export function escapeVariant(template) {
     } catch {
       continue;
     }
-    const decoded = calls.findLastIndex(({ name }) => DECODING.includes(name));
-    if (calls.slice(decoded + 1).some(({ name }) => ESCAPING.includes(name))) {
+    const decoded = calls.findLastIndex(({ name }) => DECODING.has(name));
+    if (calls.slice(decoded + 1).some(({ name }) => ESCAPING.has(name))) {
       continue;
     }
     ends.push(token.end);
@@ -207,7 +211,7 @@ export function storesSafeValue(template) {
  * @param {Pick<GoldenCase, 'template' | 'escape'>} testCase
  */
 export function variantOf({ template, escape }) {
-  if (escape === false) return undefined;
+  if (escape === false) return;
   const variant = escapeVariant(template);
   return variant === template ? undefined : variant;
 }

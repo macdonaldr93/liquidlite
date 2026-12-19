@@ -71,7 +71,7 @@ function escapesPrintedText(plain: Outcome, escaped: Outcome): boolean {
   if (!('output' in plain && 'output' in escaped)) {
     return 'output' in plain === 'output' in escaped;
   }
-  const text = escaped.output.replace(
+  const text = escaped.output.replaceAll(
     /&(?:amp|lt|gt|quot|#39);/g,
     (entity) => TEXT_OF[entity] ?? entity
   );
@@ -103,7 +103,7 @@ function passesDataAfterEscaping(template: string): boolean {
   return markupOf(template).some((markup) => {
     const at = markup.search(ESCAPING_FILTER);
     if (at < 0) return false;
-    const after = markup.slice(at).replace(LITERAL, '""');
+    const after = markup.slice(at).replaceAll(LITERAL, '""');
     return /[:,]\s*[a-z_[(]/i.test(after);
   });
 }

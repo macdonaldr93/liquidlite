@@ -239,7 +239,7 @@ function decodesBytes(testCase) {
  */
 function escapeTemplate(testCase) {
   if (storesSafeValue(testCase.template) || printsArray(testCase)) {
-    return undefined;
+    return;
   }
   return variantOf({ template: testCase.template }) ?? testCase.template;
 }

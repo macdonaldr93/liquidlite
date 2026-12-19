@@ -444,7 +444,7 @@ function output(context: Context, maxRange: number) {
 
 /** Author text that can't open a tag or output by itself or next to one. */
 const text = joinedPieces(TEXT_PIECES, 4).map((t) =>
-  t.replace(/\{(?=[{%]|$)/g, '{ ')
+  t.replaceAll(/\{(?=[{%]|$)/g, '{ ')
 );
 
 const assignName = fc.constantFrom(...LOCALS, 's', 'n');

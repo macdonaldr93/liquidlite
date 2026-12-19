@@ -20,7 +20,7 @@ function stripTags(html: string): string {
   let result = html;
   do {
     previous = result;
-    result = result.replace(/<[^>]*>/g, '');
+    result = result.replaceAll(/<[^>]*>/g, '');
   } while (result !== previous);
   return result;
 }

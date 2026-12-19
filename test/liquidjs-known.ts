@@ -135,7 +135,7 @@ export const KNOWN: readonly KnownDifference[] = [
     golden: 'numbers.whole-floats',
     matches: ({ ours, liquidjs }) => {
       function dropZeros(outcome: Outcome) {
-        return outputOf(outcome)?.replace(/(\d)\.0/g, '$1');
+        return outputOf(outcome)?.replaceAll(/(\d)\.0/g, '$1');
       }
       return (
         dropZeros(ours) !== undefined && dropZeros(ours) === dropZeros(liquidjs)
@@ -277,7 +277,7 @@ export const KNOWN: readonly KnownDifference[] = [
     golden: 'control.blank-with-comment',
     matches: ({ ours, liquidjs }) => {
       function strip(outcome: Outcome) {
-        return outputOf(outcome)?.replace(/\s+/g, '');
+        return outputOf(outcome)?.replaceAll(/\s+/g, '');
       }
       return strip(ours) !== undefined && strip(ours) === strip(liquidjs);
     },
