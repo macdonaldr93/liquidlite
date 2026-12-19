@@ -1,0 +1,185 @@
+import {
+  calculate,
+  Decimal,
+  decimalMath,
+  floatOf,
+  maxDigits,
+  narrow,
+  operate,
+  pow10,
+  toFloat,
+  toNumber,
+  type Integer,
+  type Operator,
+} from '../numbers.ts';
+import { renderError } from '../values.ts';
+
+type Operand = ReturnType<typeof toNumber>;
+
+/** NaN or ±Infinity, which do their arithmetic as floats. */
+const isNonFinite = (value: Operand): value is number =>
+  typeof value === 'number' && !Number.isFinite(value);
+
+const isInteger = (value: Operand): value is Integer =>
+  !(value instanceof Decimal) && !isNonFinite(value);
+
+const isZero = (value: Operand): boolean =>
+  value instanceof Decimal ? value.digits == 0 : value === 0;
+
+const asDecimal = (value: Integer | Decimal): Decimal =>
+  value instanceof Decimal ? value : new Decimal(value, 0);
+
+const asFloat = (value: Operand): number =>
+  value instanceof Decimal ? floatOf(value) : Number(value);
+
+/** What a filter returns for `value`: a Decimal becomes a float. */
+const asResult = (value: Operand): unknown =>
+  value instanceof Decimal ? toFloat(floatOf(value)) : value;
+
+const divisionByZero = () => renderError('Divided by 0');
+
+const nonFiniteError = () =>
+  renderError("Infinity and NaN can't be rounded to an integer");
+
+/**
+ * `input op operand`. Integers stay integers; a float on either side makes a
+ * float, worked out on decimals so 0.1 plus 0.2 is 0.3.
+ */
+function arithmetic(input: unknown, operand: unknown, op: Operator): unknown {
+  const a = toNumber(input);
+  const b = toNumber(operand);
+  if (op === '%' && isZero(b)) throw divisionByZero();
+  if (isInteger(a) && isInteger(b)) {
+    if (op === '/' && b === 0) throw divisionByZero();
+    return calculate(a, b, op);
+  }
+  // These have no exact form, so they follow the float rules: dividing by
+  // zero gives ±Infinity or NaN, and zero keeps its sign.
+  if (
+    isNonFinite(a) ||
+    isNonFinite(b) ||
+    (op === '/' && (isZero(a) || isZero(b)))
+  ) {
+    const x = asFloat(a);
+    const y = asFloat(b);
+    return toFloat(op === '/' ? x / y : operate(x, y, op));
+  }
+  return asResult(decimalMath(asDecimal(a), asDecimal(b), op));
+}
+
+export const plus = (input: unknown, operand: unknown): unknown =>
+  arithmetic(input, operand, '+');
+
+export const minus = (input: unknown, operand: unknown): unknown =>
+  arithmetic(input, operand, '-');
+
+export const times = (input: unknown, operand: unknown): unknown =>
+  arithmetic(input, operand, '*');
+
+/** `input` divided by `operand`, floored when both are integers. */
+export const dividedBy = (input: unknown, operand: unknown): unknown =>
+  arithmetic(input, operand, '/');
+
+/** The floored remainder of `input` divided by `operand`. */
+export const modulo = (input: unknown, operand: unknown): unknown =>
+  arithmetic(input, operand, '%');
+
+/** `digits` as an integer, given `scale` of zero or less. */
+const integerOf = ({ digits, scale }: Decimal): Integer =>
+  digits == 0 ? 0 : calculate(digits, pow10(-scale), '*');
+
+/** `decimal` rounded half away from zero to `places` decimal places. */
+function roundDecimal(decimal: Decimal, places: number): Decimal {
+  const { digits, scale } = decimal;
+  const shift = scale - places;
+  if (shift <= 0) return decimal;
+  const negative = digits < 0 || Object.is(digits, -0);
+  // Past every digit the result is zero, which also keeps a huge negative
+  // `places` from building 10^shift.
+  if (shift > maxDigits(digits)) {
+    return new Decimal(negative ? -0 : 0, places);
+  }
+  const unit = 10n ** BigInt(shift);
+  const magnitude = narrow(
+    (BigInt(absolute(digits)) * 2n + unit) / (unit * 2n)
+  );
+  // -0 for a negative input that rounds to zero, as floats give.
+  return new Decimal(
+    negative ? (magnitude === 0 ? -0 : -magnitude) : magnitude,
+    places
+  );
+}
+
+/** Places must fit in 32 bits, the range a C int holds. */
+const MAX_PLACES = 2 ** 31;
+
+function placesOf(places: unknown): number {
+  const value = toNumber(places);
+  if (isNonFinite(value)) throw nonFiniteError();
+  const count = Math.trunc(asFloat(value));
+  if (count < -MAX_PLACES || count >= MAX_PLACES) {
+    throw renderError(
+      `Decimal places must be from ${-MAX_PLACES} to ${MAX_PLACES - 1}`
+    );
+  }
+  return count;
+}
+
+/** `input` rounded half away from zero to `places` decimal places. */
+export function round(input: unknown, places: unknown = 0): unknown {
+  const value = toNumber(input);
+  const count = placesOf(places);
+  if (isNonFinite(value)) {
+    if (count > 0) return value;
+    throw nonFiniteError();
+  }
+  const rounded = roundDecimal(asDecimal(value), count);
+  return value instanceof Decimal && count > 0
+    ? asResult(rounded)
+    : integerOf(rounded);
+}
+
+function toWhole(input: unknown, ceiling: boolean): Integer {
+  const value = toNumber(input);
+  if (isNonFinite(value)) throw nonFiniteError();
+  if (!(value instanceof Decimal)) return value;
+  const { digits, scale } = value;
+  if (scale <= 0) return integerOf(value);
+  const unit = pow10(scale);
+  return ceiling
+    ? -calculate(-digits, unit, '/')
+    : calculate(digits, unit, '/');
+}
+
+export const floor = (input: unknown): Integer => toWhole(input, false);
+
+export const ceil = (input: unknown): Integer => toWhole(input, true);
+
+const absolute = (value: Integer): Integer =>
+  typeof value === 'bigint' ? (value < 0n ? -value : value) : Math.abs(value);
+
+export function abs(input: unknown): unknown {
+  const value = toNumber(input);
+  return value instanceof Decimal
+    ? asResult(new Decimal(absolute(value.digits), value.scale))
+    : absolute(value);
+}
+
+const greater = (a: Operand, b: Operand): boolean =>
+  isNonFinite(a) || isNonFinite(b)
+    ? asFloat(a) > asFloat(b)
+    : decimalMath(asDecimal(a), asDecimal(b), '-').digits > 0;
+
+/** `input`, or `minimum` when that is greater. */
+export function atLeast(input: unknown, minimum: unknown): unknown {
+  const value = toNumber(input);
+  const bound = toNumber(minimum);
+  return asResult(greater(bound, value) ? bound : value);
+}
+
+/** `input`, or `maximum` when that is less. */
+export function atMost(input: unknown, maximum: unknown): unknown {
+  const value = toNumber(input);
+  const bound = toNumber(maximum);
+  return asResult(greater(value, bound) ? bound : value);
+}

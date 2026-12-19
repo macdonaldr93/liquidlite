@@ -6,6 +6,7 @@ import {
   equals,
   isBlank,
   isEmpty,
+  hasTooManyDigits,
   lookup,
   position,
   Range,
@@ -796,6 +797,25 @@ describe('toText()', () => {
     expect(toText('a')).toBe('a');
     expect(toText(null)).toBe('');
   });
+});
+
+describe('hasTooManyDigits()', () => {
+  afterEach(() => {
+    swapLimits(DEFAULT_LIMITS);
+  });
+
+  it.each([1, 5, 20, 100, 1000])(
+    'counts the decimal digits of BigInts, given a limit of %d',
+    (length) => {
+      swapLimits({ ...DEFAULT_LIMITS, length });
+      const largest = 10n ** BigInt(length) - 1n;
+      expect(hasTooManyDigits(largest)).toBe(false);
+      expect(hasTooManyDigits(largest + 1n)).toBe(true);
+      // The sign isn't a digit.
+      expect(hasTooManyDigits(-largest)).toBe(false);
+      expect(hasTooManyDigits(-largest - 1n)).toBe(true);
+    }
+  );
 });
 
 describe('the length limit on inspected strings', () => {

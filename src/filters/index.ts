@@ -1,6 +1,19 @@
 // The built-in filters, keyed by the name templates use. The tables have no
 // prototype, so no filter name can reach one.
 import { escape, escapeOnce, raw } from '../escape.ts';
+import {
+  abs,
+  atLeast,
+  atMost,
+  ceil,
+  dividedBy,
+  floor,
+  minus,
+  modulo,
+  plus,
+  round,
+  times,
+} from './number.ts';
 import { append, newlineToBr } from './string.ts';
 
 /**
@@ -15,19 +28,30 @@ const table = <T>(entries: Record<string, T>): Partial<Record<string, T>> =>
 // A built-in's required parameters, `length` less the input, are the fewest
 // positional arguments a call may pass.
 export const filters = table<Filter>({
+  abs,
   append,
+  at_least: atLeast,
+  at_most: atMost,
+  ceil,
+  divided_by: dividedBy,
   escape,
   escape_once: escapeOnce,
+  floor,
   h: escape,
+  minus,
+  modulo,
   newline_to_br: newlineToBr,
+  plus,
   raw,
+  round,
+  times,
 });
 
 /**
  * The most positional arguments a filter with optional parameters takes.
  * Every other filter takes exactly its required ones.
  */
-export const MAX_ARGS = table<number>({});
+export const MAX_ARGS = table<number>({ round: 1 });
 
 /**
  * The filters that escape, or that leave escaping to the template's author.

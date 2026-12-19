@@ -20,12 +20,23 @@ describe('filters', () => {
 
   it('holds the built-in filters', () => {
     expect(Object.keys(filters).sort()).toEqual([
+      'abs',
       'append',
+      'at_least',
+      'at_most',
+      'ceil',
+      'divided_by',
       'escape',
       'escape_once',
+      'floor',
       'h',
+      'minus',
+      'modulo',
       'newline_to_br',
+      'plus',
       'raw',
+      'round',
+      'times',
     ]);
     expect(filters.h).toBe(filters.escape);
   });

@@ -10,7 +10,7 @@ import {
 import { plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
 import { limits, type Limits } from './limits.ts';
-import { numberText, WholeFloat } from './numbers.ts';
+import { hasMoreDigits, numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
@@ -77,6 +77,10 @@ export const limitError = (limit: keyof Limits): LiquidLimitError =>
  * throwing.
  */
 export const isTooLong = (text: string): boolean => text.length > limits.length;
+
+/** Whether `value` has more digits than the length limit allows. */
+export const hasTooManyDigits = (value: bigint): boolean =>
+  hasMoreDigits(value, limits.length);
 
 /** A plain or null-prototype object. */
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -189,8 +193,9 @@ function find(object: unknown, key: unknown, command: boolean): unknown {
     }
     return first ? entries(object)[0] : undefined;
   }
+  // An integer's size is its byte count, at least 8.
   if (key === 'size') {
-    if (Number.isInteger(object)) return 8;
+    if (Number.isSafeInteger(object)) return 8;
     if (typeof object === 'bigint') {
       const hex = (object < 0 ? -object : object).toString(16);
       return Math.max(8, Math.ceil(hex.length / 2));
@@ -433,7 +438,7 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
     const type = (value: unknown) =>
       typeof value === 'string'
         ? 'String'
-        : Number.isInteger(value) || typeof value === 'bigint'
+        : Number.isSafeInteger(value) || typeof value === 'bigint'
           ? 'Integer'
           : 'Float';
     throw renderError(`Comparison of ${type(left)} with ${type(right)} failed`);

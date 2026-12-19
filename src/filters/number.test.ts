@@ -1,0 +1,77 @@
+import {
+  bestTime,
+  limitFailure,
+  renderFailure,
+  renderTemplate,
+} from '../../test/helpers.ts';
+
+describe('number filters', () => {
+  it('reports division by zero without the values', () => {
+    expect(renderFailure('{{ 1 | divided_by: 0 }}').message).toBe(
+      'Divided by 0 at line 1, column 1'
+    );
+    expect(renderFailure('{{ 1.5 | modulo: 0.0 }}').message).toBe(
+      'Divided by 0 at line 1, column 1'
+    );
+  });
+
+  it('refuses to round Infinity or NaN to an integer', () => {
+    const infinity = `${'9'.repeat(400)}.0`;
+    for (const filter of ['round', 'floor', 'ceil']) {
+      expect(renderFailure(`{{ ${infinity} | ${filter} }}`).message).toBe(
+        "Infinity and NaN can't be rounded to an integer at line 1, column 1"
+      );
+    }
+  });
+
+  it('counts the digits of a BigInt result toward the length limit', () => {
+    const limits = { length: 20 };
+    // Assigned, not printed, so only the filter's check can stop it.
+    const template = '{% assign m = n | times: n %}{{ m.size }}';
+    expect(renderTemplate(template, { n: 10n ** 9n }, { limits })).toBe('8');
+    const error = limitFailure(() =>
+      renderTemplate(template, { n: 10n ** 10n }, { limits })
+    );
+    expect(error).toMatchObject({ limit: 'length', max: 20 });
+  });
+
+  // BigInts this long must never be converted to decimal text, which takes
+  // far longer than arithmetic on them.
+  describe('on BigInts near the length limit', () => {
+    const limits = { length: 1_000_000 };
+    const loop = (variable: string, filter: string) =>
+      `{% for i in (1..20) %}{% assign y = ${variable} | ${filter} %}{% endfor %}`;
+    const time = (template: string, variables: object) =>
+      bestTime(() => renderTemplate(template, variables, { limits }), 2);
+
+    it('checks a value just under the limit about as fast as a shorter one', () => {
+      const under = 10n ** 999_999n;
+      const half = 10n ** 500_000n;
+      const near = time(loop('n', 'plus: 1'), { n: under });
+      const far = time(loop('n', 'plus: 1'), { n: half });
+      expect(near).toBeLessThan(far * 10);
+    });
+
+    it('stops repeated squaring at the limit, no slower than the squaring', () => {
+      const square =
+        '{% for i in (1..30) %}{% assign n = n | times: n %}{% endfor %}';
+      const seed = { n: 10n ** 1000n };
+      const failing = bestTime(() =>
+        limitFailure(() => renderTemplate(square, seed, { limits }))
+      );
+      const last = 10n ** 256_000n;
+      const once = time('{% assign y = n | times: n %}', { n: last });
+      expect(failing).toBeLessThan(once * 20);
+    });
+
+    it('divides and rounds a long BigInt as fast as it adds to it', () => {
+      const n = { n: 7n * 10n ** 499_990n };
+      // Dividing costs more than adding, but decimal text would cost a
+      // thousand times more.
+      const add = time(loop('n', 'plus: 1'), n);
+      expect(time(loop('n', 'divided_by: 1.5'), n)).toBeLessThan(add * 100);
+      expect(time(loop('n', 'round: -1'), n)).toBeLessThan(add * 100);
+      expect(time(loop('n', 'times: 0.5'), n)).toBeLessThan(add * 100);
+    });
+  });
+});

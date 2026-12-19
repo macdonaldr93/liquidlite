@@ -126,6 +126,9 @@ const shopifyErrors: Partial<Record<string, readonly string[]>> = {
   LiquidRenderError: [
     'Liquid::ArgumentError',
     'Liquid::ZeroDivisionError',
+    'Liquid::FloatDomainError',
+    // Raised natively when round's places don't fit in a C int.
+    'RangeError',
     'Liquid::StackLevelError',
   ],
 };

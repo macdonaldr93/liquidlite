@@ -31,16 +31,22 @@
   },
   {
     "id": "numbers.float-variable-whole",
-    "template": "{{ a }}|{{ b }}",
+    "template": "{{ a }}",
     "variables": {
       "a": {
         "$float": "3.0"
-      },
-      "b": 1e21
+      }
     },
     "deviation": 4,
-    "deviationOutput": "3|1000000000000000000000",
-    "note": "A whole JS number is an integer, so 3.0 and 1e21 print as integers."
+    "deviationOutput": "3",
+    "note": "A whole JS number is an integer, so 3.0 prints as 3."
+  },
+  {
+    "id": "numbers.float-variable-unsafe",
+    "template": "{{ a }}",
+    "variables": {
+      "a": 1e21
+    }
   },
   {
     "id": "numbers.float-inspect",
@@ -153,8 +159,33 @@
     "id": "numbers.unsafe-range-bounds",
     "template": "{% for i in (x..y) %}{{ i }},{% endfor %}",
     "variables": {
+      "x": {
+        "$bigint": "9007199254740992"
+      },
+      "y": {
+        "$bigint": "9007199254740996"
+      }
+    }
+  },
+  {
+    "id": "numbers.unsafe-number-range-bounds",
+    "template": "{% for i in (x..y) %}{{ i }},{% endfor %}",
+    "variables": {
       "x": 9007199254740992,
       "y": 9007199254740996
-    }
+    },
+    "deviation": 4,
+    "deviationError": "LiquidRenderError",
+    "note": "A JS number past 2^53 has lost its precision, so it is a float, and a float bound is an error. Exact big integers come in as BigInts."
+  },
+  {
+    "id": "numbers.big-index",
+    "template": "{{ a[12345678901234567890] }}",
+    "variables": {
+      "a": [1]
+    },
+    "deviation": 10,
+    "deviationOutput": "",
+    "note": "Shopify raises a RangeError for an index past a machine integer; any index past the end is nil here."
   }
 ]

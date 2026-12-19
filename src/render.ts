@@ -4,7 +4,7 @@ import { describeSource } from './errors.ts';
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr } from './expression.ts';
 import { limits } from './limits.ts';
-import { add, leadingInteger, toInteger } from './numbers.ts';
+import { calculate, leadingInteger, toInteger } from './numbers.ts';
 import type {
   AssignNode,
   Call,
@@ -18,6 +18,7 @@ import type {
 } from './parse.ts';
 import {
   compare,
+  hasTooManyDigits,
   renderError,
   lookupPath,
   isBlank,
@@ -207,8 +208,8 @@ const keepSafe = (value: unknown): unknown =>
       : value;
 
 /**
- * Checks the length of every string result here, so no filter, built-in or
- * custom, can build one past what the engine can hold.
+ * Checks the length of every string or BigInt result here, so no filter,
+ * built-in or custom, can build one past the length limit.
  */
 function filter(call: Call, input: unknown, context: Context): unknown {
   const result = !isSafe(input)
@@ -216,8 +217,14 @@ function filter(call: Call, input: unknown, context: Context): unknown {
     : call.keepsSafe
       ? filterSafe(call, input.html, context)
       : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
-  const text = plain(result);
-  if (typeof text === 'string' && isTooLong(text)) throw limitError('length');
+  const value = plain(result);
+  if (
+    typeof value === 'string'
+      ? isTooLong(value)
+      : typeof value === 'bigint' && hasTooManyDigits(value)
+  ) {
+    throw limitError('length');
+  }
   return result;
 }
 
@@ -369,7 +376,7 @@ function store(
 /** A limit or offset: undefined for nil, else an integer. */
 function loopAttribute(
   expr: Expr | undefined,
-  name: string,
+  name: 'Limit' | 'Offset',
   context: Context
 ): number | bigint | undefined {
   if (expr === undefined) return undefined;
@@ -407,11 +414,13 @@ function renderFor(node: ForNode, context: Context): string {
   const items = loopItems(
     collection,
     from > 0 ? Number(from) : 0,
-    limit === undefined ? Infinity : Math.max(Number(add(from, limit)), 0),
+    limit === undefined
+      ? Infinity
+      : Math.max(Number(calculate(from, limit, '+')), 0),
     node.reversed,
     limits.iterations - context.usage.iterations + 1
   );
-  context.resumeAt[node.name] = add(from, items.length);
+  context.resumeAt[node.name] = calculate(from, items.length, '+');
   if (items.length > 0) return renderPasses(node, items, context);
   return node.else ? renderNodes(node.else, context) : '';
 }
