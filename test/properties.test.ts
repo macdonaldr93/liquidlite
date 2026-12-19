@@ -4,6 +4,7 @@ import {
   LiquidError,
   LiquidLimitError,
   render,
+  safe,
   type Limits,
   type Options,
 } from '../src/index.ts';
@@ -45,8 +46,25 @@ const renderCase = (testCase: FuzzCase, options?: Options) =>
 
 const escaping = fc.boolean().map((escape) => ({ escape }));
 
-/** An escaping filter hands escaping to the template's author. */
-const ESCAPING_CHAIN = /\|\s*(escape|escape_once|h)\b/;
+/** Each tag's and output's markup, braces included. */
+const markupOf = (template: string): string[] =>
+  template.match(/{{[\s\S]*?}}|{%[\s\S]*?%}/g) ?? [];
+
+const LITERAL = /"[^"]*"|'[^']*'/g;
+const ESCAPING_FILTER = /\|\s*(?:escape|escape_once|h)\b/;
+
+/**
+ * Whether a filter after an escaping one takes a variable argument. The
+ * author who escapes takes charge of the rest of the chain, so that data
+ * prints as it is.
+ */
+const passesDataAfterEscaping = (template: string): boolean =>
+  markupOf(template).some((markup) => {
+    const at = markup.search(ESCAPING_FILTER);
+    if (at < 0) return false;
+    const after = markup.slice(at).replace(LITERAL, '""');
+    return /[:,]\s*[a-z_[(]/i.test(after);
+  });
 
 /** `value` with a marked `<` at the end of every string in it. */
 function marked(value: unknown): unknown {
@@ -58,17 +76,80 @@ function marked(value: unknown): unknown {
   );
 }
 
+/**
+ * Where escaping must print safe data exactly as no escaping prints raw
+ * data. Elsewhere the engine can't vouch for a result, so it escapes it:
+ * - text the template writes, such as a literal holding HTML, or one that
+ *   starts a chain, a loop or an assign, or a loop's name;
+ * - text a command reads out of a safe value;
+ * - arrays and ranges, which other filters print in inspect form and whose
+ *   items can be any text;
+ * - escaping and decoding filters, which have rules of their own.
+ * Arrays and hashes in data are left out for the same reason.
+ */
+function vouchesFor(template: string): boolean {
+  const markup = markupOf(template);
+  return (
+    !/\|\s*(?:escape|escape_once|h|raw|base64_decode|base64_url_safe_decode|url_decode)\b/.test(
+      template
+    ) &&
+    !markup.some((tag) =>
+      (tag.match(LITERAL) ?? []).some((literal) =>
+        /[&<>"']/.test(literal.slice(1, -1))
+      )
+    ) &&
+    !/(?:{{-?|\bassign\s+\w+\s*=|\bin)\s*['"]|forloop\.name/.test(template) &&
+    !/\.(?:first|last)\b/.test(template) &&
+    !/\|\s*(?:split|sort|sort_natural|where|map|concat|compact|uniq|reverse|first|last|join|find|find_index|has|reject|sum)\b|\.\./.test(
+      template
+    )
+  );
+}
+
+/** `variables` without its arrays and hashes. */
+const scalarsOf = (variables: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(variables).filter(
+      ([, value]) => typeof value !== 'object' || value === null
+    )
+  );
+
+const withSafeStrings = (variables: Record<string, unknown>) =>
+  Object.fromEntries(
+    Object.entries(variables).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? safe(value) : value,
+    ])
+  );
+
 describe('escaping', () => {
   it('never prints a < from data unescaped', SLOW, () => {
     fc.assert(
       fc.property(liquidCase(), (testCase) => {
-        fc.pre(!ESCAPING_CHAIN.test(testCase.template));
+        fc.pre(!passesDataAfterEscaping(testCase.template));
         const variables = marked(variablesOf(testCase)) as object;
         const outcome = outcomeOf(() => compile(testCase.template)(variables));
         if (!('output' in outcome)) return;
         expect(outcome.output).not.toContain(DATA_LT);
       }),
       runs(5000)
+    );
+  });
+
+  it('prints safe data as no escaping prints raw data', SLOW, () => {
+    fc.assert(
+      fc.property(liquidCase(), (testCase) => {
+        fc.pre(vouchesFor(testCase.template));
+        const raw = scalarsOf(variablesOf(testCase));
+        const off = outcomeOf(() =>
+          compile(testCase.template, { escape: false })(raw)
+        );
+        const on = outcomeOf(() =>
+          compile(testCase.template)(withSafeStrings(raw))
+        );
+        expect(describeOutcome(on)).toBe(describeOutcome(off));
+      }),
+      runs(3000)
     );
   });
 });

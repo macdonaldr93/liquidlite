@@ -1,6 +1,10 @@
 import { parseOutput } from '../../src/expression.ts';
-import { DECODING, ESCAPING } from '../../src/filters/index.ts';
 import { tokenize } from '../../src/tokenize.ts';
+
+// Written out rather than imported, so a mistake in the engine's own lists
+// shows up as a golden failure instead of passing on both sides.
+const ESCAPING = ['escape', 'escape_once', 'h', 'raw'];
+const DECODING = ['base64_decode', 'base64_url_safe_decode', 'url_decode'];
 
 /**
  * @typedef {object} GoldenCase
