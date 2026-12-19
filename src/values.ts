@@ -1,6 +1,6 @@
 import {
   describeSource,
-  isLiquidError,
+  isOwnError,
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
@@ -276,7 +276,7 @@ export function lookup(
   try {
     return find(object, key, command);
   } catch (cause) {
-    throw isLiquidError(cause)
+    throw isOwnError(cause)
       ? cause
       : new LiquidRenderError(
           'Looking up a variable threw an error',
@@ -324,7 +324,7 @@ export function lookupPath<C>(
       plain = !Array.isArray(found) && isPlainObject(found);
       value = plain ? found : classifyFound(found, object);
     } catch (cause) {
-      throw isLiquidError(cause)
+      throw isOwnError(cause)
         ? cause
         : new LiquidRenderError(
             'Looking up a variable threw an error',
@@ -403,7 +403,7 @@ export function loopItems(
       : all.slice(start, start + copied);
     return { length, at: (index) => items[index] };
   } catch (cause) {
-    throw isLiquidError(cause)
+    throw isOwnError(cause)
       ? cause
       : new LiquidRenderError('Reading a collection threw an error', position, {
           cause,
@@ -666,7 +666,7 @@ const guard =
     try {
       return fn(...args);
     } catch (cause) {
-      throw isLiquidError(cause)
+      throw isOwnError(cause)
         ? cause
         : new LiquidRenderError('Comparing values threw an error', position, {
             cause,
@@ -766,7 +766,7 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   try {
     result = compareValues(op, left, right);
   } catch (cause) {
-    throw isLiquidError(cause)
+    throw isOwnError(cause)
       ? cause
       : new LiquidRenderError(
           `Comparison with ${describeSource(op)} threw an error`,
@@ -954,7 +954,7 @@ function print(value: unknown, flat: boolean, each?: Each): string {
   try {
     return stringify(value, flat, undefined, each);
   } catch (cause) {
-    throw isLiquidError(cause)
+    throw isOwnError(cause)
       ? cause
       : new LiquidRenderError('Printing a value threw an error', position, {
           cause,

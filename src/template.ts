@@ -1,4 +1,4 @@
-import { LiquidLimitError } from './errors.ts';
+import { LiquidLimitError, markReported } from './errors.ts';
 import { withLimits } from './limits.ts';
 import { Lru } from './lru.ts';
 import {
@@ -69,13 +69,24 @@ function makeTemplate(template: string, settings: Settings): Template {
   if (template.length > limits.length) {
     throw new LiquidLimitError('length', limits.length, { line: 1, column: 1 });
   }
-  const nodes = withLimits(limits, () => parse(template, settings));
+  let nodes;
+  try {
+    nodes = withLimits(limits, () => parse(template, settings));
+  } catch (error) {
+    markReported(error);
+    throw error;
+  }
   return (variables?: object | null) => {
     const scope = variables ?? {};
     if (!isVariables(scope)) {
       throw new TypeError('Variables must be an object');
     }
-    return withLimits(limits, () => renderNodes(nodes, scope));
+    try {
+      return withLimits(limits, () => renderNodes(nodes, scope));
+    } catch (error) {
+      markReported(error);
+      throw error;
+    }
   };
 }
 

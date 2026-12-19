@@ -1,6 +1,7 @@
 import {
   describeSource,
-  isLiquidError,
+  isLimitError,
+  isOwnError,
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
@@ -323,18 +324,32 @@ const isThenable = (value: unknown): boolean =>
 
 /** See ESCAPING. */
 function applyCustom(call: Call, input: unknown, context: Context): unknown {
-  const { args, keywords } = call;
+  const { fn, args, keywords, name } = call;
   // Made only for calls with arguments, which share the input's read limit.
   const walk = args.length > 0 || keywords ? newWalk() : undefined;
-  const result = apply(
+  const plainInput = toPlainJs(input, walk) ?? null;
+  const values = argumentsOf(
     call,
-    toPlainJs(input, walk) ?? null,
     (expr) => toPlainJs(evaluate(expr, context), walk),
     context
   );
+  let result: unknown;
+  try {
+    result = fn(plainInput, ...values);
+  } catch (cause) {
+    // A LiquidError too: one from a template the filter renders points into
+    // that template, and one the filter makes can claim any position.
+    throw isLimitError(cause)
+      ? cause
+      : new LiquidRenderError(
+          `Filter ${describeSource(name)} threw an error`,
+          callAt(call),
+          { cause }
+        );
+  }
   if (isThenable(result)) {
     throw new LiquidRenderError(
-      `Filter ${describeSource(call.name)} returned a promise; filters must be synchronous`,
+      `Filter ${describeSource(name)} returned a promise; filters must be synchronous`,
       callAt(call)
     );
   }
@@ -369,7 +384,7 @@ function filter(call: Call, input: unknown, context: Context): unknown {
     }
     return result;
   } catch (cause) {
-    throw isLiquidError(cause)
+    throw isOwnError(cause)
       ? cause
       : new LiquidRenderError(
           `Filter ${describeSource(call.name)} threw an error`,

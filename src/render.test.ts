@@ -1896,11 +1896,80 @@ describe('custom filters', () => {
       );
     });
 
-    it('pass a LiquidError through, as built-in filters do', () => {
+    it('have a LiquidError they throw wrapped, as their own failure', () => {
+      const forged = new LiquidRenderError('Forged', { line: 9, column: 9 });
+      const filters = {
+        boom: () => {
+          throw forged;
+        },
+      };
+      const error = renderFailure('\n{{ x | boom }}', {}, { filters });
+      expect(error.message).toBe(
+        'Filter "boom" threw an error at line 2, column 8'
+      );
+      expect(error.cause).toBe(forged);
+    });
+
+    it('pass a LiquidLimitError through, so its limit stays accurate', () => {
+      const limit = new LiquidLimitError('work', 5, { line: 9, column: 9 });
+      const filters = {
+        boom: () => {
+          throw limit;
+        },
+      };
+      expect(
+        thrown(() => renderTemplate('{{ x | boom }}', {}, { filters }))
+      ).toBe(limit);
+    });
+  });
+
+  describe('whose template fails inside', () => {
+    it('wrap its render error at the outer filter', () => {
       const inner = compile('{{ x | divided_by: 0 }}');
       const filters = { nest: () => inner({ x: 1 }) };
       const error = renderFailure('\n\n{{ x | nest }}', {}, { filters });
-      expect(error.message).toMatch(/^Divided by 0 at line 1, column 1/);
+      expect(error.message).toBe(
+        'Filter "nest" threw an error at line 3, column 8'
+      );
+      expect(error.cause).toBeInstanceOf(LiquidRenderError);
+      expect(error.cause).toMatchObject({ line: 1, column: 1 });
+    });
+
+    it('wrap its syntax error at the outer filter', () => {
+      const filters = { nest: () => compile('\n{% if %}')({}) };
+      const error = renderFailure('{{ x | nest }}', {}, { filters });
+      expect(error.message).toMatch(/^Filter "nest" threw an error at line 1/);
+      expect(error.cause).toHaveProperty('name', 'LiquidSyntaxError');
+    });
+
+    it('wrap errors from a getter or toLiquid that renders it', () => {
+      const inner = compile('{{ 1 | divided_by: 0 }}');
+      const variables = {
+        a: {
+          get b(): unknown {
+            return inner();
+          },
+        },
+        c: new (class {
+          toLiquid = () => inner();
+        })(),
+      };
+      for (const template of ['\n {{ a.b }}', '\n {{ c }}']) {
+        const error = renderFailure(template, variables);
+        expect(error).toMatchObject({ line: 2, column: 2 });
+        expect(error.cause).toBeInstanceOf(LiquidRenderError);
+      }
+    });
+
+    it('pass its limit error through with its own limit and max', () => {
+      const inner = compile('{% for i in (1..5) %}{% endfor %}', {
+        limits: { iterations: 2 },
+      });
+      const filters = { nest: () => inner() };
+      const error = limitFailure(() =>
+        renderTemplate('{{ x | nest }}', {}, { filters })
+      );
+      expect(error).toMatchObject({ limit: 'iterations', max: 2 });
     });
   });
 

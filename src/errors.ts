@@ -22,12 +22,38 @@ export class LiquidError extends Error {
   }
 }
 
+// LiquidErrors that have left the compile or render that raised them.
+const reported = new WeakSet<object>();
+
 /**
- * Whether `value` was constructed as a LiquidError.
+ * Whether `value` is a LiquidError the running render raised itself, which
+ * passes through as it is. Any other error is wrapped where it is caught,
+ * at the position the running render is at.
  * @internal
  */
-export const isLiquidError = (value: unknown): boolean =>
-  made.has(value as object);
+export const isOwnError = (value: unknown): boolean =>
+  made.has(value as object) && !reported.has(value as object);
+
+/**
+ * Whether `value` is a LiquidLimitError, which passes through every render
+ * it leaves, so that `limit` and `max` name the limit that stopped it.
+ * @internal
+ */
+export const isLimitError = (value: unknown): boolean =>
+  made.has(value as object) && value instanceof LiquidLimitError;
+
+/**
+ * Marks `error` as having left the compile or render that raised it. A
+ * render it reaches next, through a filter, getter or toLiquid that compiled
+ * or rendered a template, wraps it as its own failure, since its position
+ * points into a template the outer one's author can't see.
+ * @internal
+ */
+export function markReported(error: unknown): void {
+  if (made.has(error as object) && !isLimitError(error)) {
+    reported.add(error as object);
+  }
+}
 
 /** Thrown when a template can't be parsed, at `line` and `column`. */
 export class LiquidSyntaxError extends LiquidError {
