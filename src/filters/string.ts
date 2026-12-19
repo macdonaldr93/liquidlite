@@ -275,6 +275,20 @@ function substitute(
   if (all && target === '' && !escapes) {
     return betweenCodePoints(text, replacementText);
   }
+  return replaceMatches(text, target, replacementText, all, escapes);
+}
+
+/**
+ * `text` with its first match of `target`, or every match if `all`, replaced.
+ * `escapes` says whether `replacement` holds backslash escapes to expand.
+ */
+function replaceMatches(
+  text: string,
+  target: string,
+  replacement: string,
+  all: boolean,
+  escapes: boolean
+): string {
   let out = '';
   let copied = 0;
   for (
@@ -287,7 +301,7 @@ function substitute(
     const room = limits.length - out.length;
     out = joinWithinLimit(
       out,
-      escapes ? expand(replacementText, text, at, end, room) : replacementText
+      escapes ? expand(replacement, text, at, end, room) : replacement
     );
     copied = end;
   }

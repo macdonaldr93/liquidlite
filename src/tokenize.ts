@@ -72,6 +72,7 @@ export function lineColumn(
  * parser, because raw and comment leave no token behind, yet trim around them
  * as tags do.
  */
+// eslint-disable-next-line max-lines-per-function -- closure shares scan state
 export function tokenize(template: string): Token[] {
   const tokens: Token[] = [];
   const length = template.length;
@@ -313,15 +314,24 @@ export function tokenize(template: string): Token[] {
     if (isName(start, end, 'raw')) return readRaw(start, end, markupEnd, close);
     if (isName(start, end, 'comment')) return readComment(start, close);
     if (end - start === 1 && template.charCodeAt(start) === 0x23 /* # */) {
-      if (!linesStartWithHash(start + 1, markupEnd)) {
-        throw new LiquidSyntaxError(
-          `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`,
-          lineColumn(template, start)
-        );
-      }
-      return close + 2;
+      return readInlineComment(open, start, markupEnd, close);
     }
     pushTag(start, end, markupEnd);
+    return close + 2;
+  }
+
+  function readInlineComment(
+    open: number,
+    start: number,
+    markupEnd: number,
+    close: number
+  ): number {
+    if (!linesStartWithHash(start + 1, markupEnd)) {
+      throw new LiquidSyntaxError(
+        `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`,
+        lineColumn(template, start)
+      );
+    }
     return close + 2;
   }
 

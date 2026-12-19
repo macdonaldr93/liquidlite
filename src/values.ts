@@ -267,6 +267,7 @@ export function lookup(
  * `plainScope` says the caller has found `scope` to be a plain object, or
  * the loop slots, whose own key `root` is then read whatever its type.
  */
+// eslint-disable-next-line max-lines-per-function, max-params -- the hottest path, and slower split
 export function lookupPath<C>(
   scope: object,
   root: unknown,
@@ -532,8 +533,13 @@ export function toPlainJs(value: unknown, walk?: Walk): unknown {
   if (value instanceof WholeFloat) return value.valueOf();
   if (value instanceof Range) return rangeArray(value);
   const list = Array.isArray(value);
-  if (!list && !isHash(value)) return value;
-  const inner = walk ?? newWalk();
+  return list || isHash(value)
+    ? plainCollection(value, list, walk ?? newWalk())
+    : value;
+}
+
+/** An array, or a hash if not `list`, as toPlainJs() gives it. */
+function plainCollection(value: object, list: boolean, inner: Walk): unknown {
   const children = enter(inner, value);
   if (!children) return value;
   let changed = false;
@@ -588,6 +594,11 @@ function same(left: unknown, right: unknown, walk?: Walk): boolean {
   if (isNumber(left) && isNumber(right)) {
     return left.valueOf() == right.valueOf();
   }
+  return sameContents(left, right, walk);
+}
+
+/** Ranges compare by their bounds, arrays and hashes by what they hold. */
+function sameContents(left: unknown, right: unknown, walk?: Walk): boolean {
   if (left instanceof Range) {
     return (
       right instanceof Range && left.from == right.from && left.to == right.to

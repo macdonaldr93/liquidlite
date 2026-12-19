@@ -48,6 +48,19 @@ export default defineConfig(
     },
   },
   {
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'max-lines-per-function': [
+        'error',
+        { max: 30, skipBlankLines: true, skipComments: true },
+      ],
+      complexity: ['error', 15],
+      'max-depth': ['error', 3],
+      'max-params': ['error', 5],
+    },
+  },
+  {
     files: [
       'scripts/**/*.mjs',
       'test/**/*.mjs',

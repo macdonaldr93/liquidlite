@@ -364,9 +364,14 @@ function applyCustom(call: Call, input: unknown, context: Context): unknown {
           { cause }
         );
   }
+  return checkedResult(call, result);
+}
+
+/** A custom filter's result must be ready now, and within the length limit. */
+function checkedResult(call: Call, result: unknown): unknown {
   if (isThenable(result)) {
     throw new LiquidRenderError(
-      `Filter ${describeSource(name)} returned a promise; filters must be synchronous`,
+      `Filter ${describeSource(call.name)} returned a promise; filters must be synchronous`,
       callAt(call)
     );
   }

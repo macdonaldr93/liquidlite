@@ -294,6 +294,7 @@ function takesCharge(calls: Call[]): boolean {
  * `escape`, each output escapes HTML unless its filter chain takes charge.
  * `filters` are custom filters, which take precedence over built-in ones.
  */
+// eslint-disable-next-line max-lines-per-function -- closure shares scan state
 export function parse(
   template: string,
   {
