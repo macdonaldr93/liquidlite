@@ -43,17 +43,16 @@ export function prepend(input: unknown, string: unknown): string {
   return joinWithinLimit(toText(string), toText(input));
 }
 
-/** `change` applied to the text of `input`; it can triple the length. */
+/**
+ * `change` applied to the text of `input`. It can triple the length, so the
+ * text is checked first; filter() checks the result.
+ */
 function changeCase(input: unknown, change: (text: string) => string): string {
   const text = toText(input);
   if (isTooLong(text)) {
     throw new LiquidLimitError('length', limits.length, position);
   }
-  const changed = change(text);
-  if (isTooLong(changed)) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
-  return changed;
+  return change(text);
 }
 
 export function upcase(input: unknown): string {

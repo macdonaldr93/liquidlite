@@ -542,10 +542,13 @@ describe('filters that can grow their input', () => {
     });
   });
 
-  it('upcase refuses a result past the limit', () => {
-    withLength(5, () => {
-      expect(() => upcase('ﬃﬃ')).toThrow(LiquidLimitError);
-    });
+  it('upcase stops a result past the limit at its output', () => {
+    const limits = { length: 14 };
+    const s = 'ß'.repeat(8);
+    const error = limitFailure(() =>
+      renderTemplate('x\n{{s|upcase}}', { s }, { limits })
+    );
+    expect(error.message).toBe('Length exceeded 14 at line 2, column 1');
   });
 });
 
