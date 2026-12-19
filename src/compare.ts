@@ -106,8 +106,8 @@ function blank(value: unknown): boolean {
   );
 }
 
-/** Turns anything `fn` throws into a LiquidRenderError. */
-function guard<A extends unknown[]>(fn: (...args: A) => boolean) {
+/** Data can run host code, so what that code throws becomes a LiquidRenderError. */
+function wrapHostErrors<A extends unknown[]>(fn: (...args: A) => boolean) {
   return (...args: A): boolean => {
     try {
       return fn(...args);
@@ -126,15 +126,15 @@ function guard<A extends unknown[]>(fn: (...args: A) => boolean) {
  * Comparisons that share `walk` read no more items together than the
  * length limit.
  */
-export const equals = guard((left: unknown, right: unknown, walk?: Walk) =>
-  same(left, right, walk)
+export const equals = wrapHostErrors(
+  (left: unknown, right: unknown, walk?: Walk) => same(left, right, walk)
 );
 
 /** Matches '', [] and {}. */
-export const isEmpty = guard(empty);
+export const isEmpty = wrapHostErrors(empty);
 
 /** Matches nil, false, whitespace-only strings, [] and {}. */
-export const isBlank = guard(blank);
+export const isBlank = wrapHostErrors(blank);
 
 function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
   if (op === '==') return same(left, right);
