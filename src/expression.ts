@@ -274,8 +274,8 @@ function badBound(at: number, end: number): LiquidSyntaxError {
 
 /**
  * Moves past the bracket or parenthesis at `start` into a nested expression.
- * Shopify recurses without a limit; here that would overflow the stack
- * with a RangeError, so nesting is capped.
+ * Nesting is capped, as the parser recurses and would otherwise overflow the
+ * stack with a RangeError.
  */
 function enter(): void {
   if (++depth > 100) {
@@ -295,108 +295,137 @@ function bracketed(): Expr {
 
 /** One expression: a path, literal or range. */
 function expression(): Expr {
-  const token = type;
-  const value = text();
-  if (token === -2 /* name */ || token === 0x5b /* [ */) {
-    let root: string | Expr = value;
-    if (token === 0x5b /* [ */) {
-      const inner = bracketed();
-      // A bracketed root is an expression whose value names the variable;
-      // a string names it directly.
-      root =
-        inner.kind === 'literal' && typeof inner.value === 'string'
-          ? inner.value
-          : inner;
-    } else if (lex() !== 0x2e /* . */ && type !== 0x5b /* [ */) {
-      // Keywords match only a whole expression, so `true.x` is a variable
-      // named true.
-      const keyword = KEYWORDS.get(value);
-      if (keyword) return keyword;
-    }
-    const keys: Key[] = [];
-    for (;;) {
-      if (type === 0x2e /* . */) {
-        if (lex() !== -2 /* name */) throw expectedToken('a name');
-        const name = text();
-        keys.push((name.length < 6 ? COMMANDS.get(name) : undefined) ?? name);
-        lex();
-      } else if (type === 0x5b /* [ */) {
-        keys.push(key(bracketed()));
-      } else {
-        return typeof root === 'string' && locals.includes(root)
-          ? { kind: 'local', root, keys }
-          : { kind: 'path', root, keys };
-      }
-    }
-  }
-  if (token === -4 /* string */) {
-    lex();
-    return literal(value.slice(1, -1));
-  }
-  if (token === -3 /* number */) {
-    lex();
-    const number = Number(value);
-    const float = value.includes('.');
-    // + 0 turns -0 into 0: integers have no negative zero.
-    if (!float && Number.isSafeInteger(number)) return literal(number + 0);
-    return {
-      kind: 'literal',
-      value: float ? toFloat(number) : BigInt(value),
-      source: value,
-    };
-  }
-  if (token === 0x28 /* ( */) {
-    enter();
-    const fromAt = start;
-    const from = expression();
-    const fromEnd = last;
-    consume(-6 /* .. */, '".."');
-    const toAt = start;
-    const to = expression();
-    const toEnd = last;
-    consume(0x29 /* ) */, '")"');
-    depth--;
-    // Shopify converts constant bounds to integers while parsing, and
-    // booleans and ranges have no integer form.
-    if (!dynamic(from) && !dynamic(to)) {
-      if (from.kind !== 'literal' || typeof from.value === 'boolean') {
-        throw badBound(fromAt, fromEnd);
-      }
-      if (to.kind !== 'literal' || typeof to.value === 'boolean') {
-        throw badBound(toAt, toEnd);
-      }
-    }
-    return { kind: 'range', from, to };
+  switch (type) {
+    case -2 /* name */:
+    case 0x5b /* [ */:
+      return path();
+    case -4 /* string */:
+      return stringLiteral();
+    case -3 /* number */:
+      return numberLiteral();
+    case 0x28 /* ( */:
+      return range();
   }
   throw expectedToken('an expression');
 }
 
+function path(): Expr {
+  const name = text();
+  let root: string | Expr = name;
+  if (type === 0x5b /* [ */) {
+    root = bracketRoot();
+  } else if (lex() !== 0x2e /* . */ && type !== 0x5b /* [ */) {
+    // Keywords match only a whole expression, so `true.x` is a variable
+    // named true.
+    const keyword = KEYWORDS.get(name);
+    if (keyword) return keyword;
+  }
+  const keys: Key[] = [];
+  for (;;) {
+    if (type === 0x2e /* . */) keys.push(dotKey());
+    else if (type === 0x5b /* [ */) keys.push(key(bracketed()));
+    else break;
+  }
+  return typeof root === 'string' && locals.includes(root)
+    ? { kind: 'local', root, keys }
+    : { kind: 'path', root, keys };
+}
+
 /**
- * A filter chain. Each argument is sorted by its shape, so positional
- * arguments may follow keywords.
+ * A bracketed root is an expression whose value names the variable; a string
+ * names it directly.
  */
+function bracketRoot(): string | Expr {
+  const inner = bracketed();
+  return inner.kind === 'literal' && typeof inner.value === 'string'
+    ? inner.value
+    : inner;
+}
+
+/** The name after a dot, or the command it spells. */
+function dotKey(): Key {
+  if (lex() !== -2 /* name */) throw expectedToken('a name');
+  const name = text();
+  lex();
+  return (name.length < 6 ? COMMANDS.get(name) : undefined) ?? name;
+}
+
+function stringLiteral(): Expr {
+  const quoted = text();
+  lex();
+  return literal(quoted.slice(1, -1));
+}
+
+function numberLiteral(): Expr {
+  const digits = text();
+  lex();
+  const number = Number(digits);
+  const float = digits.includes('.');
+  // + 0 turns -0 into 0: integers have no negative zero.
+  if (!float && Number.isSafeInteger(number)) return literal(number + 0);
+  return {
+    kind: 'literal',
+    value: float ? toFloat(number) : BigInt(digits),
+    source: digits,
+  };
+}
+
+/**
+ * `(from..to)`. Constant bounds are checked while parsing, as booleans and
+ * ranges have no integer form.
+ */
+function range(): Expr {
+  enter();
+  const fromAt = start;
+  const from = expression();
+  const fromEnd = last;
+  consume(-6 /* .. */, '".."');
+  const toAt = start;
+  const to = expression();
+  const toEnd = last;
+  consume(0x29 /* ) */, '")"');
+  depth--;
+  if (!dynamic(from) && !dynamic(to)) {
+    if (!isIntegerBound(from)) throw badBound(fromAt, fromEnd);
+    if (!isIntegerBound(to)) throw badBound(toAt, toEnd);
+  }
+  return { kind: 'range', from, to };
+}
+
+const isIntegerBound = (expr: Expr): boolean =>
+  expr.kind === 'literal' && typeof expr.value !== 'boolean';
+
 function filters(): FilterCall[] {
   const calls: FilterCall[] = [];
-  while (type === 0x7c /* | */) {
-    if (lex() !== -2 /* name */) throw expectedToken('a filter name');
-    const call: FilterCall = { name: text(), args: [], start };
-    calls.push(call);
-    if (lex() !== 0x3a /* : */) continue;
-    do {
-      const token = lex();
-      // A name followed by a colon is a keyword.
-      if (token === -2 /* name */ && char(skipSpace(pos)) === 0x3a /* : */) {
-        const name = text();
-        lex();
-        lex();
-        (call.keywords ??= []).push([name, expression()]);
-      } else {
-        call.args.push(expression());
-      }
-      // expression() moved on, which TypeScript can't see.
-    } while ((type as number) === 0x2c /* , */);
-  }
+  while (type === 0x7c /* | */) calls.push(filterCall());
   return calls;
+}
+
+/** One filter from the current `|`, with its arguments. */
+function filterCall(): FilterCall {
+  if (lex() !== -2 /* name */) throw expectedToken('a filter name');
+  const call: FilterCall = { name: text(), args: [], start };
+  if (lex() !== 0x3a /* : */) return call;
+  do {
+    lex();
+    filterArgument(call);
+  } while (type === 0x2c /* , */);
+  return call;
+}
+
+/**
+ * Each argument is sorted by its shape, so positional arguments may follow
+ * keywords. A name followed by a colon is a keyword.
+ */
+function filterArgument(call: FilterCall): void {
+  if (type === -2 /* name */ && char(skipSpace(pos)) === 0x3a /* : */) {
+    const name = text();
+    lex();
+    lex();
+    (call.keywords ??= []).push([name, expression()]);
+  } else {
+    call.args.push(expression());
+  }
 }
 
 function end(): void {
@@ -509,14 +538,16 @@ function loopAttributes(result: ForMarkup): void {
     }
     lex();
     consume(0x3a /* : */, '":"');
-    const valueAt = start;
-    const value = expression();
-    if (attribute === 'limit') result.limit = value;
-    else {
-      result.offset =
-        template.slice(valueAt, last) === 'continue' ? 'continue' : value;
-    }
+    if (attribute === 'limit') result.limit = expression();
+    else result.offset = offsetValue();
   }
+}
+
+/** `continue` resumes where the last loop of the same name stopped. */
+function offsetValue(): Expr | 'continue' {
+  const at = start;
+  const value = expression();
+  return template.slice(at, last) === 'continue' ? 'continue' : value;
 }
 
 /** Parses the markup of a for tag. Same arguments as parseOutput. */
@@ -527,17 +558,14 @@ export const parseFor = parser((): ForMarkup => {
   lex();
   const at = start;
   const collection = expression();
-  // Spaces inside quotes are part of the markup; others are not.
-  const markup = template
-    .slice(at, last)
-    .replace(/("[^"]*"|'[^']*')|\s+/g, '$1');
+  const name = loopName(variable, template.slice(at, last));
   // expression() moved on, which TypeScript can't see.
   const reversed = (type as number) === -2 /* name */ && text() === 'reversed';
   if (reversed) lex();
   const result: ForMarkup = {
     variable,
     collection,
-    name: `${variable}-${markup}`,
+    name,
     reversed,
     limit: undefined,
     offset: undefined,
@@ -546,24 +574,33 @@ export const parseFor = parser((): ForMarkup => {
   return result;
 });
 
+/** Spaces inside quotes are part of the collection's markup; others are not. */
+const loopName = (variable: string, collection: string): string =>
+  `${variable}-${collection.replace(/("[^"]*"|'[^']*')|\s+/g, '$1')}`;
+
 function operand(): Expr {
   const expr = expression();
+  return predicate(expr) ?? expr;
+}
+
+/** empty or blank as a whole operand, which matches a kind of value. */
+function predicate(expr: Expr): Expr | undefined {
   if (expr === EMPTY) return { kind: 'predicate', name: 'empty' };
   if (expr === BLANK) return { kind: 'predicate', name: 'blank' };
-  return expr;
+  return undefined;
+}
+
+function operator(): CompareOp {
+  const op = text();
+  lex();
+  return (op === '<>' ? '!=' : op) as CompareOp;
 }
 
 function comparison(): Expr {
   const left = operand();
   if (type !== -5 /* comparison */) return left;
-  const op = text();
-  lex();
-  return {
-    kind: 'compare',
-    op: (op === '<>' ? '!=' : op) as CompareOp,
-    left,
-    right: operand(),
-  };
+  const op = operator();
+  return { kind: 'compare', op, left, right: operand() };
 }
 
 /**
@@ -580,8 +617,8 @@ export const parseWhen = parser(() => {
 });
 
 /**
- * Parses an if condition: comparisons joined by and/or, folded from the right without recursion. Same arguments as
- * parseOutput.
+ * Parses an if condition: comparisons joined by and/or, folded from the right
+ * without recursion. Same arguments as parseOutput.
  */
 export const parseCondition = parser(() => {
   let node = comparison();
