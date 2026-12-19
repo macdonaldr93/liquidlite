@@ -187,13 +187,14 @@ export const MAX_ARGS = table<number>({
  *
  * Any other built-in filter receives a safe value's HTML, and its string
  * result, or each string of an array result, stays safe, so a chain such as
- * `title | strip` doesn't escape twice. Input that prints no HTML, such as
- * nil or a number, counts as safe, so `nil | default: html` stays safe. To
- * keep the input and arguments the same kind of text, string arguments are
- * escaped first. An argument holding an array, hash or host object could
- * carry text that wasn't escaped, so then the result is not safe and is
- * escaped when printed. A DECODING filter's result is never safe. With
- * escaping off nothing is made safe.
+ * `title | strip` doesn't escape twice. To keep the input and arguments the
+ * same kind of text, string arguments are escaped first. An argument holding
+ * an array, hash or host object could carry text that wasn't escaped, so
+ * then the result is not safe and is escaped when printed. Input that prints
+ * no HTML, such as nil or a number, keeps safe arguments safe, so
+ * `nil | default: html` stays safe, but takes string arguments as they are
+ * and gives a result that is not safe. A DECODING filter's result is never
+ * safe. With escaping off nothing is made safe.
  *
  * A custom filter gets safe values as their HTML and engine values as plain
  * JS. Its result is never kept safe: the engine can't know what it did with

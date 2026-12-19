@@ -193,5 +193,11 @@
     "escape": {
       "output": "&lt;b&gt;|&quot;&amp;&#39;"
     }
+  },
+  "escape.nil-input-raw-argument": {
+    "output": "B%24%26PAFpPg%3D%3D%24%26%24%24a",
+    "escape": {
+      "output": "B%24%26PAFpPg%3D%3D%24%26%24%24a"
+    }
   }
 }

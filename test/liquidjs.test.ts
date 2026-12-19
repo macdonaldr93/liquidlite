@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { Liquid } from 'liquidjs';
+import { storesSafeValue } from '../scripts/shopify/cases.mjs';
 import { compile } from '../src/index.ts';
 import { liquidCase, shrinkCase, type FuzzCase } from './arbitraries.ts';
 import {
@@ -20,14 +21,17 @@ const SLOW = { timeout: 60_000 };
 // missing-filters entry covers those. The other options are liquidjs's
 // defaults, spelled out: Ruby truthiness, own properties only, and
 // whitespace control that eats newlines too. h is Shopify's alias of escape.
-const liquidjs = new Liquid({
+const settings = {
   strictFilters: false,
   strictVariables: false,
   jsTruthy: false,
   ownPropertyOnly: true,
   greedy: true,
-});
+};
+const liquidjs = new Liquid(settings);
 liquidjs.registerFilter('h', liquidjs.filters.escape);
+/** Escapes each output's result, as Shopify's escaping mode does. */
+const liquidjsEscaping = new Liquid({ ...settings, outputEscape: 'escape' });
 
 function outcomeOf(run: () => string): Outcome {
   try {
@@ -63,6 +67,51 @@ function agrees({ ours, liquidjs: theirs }: Mismatch): boolean {
 
 function differs(testCase: FuzzCase) {
   return !agrees(renderBoth(testCase));
+}
+
+/** liquidjs writes &#34; where we write &quot;. */
+function withQuot(outcome: Outcome): Outcome {
+  return 'output' in outcome
+    ? { output: outcome.output.replaceAll('&#34;', '&quot;') }
+    : outcome;
+}
+
+/**
+ * Both engines' outcomes with escaping on. liquidjs would escape again what
+ * an escaping filter, assign or capture marks as already escaped, so those
+ * cases are left out.
+ */
+function renderBothEscaping(testCase: FuzzCase): Mismatch | undefined {
+  const { template } = testCase;
+  if (
+    storesSafeValue(template) ||
+    /\|\s*(?:escape|escape_once|h|raw)\b/.test(template)
+  ) {
+    return undefined;
+  }
+  function variables() {
+    return decodeValue(testCase.variables) as object;
+  }
+  return {
+    ...testCase,
+    ours: outcomeOf(() => compile(template)(variables())),
+    liquidjs: withQuot(
+      outcomeOf(
+        () =>
+          liquidjsEscaping.parseAndRenderSync(template, variables()) as string
+      )
+    ),
+  };
+}
+
+/**
+ * Where the engines agree with escaping off, escaping each output can't part
+ * them.
+ */
+function escapingDiffers(testCase: FuzzCase) {
+  if (differs(testCase)) return false;
+  const both = renderBothEscaping(testCase);
+  return both !== undefined && !agrees(both);
 }
 
 function describeOutcome(outcome: Outcome): string {
@@ -117,6 +166,23 @@ describe('liquidjs', () => {
       { seed, numRuns: 2000 }
     );
   });
+
+  it(
+    'escapes each output as liquidjs does where both agree unescaped',
+    SLOW,
+    () => {
+      fc.assert(
+        fc.property(liquidCase(), (testCase) => {
+          if (!escapingDiffers(testCase)) return;
+          const minimal = shrinkCase(testCase, escapingDiffers);
+          expect.fail(
+            describeMismatch(renderBothEscaping(minimal) ?? renderBoth(minimal))
+          );
+        }),
+        { seed, numRuns: 2000 }
+      );
+    }
+  );
 });
 
 describe.each(KNOWN)('known difference $id', (known) => {

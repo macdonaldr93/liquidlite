@@ -838,6 +838,11 @@ describe('render()', () => {
       expect(escaped('{{ nil | default: "<" }}')).toBe('&lt;');
     });
 
+    it('passes a string argument on unescaped when the input prints no HTML', () => {
+      expect(escaped('{{ nil | prepend: "a&b" | url_encode }}')).toBe('a%26b');
+      expect(escaped('{{ 0 | append: "&" | size }}')).toBe('2');
+    });
+
     it('joins safe items and numbers as safe', () => {
       expect(escaped('{{ a | join: "," }}', { a: [safe('<b>'), 1] })).toBe(
         '<b>,1'

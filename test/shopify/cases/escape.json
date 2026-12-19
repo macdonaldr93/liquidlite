@@ -283,5 +283,12 @@
   {
     "id": "escape.literal",
     "template": "{{ \"<b>\" }}|{{ '\"&' | append: \"'\" }}"
+  },
+  {
+    "id": "escape.nil-input-raw-argument",
+    "template": "{{ missing | prepend: s | url_encode }}",
+    "variables": {
+      "s": "B$&PAFpPg==$&$$a"
+    }
   }
 ]

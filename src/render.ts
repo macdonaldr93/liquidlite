@@ -316,10 +316,10 @@ function applyEscaping(call: Call, input: unknown, context: Context): unknown {
       ? filterSafe(call, input.html, context)
       : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
   }
-  // Input that prints no HTML, such as nil or a number, is as safe as safe
-  // input, so `nil | default: html` keeps html safe.
+  // Escaping a string argument here would hand later filters entities that
+  // plain input never gives them.
   if (call.keepsSafe && !mayHoldHtml(input)) {
-    return filterSafe(call, input, context);
+    return filterSafe(call, input, context, false);
   }
   const items =
     call.keepsSafe && call.fn === join ? joinItems(input) : undefined;
@@ -411,7 +411,12 @@ function filter(call: Call, input: unknown, context: Context): unknown {
   }
 }
 
-function filterSafe(call: Call, input: unknown, context: Context): unknown {
+function filterSafe(
+  call: Call,
+  input: unknown,
+  context: Context,
+  escapesText = true
+): unknown {
   let data = 0;
   const result = apply(
     call,
@@ -419,7 +424,7 @@ function filterSafe(call: Call, input: unknown, context: Context): unknown {
     (expr) => {
       const value = evaluate(expr, context);
       if (isSafe(value)) return value.html;
-      if (typeof value === 'string') return escapeHtml(value);
+      if (escapesText && typeof value === 'string') return escapeHtml(value);
       if (mayHoldHtml(value)) data++;
       return value;
     },
