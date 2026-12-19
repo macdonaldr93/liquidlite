@@ -50,10 +50,18 @@ export interface Call {
   args: Expr[];
   /** In source order; absent when there are none. */
   keywords?: [string, Expr][];
+  /** Whether fn came from the filters option. */
+  custom: boolean;
   /** Whether it is one of ESCAPING. */
   escapes: boolean;
   /** Whether a safe input's result stays safe: see ESCAPING. */
   keepsSafe: boolean;
+  /**
+   * The offset of its name in `template`. Errors turn it into a line and
+   * column, so parsing never has to.
+   */
+  start: number;
+  template: string;
 }
 
 /**
@@ -207,16 +215,21 @@ export function wrongArguments(
 /** Filters by name. Only own properties are read. */
 export type FilterTable = Partial<Record<string, Filter>>;
 
-type UnknownFilter = (call: FilterCall) => LiquidSyntaxError;
+interface Binder {
+  template: string;
+  escape: boolean;
+  filters: FilterTable | undefined;
+  unknown: (call: FilterCall) => LiquidSyntaxError;
+}
 
 /**
  * A built-in filter for `call`. A call with the wrong number of arguments is
  * bound to a failing filter, so the error comes only if the output renders.
  */
-function builtIn(call: FilterCall, unknown: UnknownFilter): Filter {
+function builtIn(call: FilterCall, binder: Binder): Filter {
   const { name, args, keywords } = call;
   const fn = filters[name];
-  if (!fn) throw unknown(call);
+  if (!fn) throw binder.unknown(call);
   const min = fn.length - 1;
   const message = wrongArguments(
     name,
@@ -231,19 +244,24 @@ function builtIn(call: FilterCall, unknown: UnknownFilter): Filter {
 }
 
 /** Binds `call` to a custom filter, or else a built-in one. */
-function bindFilter(
-  call: FilterCall,
-  escape: boolean,
-  custom: FilterTable | undefined,
-  unknown: UnknownFilter
-): Call {
-  const { name, args, keywords } = call;
-  const fn =
-    (custom && Object.hasOwn(custom, name) ? custom[name] : undefined) ??
-    builtIn(call, unknown);
+function bindFilter(call: FilterCall, binder: Binder): Call {
+  const { name, args, keywords, start } = call;
+  const { template, escape } = binder;
+  // The table has no prototype, so only names it was given are found.
+  const customFn = binder.filters?.[name];
+  const custom = customFn !== undefined;
   const escapes = ESCAPING.includes(name);
-  const keepsSafe = escape && !escapes && !DECODING.includes(name);
-  return { name, fn, args, keywords, escapes, keepsSafe };
+  return {
+    name,
+    fn: customFn ?? builtIn(call, binder),
+    args,
+    keywords,
+    custom,
+    escapes,
+    keepsSafe: !custom && escape && !escapes && !DECODING.includes(name),
+    start,
+    template,
+  };
 }
 
 /**
@@ -252,21 +270,20 @@ function bindFilter(
  */
 function bindFilters(
   output: Output,
-  escape: boolean,
-  custom: FilterTable | undefined,
-  unknown: UnknownFilter
+  binder: Binder
 ): { filters: Call[]; escape: boolean } {
-  const calls = output.filters.map((call) =>
-    bindFilter(call, escape, custom, unknown)
-  );
-  return { filters: calls, escape: escape && !takesCharge(calls) };
+  const calls = output.filters.map((call) => bindFilter(call, binder));
+  return { filters: calls, escape: binder.escape && !takesCharge(calls) };
 }
 
-/** Whether an escaping filter comes after the last decoding one. */
+/**
+ * Whether an escaping filter comes after the last decoding or custom one. A
+ * custom filter can return anything, so it hands escaping back.
+ */
 function takesCharge(calls: Call[]): boolean {
   let charge = false;
-  for (const { name, escapes } of calls) {
-    charge = escapes || (charge && !DECODING.includes(name));
+  for (const { name, escapes, custom } of calls) {
+    charge = escapes || (charge && !custom && !DECODING.includes(name));
   }
   return charge;
 }
@@ -331,12 +348,19 @@ export function parse(
     );
   }
 
+  const binder: Binder = {
+    template,
+    escape,
+    filters: custom,
+    unknown: unknownFilter,
+  };
+
   function appendOutput({ offset, end }: OutputToken): void {
     const output = parseOutput(template, offset, end, locals);
     body.push({
       type: 'output',
       expr: output.expr,
-      ...bindFilters(output, escape, custom, unknownFilter),
+      ...bindFilters(output, binder),
       line,
       column,
     });
@@ -346,7 +370,7 @@ export function parse(
   /** Assigns print nothing, so they leave a block blank. */
   function appendAssign({ offset, end }: TagToken): void {
     const markup = parseAssign(template, offset, end, locals);
-    const bound = bindFilters(markup, escape, custom, unknownFilter);
+    const bound = bindFilters(markup, binder);
     body.push({
       type: 'assign',
       name: markup.name,

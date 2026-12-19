@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { limitFailure, thrown } from '../test/helpers.ts';
 import { compile, render } from './template.ts';
 import { LiquidLimitError, LiquidSyntaxError } from './errors.ts';
@@ -133,15 +135,25 @@ describe('the template cache', () => {
     expect(render(template, { html: '<b>' }, options)).toMatch(/^&lt;b&gt;/);
   });
 
-  it('caches options with filters per options object, read once', () => {
+  it('caches templates per filters object, read once', () => {
+    const template = fresh('{{ html | tag }}');
+    const filters = { tag: () => '<b>' };
+    for (let i = 0; i < 1000; i++) render(template, {}, { filters });
+    expect(parses()).toBe(1);
+    filters.tag = () => 'changed';
+    expect(render(template, {}, { filters })).toMatch(/^&lt;b&gt;/);
+    expect(parses()).toBe(1);
+  });
+
+  it('reads the other options afresh with filters', () => {
     const template = fresh('{{ html | tag }}');
     const options = { escape: false, filters: { tag: () => '<b>' } };
-    for (let i = 0; i < 1000; i++) render(template, {}, options);
-    expect(parses()).toBe(1);
-    options.escape = true;
     expect(render(template, {}, options)).toMatch(/^<b>/);
-    render(template, {}, { ...options });
-    expect(parses()).toBe(2);
+    options.escape = true;
+    expect(render(template, {}, options)).toMatch(/^&lt;b&gt;/);
+    options.filters = { tag: () => '<i>' };
+    expect(render(template, {}, options)).toMatch(/^&lt;i&gt;/);
+    expect(parses()).toBe(3);
   });
 });
 
@@ -236,7 +248,7 @@ describe('limits', () => {
   it('belong to each template when one renders inside another', () => {
     const short = compile('{{ s }}', { limits: { length: 3 } });
     const outer = compile('{{ s | short }}-{{ long }}', {
-      filters: { short: (s) => short({ s }) },
+      filters: { short: (s: unknown) => short({ s }) },
     });
     expect(outer({ s: 'ab', long: 'abcdef' })).toBe('ab-abcdef');
     expect(() => outer({ s: 'abcd' })).toThrow(LiquidLimitError);
@@ -277,14 +289,69 @@ describe('custom filters', () => {
     expect(template({ a: 'x' })).toBe('X');
   });
 
+  it('compile per filters object, so the same name can mean different filters', () => {
+    const template = fresh('{{ a | pick }}');
+    const one = { filters: { pick: () => 'one' } };
+    const two = { filters: { pick: () => 'two' } };
+    expect(render(template, {}, one)).toMatch(/^one/);
+    expect(render(template, {}, two)).toMatch(/^two/);
+    expect(render(template, {}, one)).toMatch(/^one/);
+    expect(parses()).toBe(2);
+  });
+
+  // Collecting garbage on demand needs a flag, so a child counts how many of
+  // 1000 inline filters survive. The engine can hold on to the last few it
+  // called, but a cache that kept them would keep all 1000.
+  it('passed inline are not kept alive by the cache', () => {
+    const script = fileURLToPath(
+      new URL('../test/filter-memory.mjs', import.meta.url)
+    );
+    const result = spawnSync(
+      process.execPath,
+      ['--experimental-strip-types', '--no-warnings', '--expose-gc', script],
+      { encoding: 'utf8' }
+    );
+    expect(result.stdout.trim()).toMatch(/^\d+$/);
+    expect(Number(result.stdout)).toBeLessThan(10);
+  }, 60_000);
+
+  it.each(['a-b?', '_x', 'snake_case', 'X1', 'a--', 'a?'])(
+    'can be called by an accepted name such as %s',
+    (name) => {
+      const filters = { [name]: () => 'ok' };
+      expect(render(`{{ 1 | ${name} }}`, {}, { filters })).toBe('ok');
+    }
+  );
+
+  it('may use names objects inherit', () => {
+    const filters = Object.defineProperty(
+      { toString: () => 'mine' },
+      '__proto__',
+      { value: () => 'proto', enumerable: true }
+    );
+    expect(
+      render('{{ a | toString }}{{ a | __proto__ }}', {}, { filters })
+    ).toBe('mineproto');
+  });
+
+  it('are not found through a polluted Object.prototype', () => {
+    polluted('shout', shout, () => {
+      expect(() => compile('{{ a | shout }}', { filters: {} })).toThrow(
+        LiquidSyntaxError
+      );
+    });
+  });
+
   it('leave unknown names, prototype names included, as syntax errors', () => {
     const filters = { shout };
     expect(() => compile('{{ a | nope }}', { filters })).toThrow(
       LiquidSyntaxError
     );
-    expect(() => compile('{{ a | constructor }}', { filters })).toThrow(
-      LiquidSyntaxError
-    );
+    for (const name of ['constructor', '__proto__', 'toString']) {
+      const template = `{{ a | ${name} }}`;
+      expect(() => compile(template)).toThrow(LiquidSyntaxError);
+      expect(() => compile(template, { filters })).toThrow(LiquidSyntaxError);
+    }
   });
 });
 

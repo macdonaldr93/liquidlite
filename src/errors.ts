@@ -1,21 +1,32 @@
 import type { Limits } from './limits.ts';
 
+// A WeakSet rather than instanceof, which a Proxy or Object.create can fool.
+const made = new WeakSet<object>();
+
 /**
  * Base class for every error this library throws about a template: its
  * syntax, a failure while rendering it, or a limit it exceeds. Programming
  * mistakes throw native errors instead:
  * - TypeError: a template that isn't a string, variables that aren't an
- *   object, a filter that isn't a function, overriding escape, escape_once,
- *   h or raw, an unknown or mistyped option, or calling compile() the 1.x
- *   way.
+ *   object, a filter that isn't a function or has a name no template can
+ *   call, overriding escape, escape_once, h or raw, an unknown or mistyped
+ *   option, or calling compile() the 1.x way.
  * - RangeError: a limit out of range.
  */
 export class LiquidError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = 'LiquidError';
+    made.add(this);
   }
 }
+
+/**
+ * Whether `value` was constructed as a LiquidError.
+ * @internal
+ */
+export const isLiquidError = (value: unknown): boolean =>
+  made.has(value as object);
 
 /** Thrown when a template can't be parsed. */
 export class LiquidSyntaxError extends LiquidError {

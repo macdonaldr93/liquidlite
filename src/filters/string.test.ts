@@ -517,7 +517,7 @@ describe('arguments from missing variables', () => {
       { a: 2 },
       { filters }
     );
-    expect(seen[0]).toEqual([1, undefined]);
+    expect(seen[0]).toEqual([1]);
     expect(seen[1]).toEqual([1, null]);
     expect(seen[2]).toEqual([1, 2, null, expect.objectContaining({ k: null })]);
   });

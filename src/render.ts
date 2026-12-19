@@ -15,7 +15,9 @@ import type {
   Node,
   OutputNode,
 } from './parse.ts';
+import { lineColumn } from './tokenize.ts';
 import {
+  addItems,
   compare,
   hasTooManyDigits,
   renderError,
@@ -27,6 +29,8 @@ import {
   position,
   loopItems,
   itemUsage,
+  newWalk,
+  toPlainJs,
   Range,
   type Items,
   toOutput,
@@ -213,23 +217,25 @@ const keepSafe = (value: unknown): unknown =>
         )
       : value;
 
-/** An array of safe items only, such as the parts a safe value splits into. */
+/** Where `call`'s name is, worked out only for an error. */
+const callAt = ({ template, start }: Call) => lineColumn(template, start);
+
 const filterError = (call: Call, cause: unknown) =>
-  renderError(`Filter ${describeSource(call.name)} threw an error`, cause);
+  renderError(
+    `Filter ${describeSource(call.name)} threw an error`,
+    cause,
+    callAt(call)
+  );
 
 /**
  * The items of an array join is given, or undefined for anything else. They
  * are read once, so a getter can't give a safe item when they are checked
  * and another when they are joined.
  */
-function joinItems(call: Call, input: unknown): unknown[] | undefined {
-  try {
-    if (!Array.isArray(input)) return undefined;
-    if (input.length > limits.length) throw limitError('length');
-    return Array.from(input as unknown[]);
-  } catch (cause) {
-    throw filterError(call, cause);
-  }
+function joinItems(input: unknown): unknown[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  if (input.length > limits.length) throw limitError('length');
+  return Array.from(input as unknown[]);
 }
 
 /** See ESCAPING. */
@@ -240,28 +246,65 @@ function applyEscaping(call: Call, input: unknown, context: Context): unknown {
       : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
   }
   const items =
-    call.keepsSafe && call.fn === join ? joinItems(call, input) : undefined;
+    call.keepsSafe && call.fn === join ? joinItems(input) : undefined;
   if (items === undefined) return apply(call, input, evaluatePlain, context);
   return items.length > 0 && items.every(isSafe)
     ? filterSafe(call, items.map(plain), context)
     : apply(call, items, evaluatePlain, context);
 }
 
-/**
- * Checks the length of every string or BigInt result here, so no filter,
- * built-in or custom, can build one past the length limit.
- */
-function filter(call: Call, input: unknown, context: Context): unknown {
-  const result = applyEscaping(call, input, context);
-  const value = plain(result);
-  if (
-    typeof value === 'string'
-      ? isTooLong(value)
-      : typeof value === 'bigint' && hasTooManyDigits(value)
-  ) {
-    throw limitError('length');
+/** Calling then would run code the template doesn't wait for. */
+const isThenable = (value: unknown): boolean =>
+  ((typeof value === 'object' && value !== null) ||
+    typeof value === 'function') &&
+  typeof (value as { then?: unknown }).then === 'function';
+
+/** See ESCAPING. */
+function applyCustom(call: Call, input: unknown, context: Context): unknown {
+  const { args, keywords } = call;
+  // Made only for calls with arguments, which share the input's read limit.
+  const walk = args.length > 0 || keywords ? newWalk() : undefined;
+  const result = apply(
+    call,
+    toPlainJs(input, walk) ?? null,
+    (expr) => toPlainJs(evaluate(expr, context), walk),
+    context
+  );
+  if (isThenable(result)) {
+    throw renderError(
+      `Filter ${describeSource(call.name)} returned a promise; filters must be synchronous`,
+      undefined,
+      callAt(call)
+    );
+  }
+  if (Array.isArray(result) && addItems(result.length)) {
+    throw limitError('length', callAt(call));
   }
   return result;
+}
+
+/**
+ * Checks the length of every string or BigInt result here, so no filter,
+ * built-in or custom, can build one past the length limit. Data and custom
+ * filters can be Proxies that throw anywhere, so one try covers it all.
+ */
+function filter(call: Call, input: unknown, context: Context): unknown {
+  try {
+    const result = call.custom
+      ? applyCustom(call, input, context)
+      : applyEscaping(call, input, context);
+    const value = plain(result);
+    if (
+      typeof value === 'string'
+        ? isTooLong(value)
+        : typeof value === 'bigint' && hasTooManyDigits(value)
+    ) {
+      throw limitError('length', call.custom ? callAt(call) : position);
+    }
+    return result;
+  } catch (cause) {
+    throw filterError(call, cause);
+  }
 }
 
 function filterSafe(call: Call, input: unknown, context: Context): unknown {
@@ -282,6 +325,7 @@ function filterSafe(call: Call, input: unknown, context: Context): unknown {
   return data === 0 ? keepSafe(result) : result;
 }
 
+/** Passes only the arguments the template gives. */
 function apply(
   call: Call,
   input: unknown,
@@ -289,18 +333,13 @@ function apply(
   context: Context
 ): unknown {
   const { fn, args, keywords } = call;
-  try {
-    // Most calls pass one argument or none, and skip building an array.
-    if (!keywords && args.length < 2) {
-      return fn(
-        input,
-        args.length > 0 ? (argument(args[0], context) ?? null) : undefined
-      );
-    }
+  // Most calls pass one argument or none, and skip building an array.
+  if (keywords || args.length > 1) {
     return fn(input, ...argumentsOf(call, argument, context));
-  } catch (cause) {
-    throw filterError(call, cause);
   }
+  return args.length === 0
+    ? fn(input)
+    : fn(input, argument(args[0], context) ?? null);
 }
 
 /**

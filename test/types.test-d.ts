@@ -71,6 +71,13 @@ describe('compile<V>', () => {
     expectTypeOf(compile).toBeCallableWith('', {
       filters: { shout: (input: unknown) => String(input) },
     });
+    expectTypeOf(render).toBeCallableWith('', null, {
+      filters: {
+        pad: (input: unknown, ...args: unknown[]) => [input, ...args],
+      },
+    });
+    // @ts-expect-error Filters are functions.
+    expectTypeOf(compile).toBeCallableWith('', { filters: { shout: 'x' } });
     // @ts-expect-error Limits are numbers.
     expectTypeOf(compile).toBeCallableWith('', { limits: { depth: '5' } });
     // @ts-expect-error steps isn't a limit.
@@ -127,9 +134,14 @@ describe('the other exports', () => {
     expectTypeOf(html).toEqualTypeOf<SafeHtml>();
     // @ts-expect-error SafeHtml is a type only; safe() makes one.
     expectTypeOf(library.SafeHtml).toBeAny();
-    expectTypeOf<Filter>().toEqualTypeOf<
-      (value: unknown, ...args: unknown[]) => unknown
-    >();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the type under test
+    type Loose = (input: any, ...args: any[]) => unknown;
+    expectTypeOf<Filter>().toEqualTypeOf<Loose>();
+    expectTypeOf<() => string>().toExtend<Filter>();
+    expectTypeOf<
+      (input: unknown, count?: unknown) => SafeHtml
+    >().toExtend<Filter>();
+    expectTypeOf<(input: string, count: number) => string>().toExtend<Filter>();
     expectTypeOf<Limits>().toEqualTypeOf<{
       depth: number;
       iterations: number;

@@ -3,6 +3,7 @@ import { LiquidSyntaxError } from './errors.ts';
 import { escape, escapeOnce, raw } from './escape.ts';
 import { parseCondition, parseFor, parseOutput } from './expression.ts';
 import { filters } from './filters/index.ts';
+import { toSettings } from './options.ts';
 import { parse, wrongArguments, type Node } from './parse.ts';
 
 function syntaxError(template: string): LiquidSyntaxError {
@@ -67,10 +68,22 @@ describe('parse()', () => {
         name: 'append',
         fn: filters.append,
         args: append.args,
+        custom: false,
         escapes: false,
         keepsSafe: true,
+        start: 7,
+        template,
       },
-      { name: 'escape', fn: escape, args: [], escapes: true, keepsSafe: false },
+      {
+        name: 'escape',
+        fn: escape,
+        args: [],
+        custom: false,
+        escapes: true,
+        keepsSafe: false,
+        start: 21,
+        template,
+      },
     ]);
     expect(escaping.name).toBe('escape');
   });
@@ -85,15 +98,16 @@ describe('parse()', () => {
   it('binds a custom filter before a built-in one', () => {
     const append = () => 'mine';
     const { filters: calls } = outputNode(
-      parse('{{ x | append: 1 }}', { filters: { append } })[0]
+      parse('{{ x | append: 1 }}', toSettings({ filters: { append } }))[0]
     );
-    expect(calls[0].fn).toBe(append);
+    expect(calls[0]).toMatchObject({ fn: append, custom: true });
+    expect(calls[0].keepsSafe).toBe(false);
   });
 
   it('never finds a custom filter on the table prototype', () => {
-    expect(() => parse('{{ x | constructor }}', { filters: {} })).toThrow(
-      LiquidSyntaxError
-    );
+    expect(() =>
+      parse('{{ x | constructor }}', toSettings({ filters: {} }))
+    ).toThrow(LiquidSyntaxError);
   });
 
   describe('wrongArguments()', () => {

@@ -53,14 +53,18 @@ const isTrustedHtml = (value: unknown): value is TrustedHTML =>
     value
   ) === true;
 
-/** Marks `html`, a string or a browser TrustedHTML, as safe to print. */
+/**
+ * Marks `html`, a string or a browser TrustedHTML, as safe to print. Return
+ * it from a custom filter to keep the result unescaped.
+ */
 export function safe(html: string | TrustedHTML): SafeHtml {
   let text: string;
   if (typeof html === 'string') text = html;
   else if (isTrustedHtml(html)) text = String(html);
   else throw new TypeError('Value must be a string or TrustedHTML');
   const value = new SafeHtml(text);
-  made.add(value);
+  // Frozen, so no filter given one can change the HTML it vouches for.
+  made.add(Object.freeze(value));
   return value;
 }
 

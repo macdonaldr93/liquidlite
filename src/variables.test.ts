@@ -129,16 +129,8 @@ describe('assign and capture', () => {
     const x = 'A & B';
     const y = '<i>';
     const filters = {
-      strip: (input: unknown) => String(input).trim(),
-      replace: (input: unknown, from: unknown, to: unknown) =>
-        String(input).replaceAll(String(from), String(to)),
-      split: (input: unknown, by: unknown) => String(input).split(String(by)),
-      size: (input: unknown) => String(input).length,
-      count: (input: unknown) => (input as unknown[]).length,
-      wrap: (input: unknown, options: unknown) => {
-        const { open, close } = options as Record<string, unknown>;
-        return `${String(open)}${String(input)}${String(close)}`;
-      },
+      wrap: (input: unknown, open: unknown) =>
+        `${String(open)}${String(input)}`,
     };
     const capture = '{% capture t %} {{ x }} {% endcapture %}';
     const run = (template: string, escape = true) =>
@@ -162,13 +154,9 @@ describe('assign and capture', () => {
       );
     });
 
-    it('escapes keyword arguments', () => {
-      expect(run("{{ t | strip | wrap: open: '<', close: y }}")).toBe(
-        '&lt;A &amp; B&lt;i&gt;'
-      );
-      expect(run("{{ t | strip | wrap: open: '<', close: y }}", false)).toBe(
-        '<A & B<i>'
-      );
+    it('give custom filters the HTML and arguments as they are', () => {
+      expect(run('{{ t | wrap: y }}')).toBe('&lt;i&gt; A &amp;amp; B ');
+      expect(run('{{ t | wrap: y }}', false)).toBe('<i> A & B ');
     });
 
     it('marks the string items of an array result safe', () => {
@@ -194,31 +182,34 @@ describe('assign and capture', () => {
     });
 
     it('leaves a non-string result as it is', () => {
-      expect(run("{{ t | split: '&' | count }}")).toBe('2');
+      expect(run("{{ t | split: '&' | size }}")).toBe('2');
     });
   });
 
   describe('arguments that hold data', () => {
-    const filters = {
-      pick: (_input: unknown, value: unknown) => value,
-      nest: () => [['<b>'], '<i>'],
-    };
     const run = (template: string, variables: object) =>
-      renderTemplate(`{% capture c %}x{% endcapture %}${template}`, variables, {
-        filters,
-      });
+      renderTemplate(`{% capture c %}x{% endcapture %}${template}`, variables);
 
     it('leaves the result unsafe when an argument is an array or hash', () => {
-      expect(run('{{ c | pick: a }}', { a: ['<script>'] })).toBe(
-        '&lt;script&gt;'
+      expect(run('{{ c | append: a }}', { a: ['<script>'] })).toBe(
+        'x[&quot;&lt;script&gt;&quot;]'
       );
-      expect(run('{{ c | pick: h }}', { h: { k: '<b>' } })).toBe(
-        '{&quot;k&quot;=&gt;&quot;&lt;b&gt;&quot;}'
+      expect(run('{{ c | append: h }}', { h: { k: '<b>' } })).toBe(
+        'x{&quot;k&quot;=&gt;&quot;&lt;b&gt;&quot;}'
       );
     });
 
-    it('marks only the top-level strings of an array result safe', () => {
-      expect(run('{{ c | nest }}', {})).toBe('&lt;b&gt;<i>');
+    it('escapes keyword values, and leaves the result unsafe for data', () => {
+      const v = '<script>';
+      expect(run('{{ c | append: k: v }}', { v })).toBe(
+        'x{"k"=>"&lt;script&gt;"}'
+      );
+      expect(run('{{ c | append: k: v }}', { v: [v] })).toBe(
+        'x{&quot;k&quot;=&gt;[&quot;&lt;script&gt;&quot;]}'
+      );
+      expect(run('{{ c | append: k: v }}', { v: { a: v } })).toBe(
+        'x{&quot;k&quot;=&gt;{&quot;a&quot;=&gt;&quot;&lt;script&gt;&quot;}}'
+      );
     });
   });
 

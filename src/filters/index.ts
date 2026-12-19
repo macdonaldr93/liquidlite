@@ -63,9 +63,11 @@ import {
 
 /**
  * A custom filter: called with the value before the pipe, then its
- * arguments. Its result is escaped unless it comes from safe().
+ * arguments. Keyword arguments arrive last, as one object. Its result is
+ * escaped unless it comes from safe().
  */
-export type Filter = (input: unknown, ...args: unknown[]) => unknown;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- so a filter can declare the types it expects, such as (input: string) => string
+export type Filter = (input: any, ...args: any[]) => unknown;
 
 // Null-prototype, so no filter name from a template can reach a prototype.
 const table = <T>(entries: Record<string, T>): Partial<Record<string, T>> =>
@@ -175,13 +177,17 @@ export const MAX_ARGS = table<number>({
  * took charge of escaping. Storing either as plain text would escape it a
  * second time when printed.
  *
- * Any other filter receives a safe value's HTML, and its string result, or
- * each string of an array result, stays safe, so a chain such as
+ * Any other built-in filter receives a safe value's HTML, and its string
+ * result, or each string of an array result, stays safe, so a chain such as
  * `title | strip` doesn't escape twice. To keep the input and arguments the
  * same kind of text, string arguments are escaped first. An argument holding
  * an array or hash could carry text that wasn't escaped, so then the result
  * is not safe and is escaped when printed. A DECODING filter's result is
  * never safe. With escaping off nothing is made safe.
+ *
+ * A custom filter gets safe values as their HTML and engine values as plain
+ * JS. Its result is never kept safe: the engine can't know what it did with
+ * the HTML, so only safe() can vouch for it.
  *
  * An array whose items are all safe, such as the parts a safe value splits
  * into, joins as a safe value would: join receives each item's HTML, and its

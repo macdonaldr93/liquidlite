@@ -1,10 +1,11 @@
 import {
   describeSource,
-  LiquidError,
+  isLiquidError,
+  type LiquidError,
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
-import { plain } from './escape.ts';
+import { isSafe, plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
 import { limits, type Limits } from './limits.ts';
 import { hasMoreDigits, numberText, WholeFloat } from './numbers.ts';
@@ -49,19 +50,16 @@ export class Range {
 export const position = { line: 1, column: 1 };
 
 /**
- * A LiquidRenderError at `position` with `cause` attached, or `cause` itself
- * when it is already a LiquidError.
+ * A LiquidRenderError at `at` with `cause` attached, or `cause` itself when
+ * it is already a LiquidError.
  */
-export function renderError(message: string, cause?: unknown): LiquidError {
-  try {
-    // instanceof can itself throw, through a Proxy's getPrototypeOf trap.
-    if (cause instanceof LiquidError) return cause;
-  } catch {
-    // Unknown, so it gets wrapped.
-  }
-  return new LiquidRenderError(message, position.line, position.column, {
-    cause,
-  });
+export function renderError(
+  message: string,
+  cause?: unknown,
+  at: { line: number; column: number } = position
+): LiquidError {
+  if (isLiquidError(cause)) return cause as LiquidError;
+  return new LiquidRenderError(message, at.line, at.column, { cause });
 }
 
 /**
@@ -76,9 +74,12 @@ export const itemUsage = { items: 0 };
 export const addItems = (count: number): boolean =>
   (itemUsage.items += count) > limits.length;
 
-/** A LiquidLimitError for `limit` at `position`. */
-export const limitError = (limit: keyof Limits): LiquidLimitError =>
-  new LiquidLimitError(limit, limits[limit], position.line, position.column);
+/** A LiquidLimitError for `limit` at `at`. */
+export const limitError = (
+  limit: keyof Limits,
+  at: { line: number; column: number } = position
+): LiquidLimitError =>
+  new LiquidLimitError(limit, limits[limit], at.line, at.column);
 
 /**
  * Whether `text` is too long to rewrite. Escaping can grow text several times
@@ -403,35 +404,102 @@ export function itemsOf(input: unknown): unknown[] {
   }
   if (!Array.isArray(input)) return [input];
   const items: unknown[] = [];
-  spreadItems(input, items, [], { read: 0 });
+  spreadItems(input, items, newWalk());
   return items;
 }
 
-/**
- * Adds `list` to `seen`, the arrays being walked, so one that holds itself
- * fails cleanly rather than recursing until the stack overflows.
- */
-function enter(list: unknown[], seen: unknown[], action: string): void {
-  if (seen.includes(list)) {
-    throw renderError(`Array contains itself and can't be ${action}`);
-  }
-  if (seen.push(list) > limits.depth) throw limitError('depth');
+/** The arrays and hashes a walk is inside, and how many items it has read. */
+interface Walk {
+  seen: unknown[];
+  read: number;
 }
 
-function spreadItems(
-  list: unknown[],
-  items: unknown[],
-  seen: unknown[],
-  count: { read: number }
-): void {
-  enter(list, seen, 'flattened');
-  if ((count.read += list.length) > limits.length) throw limitError('length');
+export const newWalk = (): Walk => ({ seen: [], read: 0 });
+
+/**
+ * Whether reading `count` more items takes `walk` past the length limit.
+ * Holes count, so a sparse array can't make a walk loop for billions of
+ * steps.
+ */
+const readsTooMany = (walk: Walk, count: number): boolean =>
+  (walk.read += count) > limits.length;
+
+/**
+ * Adds `list` to the arrays being walked, so one that holds itself fails
+ * cleanly rather than recursing until the stack overflows.
+ */
+function enter(list: unknown[], walk: Walk, action: string): void {
+  if (walk.seen.includes(list)) {
+    throw renderError(`Array contains itself and can't be ${action}`);
+  }
+  if (walk.seen.push(list) > limits.depth) throw limitError('depth');
+  if (readsTooMany(walk, list.length)) throw limitError('length');
+}
+
+function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
+  enter(list, walk, 'flattened');
   for (const element of list) {
     const item = resolve(element, list);
-    if (Array.isArray(item)) spreadItems(item, items, seen, count);
+    if (Array.isArray(item)) spreadItems(item, items, walk);
     else items.push(item);
   }
-  seen.pop();
+  walk.seen.pop();
+}
+
+/** Counted before it is built, so a huge range fails rather than hangs. */
+function rangeArray(range: Range): unknown[] {
+  const { length } = range;
+  if (addItems(length)) throw limitError('length');
+  return Array.from({ length }, (_, index) => range.at(index));
+}
+
+/**
+ * `value` as a custom filter receives it: safe values as their HTML, whole
+ * floats as numbers and ranges as arrays, inside arrays and hashes too. An
+ * array or hash is copied only when something in it changes, and is left as
+ * it is where it holds itself.
+ */
+export function toPlainJs(value: unknown, walk?: Walk): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  walk ??= newWalk();
+  if (isSafe(value)) return value.html;
+  if (value instanceof WholeFloat) return value.valueOf();
+  if (value instanceof Range) return rangeArray(value);
+  const list = Array.isArray(value);
+  if ((!list && !isHash(value)) || walk.seen.includes(value)) return value;
+  if (walk.seen.push(value) > limits.depth) throw limitError('depth');
+  const copy = list ? plainList(value, walk) : plainHash(value, walk);
+  walk.seen.pop();
+  return copy;
+}
+
+function plainList(list: unknown[], walk: Walk): unknown[] {
+  if (readsTooMany(walk, list.length)) throw limitError('length');
+  let changed = false;
+  const items: unknown[] = [];
+  for (const item of list) {
+    const plainItem = toPlainJs(item, walk);
+    changed ||= !Object.is(plainItem, item);
+    items.push(plainItem);
+  }
+  return changed ? items : list;
+}
+
+function plainHash(hash: object, walk: Walk): object {
+  const pairs = entries(hash);
+  if (readsTooMany(walk, pairs.length)) throw limitError('length');
+  let changed = false;
+  for (const pair of pairs) {
+    const plainItem = toPlainJs(pair[1], walk);
+    changed ||= !Object.is(plainItem, pair[1]);
+    pair[1] = plainItem;
+  }
+  if (!changed) return hash;
+  if (hash instanceof Map) return new Map(pairs);
+  const copy = Object.fromEntries(pairs as [string, unknown][]);
+  return Object.getPrototypeOf(hash) === null
+    ? (Object.setPrototypeOf(copy, null) as object)
+    : copy;
 }
 
 /** Only nil and false are falsy. */
@@ -700,18 +768,22 @@ export function sortOrder(
 const scalarText = (value: unknown): string =>
   typeof value === 'number' ? numberText(value) : String(value);
 
-function inspect(value: unknown, seen: unknown[]): string {
+function inspect(value: unknown, walk: Walk): string {
   value = convert(value);
   if (value == null) return 'nil';
   if (typeof value === 'string') return inspectString(value);
   const list = Array.isArray(value);
   if (!list && !isHash(value)) return scalarText(value);
+  const { seen } = walk;
   if (seen.includes(value)) return list ? '[...]' : '{...}';
   if (seen.push(value) > limits.depth) throw limitError('depth');
+  if (list && readsTooMany(walk, (value as unknown[]).length)) {
+    throw limitError('length');
+  }
   const text = list
-    ? `[${(value as unknown[]).map((item) => inspect(item, seen)).join(', ')}]`
+    ? `[${(value as unknown[]).map((item) => inspect(item, walk)).join(', ')}]`
     : `{${entries(value)
-        .map(([key, item]) => `${inspect(key, seen)}=>${inspect(item, seen)}`)
+        .map(([key, item]) => `${inspect(key, walk)}=>${inspect(item, walk)}`)
         .join(', ')}}`;
   seen.pop();
   return text;
@@ -745,7 +817,7 @@ type Each = (item: unknown, text: string) => string;
 function stringify(
   value: unknown,
   flat: boolean,
-  seen?: unknown[],
+  walk?: Walk,
   each?: Each
 ): string {
   let text: string;
@@ -754,28 +826,28 @@ function stringify(
   } else {
     const converted = convert(value);
     if (flat && Array.isArray(converted)) {
-      return spreadArray(converted, seen ?? [], each);
+      return spreadArray(converted, walk ?? newWalk(), each);
     }
     text =
       converted == null
         ? ''
         : !Array.isArray(converted) && !isHash(converted)
           ? scalarText(converted)
-          : inspect(converted, []);
+          : inspect(converted, newWalk());
   }
   return each ? each(value, text) : text;
 }
 
-function spreadArray(list: unknown[], seen: unknown[], each?: Each): string {
-  enter(list, seen, 'printed');
+function spreadArray(list: unknown[], walk: Walk, each?: Each): string {
+  enter(list, walk, 'printed');
   let text = '';
   for (const element of list) {
-    text += stringify(element, true, seen, each);
+    text += stringify(element, true, walk, each);
     // Checked as it grows, so joining fails cleanly before it passes the
     // longest string the engine can hold.
     if (isTooLong(text)) throw limitError('length');
   }
-  seen.pop();
+  walk.seen.pop();
   return text;
 }
 

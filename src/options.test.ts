@@ -1,4 +1,5 @@
 import { thrown } from '../test/helpers.ts';
+import type { Filter } from './filters/index.ts';
 import { DEFAULT_LIMITS } from './limits.ts';
 import { DEFAULT_SETTINGS, toSettings } from './options.ts';
 
@@ -137,18 +138,75 @@ describe('filters', () => {
     expect(filters).toEqual({ shout });
   });
 
-  it('must be functions', () => {
-    const filters = { shout: 'loud' } as unknown as Record<
+  it('must be functions; the error leaves out the value', () => {
+    const filters = { shout: '<loud>' } as unknown as Record<
       string,
       typeof shout
     >;
     expect(typeError(() => toSettings({ filters })).message).toBe(
       'Option filters must hold only functions'
     );
-    const notObject = 5 as unknown as Record<string, typeof shout>;
-    expect(typeError(() => toSettings({ filters: notObject })).message).toBe(
-      'Option filters must be an object'
+  });
+
+  it('must be a plain object', () => {
+    class Table {
+      shout = shout;
+    }
+    const tables = [5, [], new Map([['shout', shout]]), new Table()];
+    for (const filters of tables as unknown as Record<string, Filter>[]) {
+      expect(typeError(() => toSettings({ filters })).message).toBe(
+        'Option filters must be a plain object'
+      );
+    }
+  });
+
+  it('read only own properties', () => {
+    const filters = Object.assign(Object.create(null) as object, { shout });
+    Object.defineProperty(filters, 'hidden', { value: shout });
+    expect(toSettings({ filters }).filters).toEqual({ shout });
+  });
+
+  it.each(['a-b?', '_x', 'snake_case', 'X1'])('accept the name %s', (name) => {
+    expect(toSettings({ filters: { [name]: shout } }).filters).toHaveProperty(
+      name
     );
+  });
+
+  it.each(['', '1x', 'a b', 'a.b', 'a?b', '-a', 'é'])(
+    'reject %j, which no template can call',
+    (name) => {
+      expect(
+        typeError(() => toSettings({ filters: { [name]: shout } })).message
+      ).toBe('Option filters must have names a template can call');
+    }
+  );
+
+  it('reject contains, which reads as an operator', () => {
+    expect(
+      typeError(() => toSettings({ filters: { contains: shout } })).message
+    ).toBe("Filter names can't be contains; it is an operator");
+  });
+
+  it.each(['constructor', '__proto__', 'toString'])(
+    'keep %s, a name objects inherit, as an own name',
+    (name) => {
+      const filters = Object.defineProperty({}, name, {
+        value: shout,
+        enumerable: true,
+      });
+      const table = toSettings({ filters }).filters ?? {};
+      expect(Object.getPrototypeOf(table)).toBeNull();
+      expect(Object.getOwnPropertyDescriptor(table, name)?.value).toBe(shout);
+    }
+  );
+
+  it('ignore a polluted Object.prototype', () => {
+    polluted('shout', shout, () => {
+      const table = toSettings({ filters: { other: shout } }).filters ?? {};
+      expect(Object.keys(table)).toEqual(['other']);
+      expect('shout' in table).toBe(false);
+      expect(toSettings({ filters: { shout } }).filters).toEqual({ shout });
+    });
   });
 
   it.each(['escape', 'escape_once', 'raw', 'h'])(

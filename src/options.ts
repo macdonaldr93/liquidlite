@@ -11,9 +11,9 @@ export interface Options {
   escape?: boolean;
   /**
    * Custom filters by name, used instead of a built-in of the same name.
-   * escape, escape_once, h and raw can't be overridden. With escaping on, a
-   * custom filter given a safe value receives its HTML, with string arguments
-   * escaped to match.
+   * escape, escape_once, h and raw can't be overridden. A filter's result is
+   * escaped unless it returns safe(), even when its input was safe. A filters
+   * object is read once; changes to it after first use are ignored.
    */
   filters?: Readonly<Record<string, Filter>>;
   /** Limits not given keep their defaults. */
@@ -96,29 +96,49 @@ function toLimits(value: unknown): Readonly<Limits> {
   return Object.freeze(limits);
 }
 
-function toFilters(value: unknown): FilterTable | undefined {
-  if (value === undefined) return undefined;
-  if (typeof value !== 'object' || value === null) {
-    throw new TypeError('Option filters must be an object');
+/** Names the lexer reads as one; `contains` reads as an operator. */
+const FILTER_NAME = /^[a-z_][\w-]*\??$/i;
+
+function toFilter(name: string, fn: unknown): Filter {
+  if (typeof fn !== 'function') {
+    throw new TypeError('Option filters must hold only functions');
   }
+  if (!FILTER_NAME.test(name)) {
+    throw new TypeError('Option filters must have names a template can call');
+  }
+  if (name === 'contains') {
+    throw new TypeError("Filter names can't be contains; it is an operator");
+  }
+  if (ESCAPING.includes(name)) {
+    throw new TypeError(
+      "Filters escape, escape_once, h and raw can't be overridden"
+    );
+  }
+  return fn as Filter;
+}
+
+export function toFilters(value: unknown): FilterTable | undefined {
+  if (value === undefined) return undefined;
+  if (!isPlainObject(value)) {
+    throw new TypeError('Option filters must be a plain object');
+  }
+  // Null-prototype, so `__proto__` is an ordinary key and no name, inherited
+  // or polluted, is found unless it was given.
   const table = Object.create(null) as Record<string, Filter>;
   for (const name of Object.keys(value)) {
-    const fn = own(value, name);
-    if (typeof fn !== 'function') {
-      throw new TypeError('Option filters must hold only functions');
-    }
-    if (ESCAPING.includes(name)) {
-      throw new TypeError(
-        "Filters escape, escape_once, h and raw can't be overridden"
-      );
-    }
-    table[name] = fn as Filter;
+    table[name] = toFilter(name, value[name]);
   }
   return table;
 }
 
-/** Checks `options`, throwing TypeError or RangeError for a bad one. */
-export function toSettings(options: unknown): Settings {
+/**
+ * Checks `options`, throwing TypeError or RangeError for a bad one.
+ * `readFilters` turns the filters option into a table.
+ */
+export function toSettings(
+  options: unknown,
+  readFilters = toFilters
+): Settings {
   if (!isPlainObject(options)) {
     throw new TypeError('Options must be a plain object');
   }
@@ -134,7 +154,7 @@ export function toSettings(options: unknown): Settings {
   }
   return {
     escape: escape ?? true,
-    filters: toFilters(own(options, 'filters')),
+    filters: readFilters(own(options, 'filters')),
     limits: toLimits(own(options, 'limits')),
   };
 }
