@@ -1,4 +1,4 @@
-import { thrown } from '../test/helpers.ts';
+import { limitFailure, thrown } from '../test/helpers.ts';
 import { compile, render } from './template.ts';
 import { LiquidLimitError, LiquidSyntaxError } from './errors.ts';
 import { safe } from './escape.ts';
@@ -207,8 +207,9 @@ describe('limits', () => {
   it('applies depth while parsing', () => {
     const template = '{% if a %}{% if a %}{% endif %}{% endif %}';
     expect(compile(template, { limits: { depth: 2 } })()).toBe('');
-    const error = thrown(() => compile(template, { limits: { depth: 1 } }));
-    expect(error).toBeInstanceOf(LiquidLimitError);
+    const error = limitFailure(() =>
+      compile(template, { limits: { depth: 1 } })
+    );
     expect(error).toMatchObject({ limit: 'depth', max: 1 });
   });
 

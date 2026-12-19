@@ -1,7 +1,8 @@
-import { thrown } from '../test/helpers.ts';
+import { bestTime, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import {
   parseCondition,
+  parseFor,
   parseOutput,
   type Expr,
   type FilterCall,
@@ -11,6 +12,7 @@ import {
 const output = (source: string) => parseOutput(source, 0, source.length);
 const expr = (source: string) => output(source).expr;
 const condition = (source: string) => parseCondition(source, 0, source.length);
+const forMarkup = (source: string) => parseFor(source, 0, source.length);
 
 const lit = (value: unknown): Expr => ({ kind: 'literal', value });
 const path = (root: string | Expr, ...keys: unknown[]) =>
@@ -444,13 +446,86 @@ describe('parseCondition()', () => {
   });
 });
 
+describe('parseFor()', () => {
+  it('reads the variable and collection', () => {
+    expect(forMarkup('item in products')).toEqual({
+      variable: 'item',
+      collection: path('products'),
+      name: 'item-products',
+      reversed: false,
+      limit: undefined,
+      offset: undefined,
+    });
+  });
+
+  it('reads reversed and attributes, the last of each winning', () => {
+    expect(forMarkup('x in a reversed, limit: 2 offset:n limit: 3')).toEqual({
+      variable: 'x',
+      collection: path('a'),
+      name: 'x-a',
+      reversed: true,
+      limit: lit(3),
+      offset: path('n'),
+    });
+  });
+
+  it('reads offset: continue', () => {
+    expect(forMarkup('x in a offset: continue').offset).toBe('continue');
+    expect(forMarkup('x in a offset: continue.y').offset).toEqual(
+      path('continue', 'y')
+    );
+    expect(forMarkup("x in a offset: ['continue']").offset).toEqual(
+      path('continue')
+    );
+  });
+
+  it('reads the names enclosing loops set as locals', () => {
+    const source = 'x in a.b';
+    expect(parseFor(source, 0, source.length, ['a']).collection).toEqual({
+      kind: 'local',
+      root: 'a',
+      keys: ['b'],
+    });
+    expect(parseOutput('{{ ["a"] }}', 3, 8, ['a']).expr).toEqual({
+      kind: 'local',
+      root: 'a',
+      keys: [],
+    });
+    expect(parseOutput('{{ [a] }}', 3, 6, ['a']).expr).toEqual(
+      path({ kind: 'local', root: 'a', keys: [] })
+    );
+  });
+
+  it('names the loop by its markup without spaces', () => {
+    expect(forMarkup("x in a[ 'b c' ] . d").name).toBe("x-a['b c'].d");
+    expect(forMarkup('i in ( 1 .. n )').name).toBe('i-(1..n)');
+  });
+
+  it.each([
+    ['', 'Expected a variable name but found the end in ""'],
+    ['1 in a', 'Expected a variable name but found "1" in "1 in a"'],
+    ['x a', 'Expected "in" but found "a" in "x a"'],
+    ['x.y in a', 'Expected "in" but found "." in "x.y in a"'],
+    ['x in', 'Expected an expression but found the end in "x in"'],
+    [
+      'x in a junk',
+      'Expected "limit" or "offset" but found "junk" in "x in a junk"',
+    ],
+    ['x in a limit', 'Expected ":" but found the end in "x in a limit"'],
+    [
+      'x in a limit: 1,',
+      'Expected "limit" or "offset" but found the end in "x in a limit: 1,"',
+    ],
+    ['x in a | f', 'Unexpected "|" in "x in a | f"'],
+  ])('rejects %j', (source, message) => {
+    const error = syntaxError(() => forMarkup(source));
+    expect(error.message.replace(/ at line 1, column \d+$/, '')).toBe(message);
+  });
+});
+
 describe('scaling', () => {
   // Relative timing: 10× the input must take well under 20× the time.
-  function time(fn: () => unknown): number {
-    const start = performance.now();
-    fn();
-    return performance.now() - start;
-  }
+  const time = (fn: () => unknown) => bestTime(fn, 1);
 
   it.each([
     ['filters', (n: number) => `x${' | f: "a", k: b.c[0]'.repeat(n)}`],

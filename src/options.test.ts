@@ -71,8 +71,19 @@ describe('toSettings', () => {
 describe('limits', () => {
   it('accept Infinity, except for depth', () => {
     const limits = { iterations: Infinity, length: Infinity, work: Infinity };
-    expect(toSettings({ limits }).limits).toEqual({ depth: 100, ...limits });
+    expect(toSettings({ limits }).limits).toEqual({
+      depth: 100,
+      ...limits,
+      length: 2 ** 29 - 24,
+    });
     rangeError(() => toSettings({ limits: { depth: Infinity } }));
+  });
+
+  it('cap length at the longest string the engine can hold', () => {
+    expect(toSettings({ limits: { length: 2 ** 40 } }).limits.length).toBe(
+      2 ** 29 - 24
+    );
+    expect(toSettings({ limits: { length: 5 } }).limits.length).toBe(5);
   });
 
   it('keep the defaults for limits not given, frozen', () => {

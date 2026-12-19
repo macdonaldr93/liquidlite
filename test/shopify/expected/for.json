@@ -1,0 +1,653 @@
+{
+  "for.array": {
+    "output": "[1][two][][true]",
+    "escape": {
+      "output": "[1][two][][true]"
+    }
+  },
+  "for.nested-arrays": {
+    "output": "(12)(3)"
+  },
+  "for.range": {
+    "output": "123|-2,-1,0,1,2,",
+    "escape": {
+      "output": "123|-2,-1,0,1,2,"
+    }
+  },
+  "for.range-variables": {
+    "output": "234",
+    "escape": {
+      "output": "234"
+    }
+  },
+  "for.range-reversed-bounds": {
+    "output": "empty",
+    "escape": {
+      "output": "empty"
+    }
+  },
+  "for.range-float-literals": {
+    "output": "123|-101",
+    "escape": {
+      "output": "123|-101"
+    }
+  },
+  "for.range-string-bounds": {
+    "output": "234|-1012345678910",
+    "escape": {
+      "output": "234|-1012345678910"
+    }
+  },
+  "for.range-nil-bound": {
+    "output": "012|01",
+    "escape": {
+      "output": "012|01"
+    }
+  },
+  "for.range-float-variable": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.range-boolean-variable": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.range-array-variable": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.range-huge-with-limit": {
+    "output": "123|999999999,1000000000,",
+    "escape": {
+      "output": "123|999999999,1000000000,"
+    }
+  },
+  "for.range-big-integers": {
+    "output": "99999999999999999998,99999999999999999999,|1..99999999999999999999",
+    "escape": {
+      "output": "99999999999999999998,99999999999999999999,|1..99999999999999999999"
+    }
+  },
+  "for.range-reversed-limit-offset": {
+    "output": "32",
+    "escape": {
+      "output": "32"
+    }
+  },
+  "for.range-output": {
+    "output": "1..3|3..1|1..3|1..3|0..0|-1..2",
+    "escape": {
+      "output": "1..3|3..1|1..3|1..3|0..0|-1..2"
+    }
+  },
+  "for.range-output-variables": {
+    "output": "99999999999999999999..0|0..5|1..0",
+    "escape": {
+      "output": "99999999999999999999..0|0..5|1..0"
+    }
+  },
+  "for.range-output-float-variable": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.range-filter-argument": {
+    "output": "s1..3|0..2",
+    "escape": {
+      "output": "s1..3|0..2"
+    }
+  },
+  "for.range-conditions": {
+    "output": "ttt"
+  },
+  "for.range-contains": {
+    "output": "abf"
+  },
+  "for.range-ordering": {
+    "output": "f"
+  },
+  "for.range-empty-blank": {
+    "output": ""
+  },
+  "for.hash": {
+    "output": "[a=1][b=two]",
+    "escape": {
+      "output": "[a=1][b=two]"
+    }
+  },
+  "for.hash-pair-output": {
+    "output": "[a1][b23]"
+  },
+  "for.string": {
+    "output": "[abc]|[ab]",
+    "escape": {
+      "output": "[abc]|[ab]"
+    }
+  },
+  "for.empty-string": {
+    "output": "E",
+    "escape": {
+      "output": "E"
+    }
+  },
+  "for.string-ignores-attributes": {
+    "output": "[abc1]|[abc]|[abc]|[abc]|[abc]|[abc]",
+    "escape": {
+      "output": "[abc1]|[abc]|[abc]|[abc]|[abc]|[abc]"
+    }
+  },
+  "for.empty-string-with-limit": {
+    "output": "E",
+    "escape": {
+      "output": "E"
+    }
+  },
+  "for.not-iterable": {
+    "output": "123456789"
+  },
+  "for.empty-collections": {
+    "output": "12"
+  },
+  "for.else-not-rendered": {
+    "output": "1",
+    "escape": {
+      "output": "1"
+    }
+  },
+  "for.forloop": {
+    "output": "1032truefalse3,2121falsefalse3,3210falsetrue3,",
+    "escape": {
+      "output": "1032truefalse3,2121falsefalse3,3210falsetrue3,"
+    }
+  },
+  "for.forloop-name": {
+    "output": "x-a|||i-(1..1)|",
+    "escape": {
+      "output": "x-a|||i-(1..1)|"
+    }
+  },
+  "for.forloop-limited": {
+    "output": "1/2false,2/2true,",
+    "escape": {
+      "output": "1/2false,2/2true,"
+    }
+  },
+  "for.parentloop": {
+    "output": "11 12 21 22 |",
+    "escape": {
+      "output": "11 12 21 22 |"
+    }
+  },
+  "for.parentloop-three-deep": {
+    "output": "111 112 121 122 211 212 221 222 ",
+    "escape": {
+      "output": "111 112 121 122 211 212 221 222 "
+    }
+  },
+  "for.forloop-after-loop": {
+    "output": "[][]",
+    "escape": {
+      "output": "[][]"
+    }
+  },
+  "for.forloop-shadows-data": {
+    "output": "1data",
+    "escape": {
+      "output": "1data"
+    }
+  },
+  "for.loop-variable-named-forloop": {
+    "output": "12",
+    "escape": {
+      "output": "12"
+    }
+  },
+  "for.variable-shadows-data": {
+    "output": "outer12outer",
+    "escape": {
+      "output": "outer12outer"
+    }
+  },
+  "for.nil-item-shadows-data": {
+    "output": "[]outer",
+    "escape": {
+      "output": "[]outer"
+    }
+  },
+  "for.range-dynamic-literal-bounds": {
+    "output": "1..3|99999999999999999999..3|0..3|3..7",
+    "escape": {
+      "output": "1..3|99999999999999999999..3|0..3|3..7"
+    }
+  },
+  "for.range-dynamic-float-literal": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-float-literal": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-string-literal": {
+    "output": "12",
+    "escape": {
+      "output": "12"
+    }
+  },
+  "for.attribute-more-integer-strings": {
+    "output": "12|123|123|123|123|123",
+    "escape": {
+      "output": "12|123|123|123|123|123"
+    }
+  },
+  "for.attribute-bad-radix": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-double-underscore": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-prefix-underscore": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-no-break-space": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-negative-hex": {
+    "output": "E",
+    "escape": {
+      "output": "E"
+    }
+  },
+  "for.nested-same-variable": {
+    "output": "ab1ab2",
+    "escape": {
+      "output": "ab1ab2"
+    }
+  },
+  "for.variable-names": {
+    "output": "11",
+    "escape": {
+      "output": "11"
+    }
+  },
+  "for.else-sees-outer-scope": {
+    "output": "1Y12Y2",
+    "escape": {
+      "output": "1Y12Y2"
+    }
+  },
+  "for.limit": {
+    "output": "12|E|E|1234",
+    "escape": {
+      "output": "12|E|E|1234"
+    }
+  },
+  "for.offset": {
+    "output": "34|E|1",
+    "escape": {
+      "output": "34|E|1"
+    }
+  },
+  "for.reversed": {
+    "output": "4321|32|1",
+    "escape": {
+      "output": "4321|32|1"
+    }
+  },
+  "for.attributes-separators": {
+    "output": "23|12|2",
+    "escape": {
+      "output": "23|12|2"
+    }
+  },
+  "for.attribute-variables": {
+    "output": "23|1234",
+    "escape": {
+      "output": "23|1234"
+    }
+  },
+  "for.attribute-big-integers": {
+    "output": "123|E|E|123|E|1",
+    "escape": {
+      "output": "123|E|E|123|E|1"
+    }
+  },
+  "for.attribute-big-integer-variables": {
+    "output": "E|12|23",
+    "escape": {
+      "output": "E|12|23"
+    }
+  },
+  "for.attribute-integer-strings": {
+    "output": "12|1234|12|E",
+    "escape": {
+      "output": "12|1234|12|E"
+    }
+  },
+  "for.attribute-radix-strings": {
+    "output": "1234|12",
+    "escape": {
+      "output": "1234|12"
+    }
+  },
+  "for.attribute-not-integer": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-empty-string": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-float": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-boolean": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.attribute-range": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.offset-continue": {
+    "output": "12|34|5|E",
+    "escape": {
+      "output": "12|34|5|E"
+    }
+  },
+  "for.offset-continue-first": {
+    "output": "123",
+    "escape": {
+      "output": "123"
+    }
+  },
+  "for.offset-continue-other-variable": {
+    "output": "12|123",
+    "escape": {
+      "output": "12|123"
+    }
+  },
+  "for.offset-continue-markup": {
+    "output": "1|1|23|23",
+    "escape": {
+      "output": "1|1|23|23"
+    }
+  },
+  "for.offset-continue-after-break": {
+    "output": "|3",
+    "escape": {
+      "output": "|3"
+    }
+  },
+  "for.offset-continue-after-reversed": {
+    "output": "21|3",
+    "escape": {
+      "output": "21|3"
+    }
+  },
+  "for.offset-continue-reversed": {
+    "output": "21|543|E",
+    "escape": {
+      "output": "21|543|E"
+    }
+  },
+  "for.offset-continue-after-offset": {
+    "output": "23|E|1|123",
+    "escape": {
+      "output": "23|E|1|123"
+    }
+  },
+  "for.offset-continue-range": {
+    "output": "12|345",
+    "escape": {
+      "output": "12|345"
+    }
+  },
+  "for.offset-continue-with-limit-first": {
+    "output": "1|2",
+    "escape": {
+      "output": "1|2"
+    }
+  },
+  "for.offset-variable-named-continue": {
+    "output": "123|3",
+    "escape": {
+      "output": "123|3"
+    }
+  },
+  "for.offset-continue-string": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "for.break": {
+    "output": "12",
+    "escape": {
+      "output": "12"
+    }
+  },
+  "for.continue": {
+    "output": "1245",
+    "escape": {
+      "output": "1245"
+    }
+  },
+  "for.break-nested": {
+    "output": "11 |21 |31 |",
+    "escape": {
+      "output": "11 |21 |31 |"
+    }
+  },
+  "for.continue-nested": {
+    "output": "11 13 |21 23 |31 33 |",
+    "escape": {
+      "output": "11 13 |21 23 |31 33 |"
+    }
+  },
+  "for.break-in-inner-else": {
+    "output": "1|123",
+    "escape": {
+      "output": "1|123"
+    }
+  },
+  "for.break-stops-else": {
+    "output": "1",
+    "escape": {
+      "output": "1"
+    }
+  },
+  "for.break-then-outer-text": {
+    "output": "xyz"
+  },
+  "for.break-outside-loop": {
+    "output": "a",
+    "escape": {
+      "output": "a"
+    }
+  },
+  "for.continue-outside-loop": {
+    "output": "a"
+  },
+  "for.break-outside-loop-in-if": {
+    "output": "ax",
+    "escape": {
+      "output": "ax"
+    }
+  },
+  "for.break-at-start": {
+    "output": "",
+    "escape": {
+      "output": ""
+    }
+  },
+  "for.break-after-loop": {
+    "output": "xxa"
+  },
+  "for.break-markup-ignored": {
+    "output": "bc"
+  },
+  "for.whitespace-blank": {
+    "output": "||||"
+  },
+  "for.whitespace-kept": {
+    "output": " x | 1  2 |",
+    "escape": {
+      "output": " x | 1  2 |"
+    }
+  },
+  "for.whitespace-break-not-blank": {
+    "output": " |  |"
+  },
+  "for.inside-blank-if": {
+    "output": "[]"
+  },
+  "for.whitespace-control": {
+    "output": "123",
+    "escape": {
+      "output": "123"
+    }
+  },
+  "for.else-arguments-ignored": {
+    "output": "b"
+  },
+  "for.else-twice": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.elsif": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.endfor-outside": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.endif-in-for": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-no-in": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-no-collection": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-empty": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-unknown-attribute": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-attribute-no-colon": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-attribute-no-value": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-number-variable": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-dotted-variable": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-reversed-twice": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-reversed-after-attribute": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-trailing-comma": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-double-comma": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-filter": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-comparison": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-error-in-body": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.syntax-error-unrendered": {
+    "error": "Liquid::SyntaxError"
+  },
+  "for.in-if": {
+    "output": "12",
+    "escape": {
+      "output": "12"
+    }
+  },
+  "for.if-in-for": {
+    "output": "<1-2>3",
+    "escape": {
+      "output": "<1-2>3"
+    }
+  },
+  "for.loop-variable-lookups": {
+    "output": "Mug:5:a:2;Cup:7::0;",
+    "escape": {
+      "output": "Mug:5:a:2;Cup:7::0;"
+    }
+  },
+  "for.collection-lookups": {
+    "output": "12|12|34",
+    "escape": {
+      "output": "12|12|34"
+    }
+  },
+  "for.escaping": {
+    "output": "<b>&",
+    "escape": {
+      "output": "&lt;b&gt;&amp;"
+    }
+  },
+  "for.loop-variable-in-range": {
+    "output": "1,12,123,",
+    "escape": {
+      "output": "1,12,123,"
+    }
+  },
+  "for.comparing-loop-variables": {
+    "output": "2",
+    "escape": {
+      "output": "2"
+    }
+  }
+}

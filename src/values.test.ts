@@ -1,4 +1,4 @@
-import { thrown } from '../test/helpers.ts';
+import { limitFailure, thrown } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 import {
@@ -8,6 +8,8 @@ import {
   isEmpty,
   lookup,
   position,
+  Range,
+  loopItems,
   toOutput,
   toText,
   truthy,
@@ -30,10 +32,9 @@ function walk(root: unknown, ...steps: Step[]): unknown {
 }
 
 function depthError(fn: () => unknown): LiquidLimitError {
-  const error = thrown(fn);
-  expect(error).toBeInstanceOf(LiquidLimitError);
-  expect((error as LiquidLimitError).max).toBe(100);
-  return error as LiquidLimitError;
+  const error = limitFailure(fn);
+  expect(error.max).toBe(100);
+  return error;
 }
 
 /** `depth` arrays, each holding the next. */
@@ -812,4 +813,91 @@ describe('the length limit on inspected strings', () => {
       LiquidLimitError
     );
   });
+});
+
+describe('Range', () => {
+  it('prints as its bounds, alone or inside other values', () => {
+    expect(toOutput(new Range(1, 3))).toBe('1..3');
+    expect(toText([new Range(-1, 2n ** 64n)])).toBe(
+      '[-1..18446744073709551616]'
+    );
+  });
+
+  it('counts and steps through its integers', () => {
+    expect(new Range(2, 4).length).toBe(3);
+    expect(new Range(4, 2).length).toBe(0);
+    expect(new Range(2, 4).at(1)).toBe(3);
+    const big = new Range(2n ** 64n, 2n ** 64n + 1n);
+    expect(big.length).toBe(2);
+    expect(big.at(1)).toBe(2n ** 64n + 1n);
+  });
+
+  it('gives both bounds one type', () => {
+    expect(new Range(1, 2n ** 64n).from).toBe(1n);
+  });
+
+  it('equals a range with the same bounds', () => {
+    expect(equals(new Range(1, 3), new Range(1n, 3n))).toBe(true);
+    expect(equals(new Range(1, 3), new Range(1, 4))).toBe(false);
+    expect(equals(new Range(1, 3), [1, 2, 3])).toBe(false);
+    expect(equals([1, 2, 3], new Range(1, 3))).toBe(false);
+  });
+
+  it('contains the numbers between its bounds', () => {
+    const range = new Range(1, 3);
+    expect(compare('contains', range, 2.5)).toBe(true);
+    expect(compare('contains', range, 3n)).toBe(true);
+    expect(compare('contains', range, 4)).toBe(false);
+    expect(compare('contains', range, '2')).toBe(false);
+  });
+
+  it('is truthy, and neither empty nor blank', () => {
+    expect(truthy(new Range(3, 1))).toBe(true);
+    expect(isEmpty(new Range(3, 1))).toBe(false);
+    expect(isBlank(new Range(3, 1))).toBe(false);
+  });
+});
+
+describe('loopItems()', () => {
+  const visit = (
+    collection: unknown,
+    start = 0,
+    end = Infinity,
+    reversed = false,
+    most = Infinity
+  ) => {
+    const items = loopItems(collection, start, end, reversed, most);
+    return Array.from({ length: Math.min(items.length, 10) }, (_, i) =>
+      items.at(i)
+    );
+  };
+
+  it('slices arrays and ranges, in either order', () => {
+    expect(visit([1, 2, 3], 1)).toEqual([2, 3]);
+    expect(visit([1, 2, 3], 0, 2)).toEqual([1, 2]);
+    expect(visit([1, 2, 3], 2, 1)).toEqual([]);
+    expect(visit([1, 2, 3], 0, 2, true)).toEqual([2, 1]);
+    expect(visit(new Range(1, 5), 1, 3)).toEqual([2, 3]);
+    expect(visit(new Range(1, 5), 1, 3, true)).toEqual([3, 2]);
+  });
+
+  it('gives hashes as pairs and a string alone, whatever the indexes', () => {
+    expect(visit({ a: 1, b: 2 }, 1)).toEqual([['b', 2]]);
+    expect(visit(new Map([[1, 'x']]))).toEqual([[1, 'x']]);
+    expect(visit('ab', 5, 0)).toEqual(['ab']);
+    expect(visit('', 0)).toEqual([]);
+  });
+
+  it('copies only the first items, but counts them all', () => {
+    const items = loopItems([1, 2, 3, 4], 0, Infinity, true, 2);
+    expect(items.length).toBe(4);
+    expect([items.at(0), items.at(1), items.at(2)]).toEqual([4, 3, undefined]);
+  });
+
+  it.each([null, undefined, 1, true, new Set([1])])(
+    'gives nothing for %s',
+    (value) => {
+      expect(visit(value)).toEqual([]);
+    }
+  );
 });

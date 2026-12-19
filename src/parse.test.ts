@@ -1,7 +1,7 @@
-import { thrown } from '../test/helpers.ts';
-import { LiquidLimitError, LiquidSyntaxError } from './errors.ts';
+import { bestTime, limitFailure, thrown } from '../test/helpers.ts';
+import { LiquidSyntaxError } from './errors.ts';
 import { escape, escapeOnce, raw } from './escape.ts';
-import { parseCondition, parseOutput } from './expression.ts';
+import { parseCondition, parseFor, parseOutput } from './expression.ts';
 import { filters } from './filters/index.ts';
 import { parse, wrongArguments, type Node } from './parse.ts';
 
@@ -240,13 +240,11 @@ describe('parse()', () => {
     it('tracks lines in linear time', () => {
       const time = (n: number) => {
         const template = `${'{{ x }}'.repeat(n)}\n`;
-        const start = performance.now();
-        parse(template);
-        return performance.now() - start;
+        return bestTime(() => parse(template), 2);
       };
       time(2000);
-      const small = Math.min(time(5000), time(5000));
-      const large = Math.min(time(40_000), time(40_000));
+      const small = time(5000);
+      const large = time(40_000);
       expect(large / small).toBeLessThan(8 * 3);
     });
   });
@@ -377,6 +375,122 @@ describe('parse()', () => {
     );
   });
 
+  describe('for loops', () => {
+    it('builds a for node with its body and else', () => {
+      const template =
+        '{% for x in a limit: 2 %}{{ x }}{% else %}none{% endfor %}';
+      const [node] = parse(template, { escape: false });
+      expect(node).toEqual({
+        type: 'for',
+        ...parseFor(template, 7, 22),
+        body: [
+          {
+            ...outputNode(parse('{{ x }}', { escape: false })[0]),
+            expr: { kind: 'local', root: 'x', keys: [] },
+            column: 26,
+          },
+        ],
+        else: ['none'],
+        line: 1,
+        column: 4,
+      });
+    });
+
+    it('marks paths to the variables of enclosing loop bodies as locals', () => {
+      const kinds = (template: string) =>
+        JSON.stringify(parse(template, { escape: false }))
+          .match(/"kind":"(path|local)","root":"\w+"/g)
+          ?.map((match) =>
+            match.replace(/"kind":"(\w+)","root":"(\w+)"/, '$2:$1')
+          );
+      expect(
+        kinds(
+          '{{ x }}{% for x in x %}{{ x }}{{ forloop.index }}{{ y }}{% for y in x %}{{ y }}{% else %}{{ y }}{{ x }}{% endfor %}{% endfor %}{{ x }}'
+        )
+      ).toEqual([
+        'x:path',
+        'x:path',
+        'x:local',
+        'forloop:local',
+        'y:path',
+        'x:local',
+        'y:local',
+        'y:path',
+        'x:local',
+        'x:path',
+      ]);
+    });
+
+    it('leaves else undefined without one', () => {
+      expect(parse('{% for x in a %}{% endfor %}')[0]).toHaveProperty(
+        'else',
+        undefined
+      );
+    });
+
+    it('takes no tag named after an object method', () => {
+      expect(failure('{% constructor %}').message).toBe(
+        'Unknown tag "constructor"'
+      );
+      expect(
+        failure('{% for x in a %}{% toString %}{% endfor %}').message
+      ).toBe('Unknown tag "toString"');
+    });
+
+    it('parses break and continue, ignoring their markup', () => {
+      expect(parse('{% break %}{% continue junk %}')).toEqual([
+        { type: 'break' },
+        { type: 'continue' },
+      ]);
+    });
+
+    it('drops whitespace from a loop that prints only whitespace', () => {
+      const [node] = parse(
+        '{% for x in a %} {% if b %} {% endif %} {% else %} {% endfor %}'
+      );
+      expect(node).toMatchObject({ body: [{ type: 'if' }], else: [] });
+    });
+
+    it('keeps whitespace around break and continue', () => {
+      const [node] = parse('{% for x in a %} {% break %} {% endfor %}');
+      expect(node).toMatchObject({ body: [' ', { type: 'break' }, ' '] });
+    });
+
+    it('allows one else', () => {
+      expect(
+        failure('{% for x in a %}{% else %}{% else %}{% endfor %}')
+      ).toEqual({
+        message: 'Unexpected tag "else", expected {% endfor %}',
+        line: 1,
+        column: 30,
+      });
+    });
+
+    it('rejects elsif and a mismatched end tag', () => {
+      expect(failure('{% for x in a %}{% elsif b %}{% endfor %}').message).toBe(
+        'Unexpected tag "elsif", expected {% endfor %}'
+      );
+      expect(failure('{% for x in a %}{% endif %}').message).toBe(
+        'Unexpected tag "endif", expected {% endfor %}'
+      );
+    });
+
+    it('positions an unclosed loop at its tag', () => {
+      expect(failure('\n {% for x in a %}{% if b %}{% endif %}')).toEqual({
+        message: 'Tag "for" was never closed with {% endfor %}',
+        line: 2,
+        column: 5,
+      });
+    });
+
+    it('positions markup errors in the template', () => {
+      expect(failure('\n{% for x in a junk %}{% endfor %}')).toMatchObject({
+        line: 2,
+        column: 15,
+      });
+    });
+  });
+
   describe('depth', () => {
     const nested = (depth: number) =>
       '{% if a %}'.repeat(depth) + '{% endif %}'.repeat(depth);
@@ -386,8 +500,7 @@ describe('parse()', () => {
     });
 
     it('rejects the 101st nested block', () => {
-      const error = thrown(() => parse(`\n${nested(101)}`));
-      expect(error).toBeInstanceOf(LiquidLimitError);
+      const error = limitFailure(() => parse(`\n${nested(101)}`));
       expect(error).toMatchObject({
         limit: 'depth',
         max: 100,
@@ -396,10 +509,22 @@ describe('parse()', () => {
       });
     });
 
+    it('counts for loops too', () => {
+      const template =
+        '{% for x in a %}'.repeat(51) +
+        '{% if a %}'.repeat(50) +
+        '{% endif %}'.repeat(50) +
+        '{% endfor %}'.repeat(51);
+      limitFailure(() => parse(template));
+      expect(
+        parse(template.slice('{% for x in a %}'.length, -'{% endfor %}'.length))
+      ).toHaveLength(1);
+    });
+
     it('counts unless blocks too', () => {
       const template =
         '{% unless a %}'.repeat(101) + '{% endunless %}'.repeat(101);
-      expect(thrown(() => parse(template))).toBeInstanceOf(LiquidLimitError);
+      limitFailure(() => parse(template));
     });
 
     it('allows any number of blocks in sequence', () => {

@@ -49,8 +49,8 @@ export default defineConfig(
     rules: {
       // A skipped test should fail CI, not just warn.
       'vitest/no-disabled-tests': 'error',
-      // Property tests assert through fast-check and golden tests through
-      // expectGolden; both throw on failure.
+      // Property tests assert through fast-check, golden tests through
+      // expectGolden and failure helpers through expect; all throw on failure.
       'vitest/expect-expect': [
         'error',
         {
@@ -59,6 +59,9 @@ export default defineConfig(
             'expectTypeOf',
             'expectGolden',
             'fc.assert',
+            'compileFailure',
+            'limitFailure',
+            'renderFailure',
           ],
         },
       ],

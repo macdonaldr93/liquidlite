@@ -7,8 +7,41 @@ import {
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
-import type { CompareOp, Expr, Key } from './expression.ts';
-import { limits } from './limits.ts';
+import type { Command, CompareOp, Expr, Key } from './expression.ts';
+import { limits, type Limits } from './limits.ts';
+
+/** An integer range, such as `(1..3)`. A reversed range holds nothing. */
+export class Range {
+  readonly from: number | bigint;
+  readonly to: number | bigint;
+
+  constructor(from: number | bigint, to: number | bigint) {
+    // Bounds share a type so they can be subtracted.
+    const big = typeof from === 'bigint' || typeof to === 'bigint';
+    this.from = big ? BigInt(from) : from;
+    this.to = big ? BigInt(to) : to;
+  }
+
+  /** How many integers it holds; imprecise past 2^53. */
+  get length(): number {
+    const { from, to } = this;
+    const length =
+      typeof from === 'bigint'
+        ? Number((to as bigint) - from) + 1
+        : (to as number) - from + 1;
+    return Math.max(length, 0);
+  }
+
+  /** The integer `index` places after the first. */
+  at(index: number): number | bigint {
+    const { from } = this;
+    return typeof from === 'bigint' ? from + BigInt(index) : from + index;
+  }
+
+  toString(): string {
+    return `${this.from}..${this.to}`;
+  }
+}
 
 /**
  * Shared module state: the renderer sets it before each tag or output, so
@@ -33,7 +66,7 @@ export function renderError(message: string, cause?: unknown): LiquidError {
 }
 
 /** A LiquidLimitError for `limit` at `position`. */
-export const limitError = (limit: 'depth' | 'length'): LiquidLimitError =>
+export const limitError = (limit: keyof Limits): LiquidLimitError =>
   new LiquidLimitError(limit, limits[limit], position.line, position.column);
 
 /**
@@ -160,13 +193,14 @@ export function lookup(
 
 /**
  * Looks up a variable: `root` in `scope`, then each key in turn, as lookup()
- * does. `evaluate` gives the value of a computed key.
+ * does. `evaluate` gives the value of a computed key, given `context`.
  */
-export function lookupPath(
+export function lookupPath<C>(
   scope: object,
-  root: string | Expr,
+  root: unknown,
   keys: Key[],
-  evaluate: (expr: Expr, scope: object) => unknown
+  evaluate: (expr: Expr, context: C) => unknown,
+  context: C
 ): unknown {
   let value: unknown = scope;
   // Lookups dominate render time, so string keys skip lookup(). `plain`
@@ -177,11 +211,11 @@ export function lookupPath(
     const key = i < 0 ? root : keys[i];
     if (typeof key !== 'string') {
       value =
-        typeof key === 'number'
+        i < 0 || typeof key === 'number'
           ? lookup(value, key)
-          : 'command' in key
-            ? lookup(value, key.command, true)
-            : lookup(value, evaluate(key, scope));
+          : 'command' in (key as object)
+            ? lookup(value, (key as Command).command, true)
+            : lookup(value, evaluate(key as Expr, context));
       plain = false;
       continue;
     }
@@ -221,6 +255,54 @@ export function lookupPath(
   return value;
 }
 
+/** What a for loop visits, in the order it visits them. */
+export interface Items {
+  readonly length: number;
+  at(index: number): unknown;
+}
+
+/**
+ * The items a for loop visits, from index `start` up to `end`: an array's
+ * elements, a range's integers, or a hash's [key, value] pairs. A non-empty
+ * string is one item whatever the indexes, and anything else has none.
+ * Neither index may be negative. Only the first `most` items are copied, so
+ * a huge or hostile collection costs no more than the passes it gets;
+ * `length` still counts them all.
+ */
+export function loopItems(
+  collection: unknown,
+  start: number,
+  end: number,
+  reversed: boolean,
+  most: number
+): Items {
+  try {
+    if (typeof collection === 'string') {
+      return collection === '' ? [] : [collection];
+    }
+    const all =
+      Array.isArray(collection) || collection instanceof Range
+        ? collection
+        : isHash(collection)
+          ? entries(collection)
+          : [];
+    const length = Math.max(Math.min(end, all.length) - start, 0);
+    if (all instanceof Range) {
+      return {
+        length,
+        at: (index) => all.at(start + (reversed ? length - 1 - index : index)),
+      };
+    }
+    const copied = Math.min(length, most);
+    const items: unknown[] = reversed
+      ? all.slice(start + length - copied, start + length).reverse()
+      : all.slice(start, start + copied);
+    return { length, at: (index) => items[index] };
+  } catch (cause) {
+    throw renderError('Reading a collection threw an error', cause);
+  }
+}
+
 /** Only nil and false are falsy. */
 export const truthy = (value: unknown): boolean =>
   value != null && value !== false;
@@ -232,6 +314,11 @@ function same(left: unknown, right: unknown, depth: number): boolean {
   if (left === right || (isNil(left) && isNil(right))) return true;
   // Loose == compares a bigint with a number by value.
   if (isNumber(left) && isNumber(right)) return left == right;
+  if (left instanceof Range) {
+    return (
+      right instanceof Range && left.from == right.from && left.to == right.to
+    );
+  }
   const list = Array.isArray(left);
   if (!(list ? Array.isArray(right) : isHash(left) && isHash(right))) {
     return false;
@@ -297,6 +384,9 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
     if (!truthy(left) || !truthy(right)) return false;
     if (typeof left === 'string') return left.includes(stringify(right, false));
     if (Array.isArray(left)) return left.some((item) => same(item, right, 0));
+    if (left instanceof Range) {
+      return isNumber(right) && left.from <= right && right <= left.to;
+    }
     return isHash(left) && has(left, right);
   }
   const ordered = (value: unknown) =>

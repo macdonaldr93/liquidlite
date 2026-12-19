@@ -1,4 +1,4 @@
-import { thrown } from '../test/helpers.ts';
+import { bestTime, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import { lineColumn, tokenize, type Token } from './tokenize.ts';
 
@@ -436,15 +436,7 @@ describe('tokenize()', () => {
   // Loose bounds: they catch quadratic scans, not small slowdowns. Each input
   // is timed at n and 10n; linear work takes about 10 times as long.
   describe('scaling', () => {
-    function time(fn: () => void): number {
-      let best = Infinity;
-      for (let run = 0; run < 5; run++) {
-        const start = performance.now();
-        fn();
-        best = Math.min(best, performance.now() - start);
-      }
-      return best;
-    }
+    const time = (fn: () => void) => bestTime(fn, 5);
 
     const run = (template: string) => () => {
       try {

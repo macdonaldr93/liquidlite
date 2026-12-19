@@ -1,7 +1,15 @@
-import { thrown } from '../test/helpers.ts';
+import {
+  bestTime,
+  compileFailure,
+  limitFailure,
+  renderFailure,
+  renderTemplate,
+  thrown,
+} from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { safe } from './escape.ts';
 import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
+import { compile } from './index.ts';
 import { parse } from './parse.ts';
 import { render } from './render.ts';
 
@@ -12,23 +20,6 @@ const run = (template: string, variables: object = {}) =>
 /** Renders with escaping on. */
 const escaped = (template: string, variables: object = {}) =>
   render(parse(template), variables);
-
-function renderError(template: string, variables: object = {}, render = run) {
-  const error = thrown(() => render(template, variables));
-  expect(error).toBeInstanceOf(LiquidRenderError);
-  return error as LiquidRenderError;
-}
-
-/** Milliseconds for the best of three runs of `fn`. */
-function best(fn: () => unknown): number {
-  let fastest = Infinity;
-  for (let i = 0; i < 3; i++) {
-    const start = performance.now();
-    fn();
-    fastest = Math.min(fastest, performance.now() - start);
-  }
-  return fastest;
-}
 
 const escape2 = (text: string) => text.replaceAll('&', '&amp;');
 
@@ -133,7 +124,11 @@ describe('render()', () => {
           },
         }
       );
-      const error = renderError('{{ a.b.c }}', { a: { b: proxy } });
+      const error = renderFailure(
+        '{{ a.b.c }}',
+        { a: { b: proxy } },
+        { escape: false }
+      );
       expect((error.cause as Error).message).toBe('boom');
     });
   });
@@ -346,17 +341,16 @@ describe('render()', () => {
     it('stops at the output that makes the result too long', () => {
       swapLimits({ ...DEFAULT_LIMITS, length: 10 });
       expect(run('{{ a }}{{ a }}', { a: 'x'.repeat(5) })).toBe('x'.repeat(10));
-      const error = thrown(() =>
-        run('{{ a }}\n{% if a %}{{ a }}\n  {{ a }}{% endif %}', {
+      const error = limitFailure(() =>
+        run('{{ a }}\n{% if a %}{{ a }}\n{{ a }}{% endif %}', {
           a: 'x'.repeat(4),
         })
       );
-      expect(error).toBeInstanceOf(LiquidLimitError);
       expect(error).toMatchObject({
         limit: 'length',
         max: 10,
         line: 3,
-        column: 3,
+        column: 1,
       });
     });
 
@@ -454,11 +448,15 @@ describe('render()', () => {
     });
 
     it('still looks up the other side of an empty comparison', () => {
-      const error = renderError('{% if x < empty %}{% endif %}', {
-        get x() {
-          throw new Error('boom');
+      const error = renderFailure(
+        '{% if x < empty %}{% endif %}',
+        {
+          get x() {
+            throw new Error('boom');
+          },
         },
-      });
+        { escape: false }
+      );
       expect(error.cause).toBeInstanceOf(Error);
     });
   });
@@ -614,8 +612,10 @@ describe('render()', () => {
 
   describe('errors', () => {
     it('positions an error at the branch that raised it', () => {
-      const error = renderError(
-        "{% if false %}\n{% elsif 1 < 'a' %}{% endif %}"
+      const error = renderFailure(
+        "{% if false %}\n{% elsif 1 < 'a' %}{% endif %}",
+        {},
+        { escape: false }
       );
       expect(error).toMatchObject({ line: 2, column: 4 });
       expect(error.message).toBe(
@@ -624,19 +624,32 @@ describe('render()', () => {
     });
 
     it('positions an error at the output that raised it', () => {
-      const error = renderError('a\n  {{ x.y }}', {
-        x: {
-          get y() {
-            throw new Error('boom');
+      const error = renderFailure(
+        'a\n  {{ x.y }}',
+        {
+          x: {
+            get y() {
+              throw new Error('boom');
+            },
           },
         },
-      });
+        { escape: false }
+      );
       expect(error).toMatchObject({ line: 2, column: 3 });
     });
 
-    it('rejects ranges outside loops', () => {
-      expect(renderError('{{ (1..3) }}').message).toMatch(/^Ranges /);
-      renderError('{% if (1..3) %}{% endif %}');
+    it('rejects range bounds that are not integers', () => {
+      const error = renderFailure(
+        '\n {{ (a..2) }}',
+        { a: 1.5 },
+        { escape: false }
+      );
+      expect(error.message).toBe(
+        'Range bounds must be integers at line 2, column 2'
+      );
+      renderFailure('{{ (1.5..a) }}', { a: 2 }, { escape: false });
+      renderFailure('{{ (1..a) }}', { a: Symbol('a') }, { escape: false });
+      renderFailure('{{ (1..a) }}', { a: NaN }, { escape: false });
     });
 
     it('wraps hostile values in a LiquidRenderError', () => {
@@ -657,16 +670,20 @@ describe('render()', () => {
           throw new Error('boom');
         },
       };
-      const error = renderError('\n  {{ a.y }}', {
-        a: () => {
-          try {
-            render(inner, { x: throwing });
-          } catch {
-            // Swallowed, as a getter might.
-          }
-          return throwing;
+      const error = renderFailure(
+        '\n  {{ a.y }}',
+        {
+          a: () => {
+            try {
+              render(inner, { x: throwing });
+            } catch {
+              // Swallowed, as a getter might.
+            }
+            return throwing;
+          },
         },
-      });
+        { escape: false }
+      );
       expect(error).toMatchObject({ line: 2, column: 3 });
     });
   });
@@ -825,7 +842,11 @@ describe('render()', () => {
     ])(
       'rejects %s, with the wrong number of arguments, when rendered',
       (template, counts) => {
-        const error = renderError(`\n {{ y }}${template}`);
+        const error = renderFailure(
+          `\n {{ y }}${template}`,
+          {},
+          { escape: false }
+        );
         expect(error.message).toMatch(
           /^Wrong number of arguments for filter "\w+" \(/
         );
@@ -836,9 +857,7 @@ describe('render()', () => {
     );
 
     it('rejects arguments to newline_to_br with escaping on', () => {
-      expect(
-        renderError('{{ x | newline_to_br: 1 }}', {}, escaped).message
-      ).toMatch(
+      expect(renderFailure('{{ x | newline_to_br: 1 }}', {}).message).toMatch(
         /^Wrong number of arguments for filter "newline_to_br" \(given 1, expected 0\)/
       );
     });
@@ -846,7 +865,11 @@ describe('render()', () => {
     it('turns a native error from a filter into a LiquidRenderError', () => {
       // Each side is half the longest string the engine can hold.
       const half = 'a'.repeat(2 ** 28);
-      const error = renderError('{{ x | append: x }}', { x: half });
+      const error = renderFailure(
+        '{{ x | append: x }}',
+        { x: half },
+        { escape: false }
+      );
       expect(error.message).toMatch(/^Filter "append" threw an error/);
       expect(error.cause).toBeInstanceOf(RangeError);
     });
@@ -857,11 +880,437 @@ describe('render()', () => {
           throw new Error('boom');
         }
       })();
-      const error = renderError('\n  {{ x | append: y }}', {
-        x: 'a',
-        y: throwing,
-      });
+      const error = renderFailure(
+        '\n  {{ x | append: y }}',
+        {
+          x: 'a',
+          y: throwing,
+        },
+        { escape: false }
+      );
       expect(error).toMatchObject({ line: 2, column: 3 });
+    });
+  });
+
+  describe('ranges', () => {
+    it('prints outside loops', () => {
+      expect(
+        run('{{ (1..3) }}|{{ (3..1) }}|{{ (a..b) }}', { a: -1, b: '2' })
+      ).toBe('1..3|3..1|-1..2');
+    });
+
+    it('keeps the digits of big bounds', () => {
+      expect(
+        run('{{ (a..b) }}', { a: 2n ** 64n, b: '-99999999999999999999' })
+      ).toBe('18446744073709551616..-99999999999999999999');
+    });
+
+    it('reaches filters as their text', () => {
+      const seen: unknown[] = [];
+      const template = compile('{{ (1..3) | probe }}', {
+        filters: {
+          probe: (input: unknown) => {
+            seen.push(input);
+            return String(input);
+          },
+        },
+      });
+      expect(template()).toBe('1..3');
+      expect(String(seen[0])).toBe('1..3');
+    });
+
+    it('compares by bounds', () => {
+      expect(run('{% if (1..a) == (1..3) %}y{% endif %}', { a: 3n })).toBe('y');
+      expect(run('{% if (1..3) contains a %}y{% endif %}', { a: 3n })).toBe(
+        'y'
+      );
+      expect(run('{% if (1..3) contains a %}y{% endif %}', { a: [2] })).toBe(
+        ''
+      );
+    });
+  });
+
+  describe('for loops', () => {
+    it('iterates a Map and a null-prototype hash as pairs', () => {
+      const template = '{% for p in h %}{{ p[0] }}={{ p[1] }};{% endfor %}';
+      expect(
+        renderTemplate(template, {
+          h: new Map<unknown, unknown>([
+            ['a', 1],
+            [2, 'b'],
+          ]),
+        })
+      ).toBe('a=1;2=b;');
+      const hash = Object.assign(Object.create(null) as object, { x: 1 });
+      expect(renderTemplate(template, { h: hash })).toBe('x=1;');
+    });
+
+    it('converts class instances and calls functions first', () => {
+      class Items {
+        toLiquid() {
+          return [1, 2];
+        }
+      }
+      const template = '{% for x in a %}{{ x }}{% else %}none{% endfor %}';
+      expect(renderTemplate(template, { a: new Items() })).toBe('12');
+      expect(renderTemplate(template, { a: () => ['f'] })).toBe('f');
+      expect(renderTemplate(template, { a: new Set([1]) })).toBe('none');
+      expect(renderTemplate(template, { a: 10n })).toBe('none');
+    });
+
+    it('reads collections through own properties only', () => {
+      const template =
+        '{% for x in constructor %}{{ x }}{% else %}none{% endfor %}';
+      expect(renderTemplate(template, {})).toBe('none');
+      expect(
+        renderTemplate(
+          '{% for __proto__ in a %}{{ __proto__ }}{% endfor %}{{ __proto__ }}',
+          {
+            a: [1, 2],
+          }
+        )
+      ).toBe('12');
+    });
+
+    it('shadows data with a nil item', () => {
+      expect(
+        renderTemplate('{% for x in a %}[{{ x }}]{% endfor %}{{ x }}', {
+          a: [null],
+          x: 'out',
+        })
+      ).toBe('[]out');
+    });
+
+    it('finds loop variables through bracketed roots', () => {
+      expect(
+        renderTemplate('{% for x in a %}{{ [n] }}{% endfor %}', {
+          a: [1, 2],
+          n: 'x',
+          x: 'out',
+        })
+      ).toBe('12');
+    });
+
+    it('keeps parentloop as the outer forloop', () => {
+      expect(
+        renderTemplate(
+          '{% for x in a %}{% for y in a %}{{ forloop.parentloop.index }}{{ forloop.parentloop.last }} {% endfor %}{% endfor %}',
+          { a: [1, 2] }
+        )
+      ).toBe('1false 1false 2true 2true ');
+    });
+
+    it('gives each render its own loop state', () => {
+      const template = compile(
+        '{% for x in a limit: 1 %}{{ x }}{% endfor %}{% for x in a offset: continue %}{{ x }}{% endfor %}'
+      );
+      expect(template({ a: [1, 2, 3] })).toBe('123');
+      expect(template({ a: [1, 2, 3] })).toBe('123');
+    });
+
+    it('keeps loop variables out of a nested render', () => {
+      const inner = compile('[{{ x }}{{ forloop.index }}]');
+      const template = compile('{% for x in a %}{{ x | nest }}{% endfor %}', {
+        filters: { nest: () => inner({}) },
+      });
+      expect(template({ a: [1] })).toBe('[]');
+    });
+
+    it('wraps a collection that throws in a LiquidRenderError', () => {
+      const throwing = {
+        get k(): unknown {
+          throw new Error('boom');
+        },
+      };
+      const error = renderFailure('\n  {% for x in h %}{% endfor %}', {
+        h: throwing,
+      });
+      expect(error).toMatchObject({ line: 2, column: 6 });
+      const revocable = Proxy.revocable([], {});
+      revocable.revoke();
+      expect(() =>
+        renderTemplate('{% for x in a %}{% endfor %}', { a: [revocable.proxy] })
+      ).not.toThrow();
+      const proxy = new Proxy([1], {
+        get() {
+          throw new Error('boom');
+        },
+      });
+      renderFailure('{% for x in a %}{% endfor %}', { a: proxy });
+    });
+
+    it('rejects bad markup when compiling, even in a branch never taken', () => {
+      const error = compileFailure(
+        '{% if false %}\n  {% for x in a limit 2 %}{% endfor %}{% endif %}'
+      );
+      expect(error.message).toBe(
+        'Expected ":" but found "2" in "x in a limit 2" at line 2, column 23'
+      );
+    });
+
+    it('rejects a limit or offset that is not an integer', () => {
+      const error = renderFailure('{% for x in a limit: n %}{% endfor %}', {
+        a: [1],
+        n: '1.5',
+      });
+      expect(error.message).toBe(
+        'Limit must be an integer at line 1, column 4'
+      );
+      expect(
+        renderFailure('{% for x in a offset: 2.0 %}{% endfor %}', { a: [1] })
+          .message
+      ).toMatch(/^Offset must be an integer/);
+    });
+
+    it('takes big integers as limits and offsets', () => {
+      expect(
+        renderTemplate('{% for x in a limit: n %}{{ x }}{% endfor %}', {
+          a: [1, 2],
+          n: 2n ** 70n,
+        })
+      ).toBe('12');
+      expect(
+        renderTemplate(
+          '{% for x in a offset: 99999999999999999999 %}{{ x }}{% else %}none{% endfor %}',
+          {
+            a: [1],
+          }
+        )
+      ).toBe('none');
+    });
+
+    it('evaluates a limit once', () => {
+      let calls = 0;
+      renderTemplate('{% for x in a limit: n %}{% endfor %}', {
+        a: [1],
+        n: () => ++calls,
+      });
+      expect(calls).toBe(1);
+    });
+
+    describe('break and continue', () => {
+      it('apply to the innermost loop only', () => {
+        expect(
+          renderTemplate(
+            '{% for i in (1..3) %}{% for j in (1..3) %}{% if j == 2 %}{% break %}{% endif %}{{ j }}{% endfor %}{{ i }},{% endfor %}'
+          )
+        ).toBe('11,12,13,');
+      });
+
+      it('stop the template outside a loop', () => {
+        expect(
+          renderTemplate('a{% if true %}{% break %}{% endif %}b{{ x }}', {
+            x: 'x',
+          })
+        ).toBe('a');
+      });
+    });
+
+    describe('the iterations limit', () => {
+      const loop = (n: number) => `{% for i in (1..${n}) %}{% endfor %}`;
+
+      it('allows 100,000 passes', () => {
+        expect(renderTemplate(loop(100_000))).toBe('');
+      });
+
+      it('stops the 100,001st pass at the for tag', () => {
+        const error = limitFailure(() =>
+          renderTemplate(`\n  ${loop(100_001)}`)
+        );
+        expect(error).toMatchObject({
+          limit: 'iterations',
+          max: 100_000,
+          line: 2,
+          column: 6,
+        });
+      });
+
+      it('counts nested loops and loops in sequence', () => {
+        const limits = { iterations: 10 };
+        const nested =
+          '{% for i in (1..2) %}{% for j in (1..4) %}{% endfor %}{% endfor %}';
+        expect(renderTemplate(nested, {}, { limits })).toBe('');
+        expect(() =>
+          renderTemplate(
+            `${nested}{% for i in (1..1) %}{% endfor %}`,
+            {},
+            { limits }
+          )
+        ).toThrow(LiquidLimitError);
+        expect(() =>
+          renderTemplate(
+            '{% for i in (1..3) %}{% for j in (1..3) %}{% endfor %}{% endfor %}',
+            {},
+            { limits }
+          )
+        ).toThrow(LiquidLimitError);
+      });
+
+      it('counts arrays and hashes', () => {
+        const limits = { iterations: 2 };
+        const template = '{% for x in a %}{% endfor %}';
+        expect(() =>
+          renderTemplate(template, { a: [1, 2, 3] }, { limits })
+        ).toThrow(LiquidLimitError);
+        expect(() =>
+          renderTemplate(template, { a: { x: 1, y: 2, z: 3 } }, { limits })
+        ).toThrow(LiquidLimitError);
+      });
+
+      it('starts again for each render', () => {
+        const template = compile(loop(3), { limits: { iterations: 3 } });
+        expect(template()).toBe('');
+        expect(template()).toBe('');
+      });
+
+      it('copies no more of a collection than the limit allows', () => {
+        const sparse: unknown[] = [];
+        sparse.length = 2 ** 32 - 1;
+        const dense = Array.from({ length: 100_001 }, () => 1);
+        const template = compile('{% for x in a %}{% endfor %}');
+        const time = (a: unknown[]) =>
+          bestTime(() => {
+            limitFailure(() => template({ a }));
+          });
+        time(dense);
+        expect(time(sparse)).toBeLessThan(time(dense) * 10);
+        expect(
+          renderTemplate(
+            '{% for x in a reversed %}{{ forloop.length }}{% break %}{% endfor %}',
+            { a: sparse }
+          )
+        ).toBe('4294967295');
+      });
+
+      it('reads only the items it visits from an array-like proxy', () => {
+        let reads = 0;
+        const proxy = new Proxy([], {
+          get(target, key, receiver) {
+            if (key === 'length') return 4e8;
+            if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+            return Reflect.get(target, key, receiver) as unknown;
+          },
+        });
+        const limits = { iterations: 10 };
+        limitFailure(() =>
+          renderTemplate(
+            '{% for x in a %}{% endfor %}',
+            { a: proxy },
+            { limits }
+          )
+        );
+        limitFailure(() =>
+          renderTemplate(
+            '{% for x in a reversed %}{% endfor %}',
+            { a: proxy },
+            { limits }
+          )
+        );
+        expect(reads).toBeLessThan(30);
+      });
+
+      it('lets a break end a huge range early', () => {
+        expect(
+          renderTemplate(
+            '{% for i in (1..1000000000000) %}{% if i > 3 %}{% break %}{% endif %}{{ i }}{% endfor %}'
+          )
+        ).toBe('123');
+        expect(
+          renderTemplate(
+            '{% for i in (1..a) %}{% if i > 2 %}{% break %}{% endif %}{{ i }}{% endfor %}',
+            { a: 2n ** 80n },
+            { limits: { iterations: Infinity } }
+          )
+        ).toBe('12');
+      });
+    });
+
+    describe('the length limit', () => {
+      it('counts text repeated by a loop', () => {
+        const limits = { length: 100 };
+        const template = '{% for i in (1..n) %}0123456789{% endfor %}';
+        expect(renderTemplate(template, { n: 10 }, { limits })).toHaveLength(
+          100
+        );
+        const error = limitFailure(() =>
+          renderTemplate(`\n${template}`, { n: 11 }, { limits })
+        );
+        expect(error).toMatchObject({ limit: 'length', line: 2, column: 4 });
+      });
+
+      it('counts text in nested loops and branches', () => {
+        const limits = { length: 100 };
+        expect(() =>
+          renderTemplate(
+            '{% for i in (1..5) %}{% for j in (1..5) %}{% if true %}12345{% endif %}{% endfor %}{% endfor %}',
+            {},
+            { limits }
+          )
+        ).toThrow(LiquidLimitError);
+      });
+
+      it('ends in a LiquidLimitError however high the limit', () => {
+        const limits = { length: Infinity, iterations: 40 };
+        const error = limitFailure(() =>
+          renderTemplate(
+            '{% for i in (1..40) %}{{ s }}{% endfor %}',
+            { s: 'x'.repeat(2 ** 24) },
+            { escape: false, limits }
+          )
+        );
+        expect(error.max).toBe(2 ** 29 - 24);
+        limitFailure(() =>
+          renderTemplate(
+            `{% for i in (1..40) %}${'x'.repeat(2 ** 24)}{% endfor %}`,
+            {},
+            { limits }
+          )
+        );
+      });
+
+      it('counts text after the last output', () => {
+        const limits = { length: 10 };
+        limitFailure(() =>
+          renderTemplate('{{ a }}xxxxx', { a: '12345678' }, { limits })
+        );
+        limitFailure(() => renderTemplate('x'.repeat(11), {}, { limits }));
+        expect(renderTemplate('x'.repeat(10), {}, { limits })).toHaveLength(10);
+      });
+
+      it('counts what came before the loop', () => {
+        const limits = { length: 10 };
+        expect(() =>
+          renderTemplate(
+            '{{ a }}{% for i in (1..3) %}x{% endfor %}',
+            { a: '12345678' },
+            { limits }
+          )
+        ).toThrow(LiquidLimitError);
+      });
+    });
+
+    describe('scaling', () => {
+      it('never builds the items of a range', () => {
+        const time = (n: number) => {
+          const template = compile(
+            `{% for i in (1..${n}) limit: 3 %}{{ i }}{% endfor %}`
+          );
+          return bestTime(() => {
+            for (let i = 0; i < 1000; i++) template();
+          });
+        };
+        time(10);
+        expect(time(1e15)).toBeLessThan(time(10) * 4);
+      });
+
+      it('renders long loops in linear time', () => {
+        const time = (n: number) =>
+          bestTime(() =>
+            renderTemplate('{% for i in (1..n) %}<{{ i }}>{% endfor %}', { n })
+          );
+        time(1000);
+        expect(time(64_000) / time(8000)).toBeLessThan(8 * 3);
+      });
     });
   });
 
@@ -871,7 +1320,7 @@ describe('render()', () => {
         '{% if a %}{{ x }}{% elsif b %}y{% else %}z{% endif %}\n'.repeat(n);
       const time = (n: number) => {
         const source = template(n);
-        return best(() => run(source, { b: true }));
+        return bestTime(() => run(source, { b: true }));
       };
       time(1000);
       expect(time(32_000) / time(4000)).toBeLessThan(8 * 3);

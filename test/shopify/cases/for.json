@@ -1,0 +1,819 @@
+[
+  {
+    "id": "for.array",
+    "template": "{% for x in a %}[{{ x }}]{% endfor %}",
+    "variables": {
+      "a": [1, "two", null, true]
+    }
+  },
+  {
+    "id": "for.nested-arrays",
+    "template": "{% for x in a %}({{ x }}){% endfor %}",
+    "variables": {
+      "a": [[1, 2], [3]]
+    },
+    "escape": false,
+    "note": "Prints arrays, which escaping mode escapes item by item."
+  },
+  {
+    "id": "for.range",
+    "template": "{% for i in (1..3) %}{{ i }}{% endfor %}|{% for i in (-2..2) %}{{ i }},{% endfor %}"
+  },
+  {
+    "id": "for.range-variables",
+    "template": "{% for i in (a..b) %}{{ i }}{% endfor %}",
+    "variables": {
+      "a": 2,
+      "b": 4
+    }
+  },
+  {
+    "id": "for.range-reversed-bounds",
+    "template": "{% for i in (3..1) %}{{ i }}{% else %}empty{% endfor %}"
+  },
+  {
+    "id": "for.range-float-literals",
+    "template": "{% for i in (1.9..3.2) %}{{ i }}{% endfor %}|{% for i in (-1.9..1) %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.range-string-bounds",
+    "template": "{% for i in (a..b) %}{{ i }}{% endfor %}|{% for i in (c..d) %}{{ i }}{% endfor %}",
+    "variables": {
+      "a": "2",
+      "b": "4.7",
+      "c": " -1x",
+      "d": "1_0"
+    }
+  },
+  {
+    "id": "for.range-nil-bound",
+    "template": "{% for i in (a..2) %}{{ i }}{% endfor %}|{% for i in (nil..1) %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.range-float-variable",
+    "template": "{% for i in (1..a) %}{{ i }}{% endfor %}",
+    "variables": {
+      "a": 2.5
+    },
+    "note": "A variable float bound is an error; a literal one is cut."
+  },
+  {
+    "id": "for.range-boolean-variable",
+    "template": "{% for i in (1..a) %}{{ i }}{% endfor %}",
+    "variables": {
+      "a": true
+    }
+  },
+  {
+    "id": "for.range-array-variable",
+    "template": "{% for i in (1..a) %}{{ i }}{% endfor %}",
+    "variables": {
+      "a": [3]
+    }
+  },
+  {
+    "id": "for.range-huge-with-limit",
+    "template": "{% for i in (1..1000000000) limit: 3 %}{{ i }}{% endfor %}|{% for i in (1..1000000000) offset: 999999998 %}{{ i }},{% endfor %}"
+  },
+  {
+    "id": "for.range-big-integers",
+    "template": "{% for i in (a..b) %}{{ i }},{% endfor %}|{{ (1..99999999999999999999) }}",
+    "variables": {
+      "a": "99999999999999999998",
+      "b": "99999999999999999999"
+    }
+  },
+  {
+    "id": "for.range-reversed-limit-offset",
+    "template": "{% for i in (1..5) reversed limit: 2 offset: 1 %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.range-output",
+    "template": "{{ (1..3) }}|{{ (3..1) }}|{{ (1.5..3.7) }}|{{ ('1'..'3') }}|{{ ('a'..'c') }}|{{ (-1.9..2) }}"
+  },
+  {
+    "id": "for.range-output-variables",
+    "template": "{{ (a..b) }}|{{ (c..d) }}|{{ (1..e) }}",
+    "variables": {
+      "a": "99999999999999999999",
+      "b": "-0",
+      "d": 5,
+      "e": "abc"
+    }
+  },
+  {
+    "id": "for.range-output-float-variable",
+    "template": "{{ (a..2) }}",
+    "variables": {
+      "a": 1.5
+    }
+  },
+  {
+    "id": "for.range-filter-argument",
+    "template": "{{ 's' | append: (1..3) }}|{{ x | append: (a..2) }}",
+    "variables": {
+      "a": 0
+    }
+  },
+  {
+    "id": "for.range-conditions",
+    "template": "{% if (1..3) %}t{% endif %}{% if (1..3) == (1..3) %}t{% endif %}{% if (1..3) != (1..4) %}t{% endif %}{% if (1..3) == a %}f{% endif %}{% if (1..3) == '1..3' %}f{% endif %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.range-contains",
+    "template": "{% if (1..3) contains 2 %}a{% endif %}{% if (1..3) contains 2.5 %}b{% endif %}{% if (1..3) contains '2' %}c{% endif %}{% if (1..3) contains 4 %}d{% endif %}{% if (3..1) contains nil %}e{% endif %}{% if s contains (1..2) %}f{% endif %}",
+    "variables": {
+      "s": "x1..2y"
+    }
+  },
+  {
+    "id": "for.range-ordering",
+    "template": "{% if (1..3) > 1 %}t{% else %}f{% endif %}"
+  },
+  {
+    "id": "for.range-empty-blank",
+    "template": "{% if (3..1) == empty %}a{% endif %}{% if (3..1) == blank %}b{% endif %}{% if (1..3) == empty %}c{% endif %}"
+  },
+  {
+    "id": "for.hash",
+    "template": "{% for x in h %}[{{ x[0] }}={{ x[1] }}]{% endfor %}",
+    "variables": {
+      "h": {
+        "a": 1,
+        "b": "two"
+      }
+    }
+  },
+  {
+    "id": "for.hash-pair-output",
+    "template": "{% for x in h %}[{{ x }}]{% endfor %}",
+    "variables": {
+      "h": {
+        "a": 1,
+        "b": [2, 3]
+      }
+    },
+    "escape": false,
+    "note": "Prints arrays, which escaping mode escapes item by item."
+  },
+  {
+    "id": "for.string",
+    "template": "{% for x in s %}[{{ x }}]{% endfor %}|{% for x in 'ab' %}[{{ x }}]{% endfor %}",
+    "variables": {
+      "s": "abc"
+    }
+  },
+  {
+    "id": "for.empty-string",
+    "template": "{% for x in s %}[{{ x }}]{% else %}E{% endfor %}",
+    "variables": {
+      "s": ""
+    }
+  },
+  {
+    "id": "for.string-ignores-attributes",
+    "template": "{% for x in s limit: 1 offset: 1 %}[{{ x }}{{ forloop.length }}]{% endfor %}|{% for x in s offset: 5 %}[{{ x }}]{% endfor %}|{% for x in s limit: 0 %}[{{ x }}]{% endfor %}|{% for x in s limit: -1 %}[{{ x }}]{% endfor %}|{% for x in s offset: continue %}[{{ x }}]{% endfor %}|{% for x in s offset: continue %}[{{ x }}]{% endfor %}",
+    "variables": {
+      "s": "abc"
+    },
+    "note": "A string is one item, whatever the limit and offset."
+  },
+  {
+    "id": "for.empty-string-with-limit",
+    "template": "{% for x in s limit: 1 %}[{{ x }}]{% else %}E{% endfor %}",
+    "variables": {
+      "s": ""
+    }
+  },
+  {
+    "id": "for.not-iterable",
+    "template": "{% for x in n %}a{% else %}1{% endfor %}{% for x in f %}a{% else %}2{% endfor %}{% for x in t %}a{% else %}3{% endfor %}{% for x in z %}a{% else %}4{% endfor %}{% for x in missing %}a{% else %}5{% endfor %}{% for x in nil %}a{% else %}6{% endfor %}{% for x in 5 %}a{% else %}7{% endfor %}{% for x in empty %}a{% else %}8{% endfor %}{% for x in fl %}a{% else %}9{% endfor %}",
+    "variables": {
+      "n": 5,
+      "f": false,
+      "t": true,
+      "z": null,
+      "fl": 2.5
+    }
+  },
+  {
+    "id": "for.empty-collections",
+    "template": "{% for x in a %}a{% else %}1{% endfor %}{% for x in h %}a{% else %}2{% endfor %}",
+    "variables": {
+      "a": [],
+      "h": {}
+    }
+  },
+  {
+    "id": "for.else-not-rendered",
+    "template": "{% for x in a %}{{ x }}{% else %}E{% endfor %}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "for.forloop",
+    "template": "{% for x in a %}{{ forloop.index }}{{ forloop.index0 }}{{ forloop.rindex }}{{ forloop.rindex0 }}{{ forloop.first }}{{ forloop.last }}{{ forloop.length }},{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.forloop-name",
+    "template": "{% for x in a %}{{ forloop.name }}|{{ forloop.parentloop }}|{{ forloop.missing }}{% endfor %}|{% for i in (1..1) %}{{ forloop.name }}{% endfor %}|{% for i in a.b[ 'c' ] %}{% endfor %}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "for.forloop-limited",
+    "template": "{% for x in a offset: 1 limit: 2 %}{{ forloop.index }}/{{ forloop.length }}{{ forloop.last }},{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4]
+    }
+  },
+  {
+    "id": "for.parentloop",
+    "template": "{% for x in a %}{% for y in a %}{{ forloop.parentloop.index }}{{ forloop.index }} {% endfor %}{% endfor %}|{% for x in a %}{{ forloop.parentloop.parentloop }}{% endfor %}",
+    "variables": {
+      "a": [1, 2]
+    }
+  },
+  {
+    "id": "for.parentloop-three-deep",
+    "template": "{% for x in a %}{% for y in a %}{% for z in a %}{{ forloop.parentloop.parentloop.index }}{{ forloop.parentloop.index }}{{ forloop.index }} {% endfor %}{% endfor %}{% endfor %}",
+    "variables": {
+      "a": [1, 2]
+    }
+  },
+  {
+    "id": "for.forloop-after-loop",
+    "template": "{% for x in a %}{% endfor %}[{{ forloop }}][{{ x }}]",
+    "variables": {
+      "a": [1, 2]
+    }
+  },
+  {
+    "id": "for.forloop-shadows-data",
+    "template": "{% for x in a %}{{ forloop.index }}{% endfor %}{{ forloop }}",
+    "variables": {
+      "a": [1],
+      "forloop": "data"
+    }
+  },
+  {
+    "id": "for.loop-variable-named-forloop",
+    "template": "{% for forloop in a %}{{ forloop }}{% endfor %}",
+    "variables": {
+      "a": [1, 2]
+    }
+  },
+  {
+    "id": "for.variable-shadows-data",
+    "template": "{{ x }}{% for x in a %}{{ x }}{% endfor %}{{ x }}",
+    "variables": {
+      "a": [1, 2],
+      "x": "outer"
+    }
+  },
+  {
+    "id": "for.nil-item-shadows-data",
+    "template": "{% for x in a %}[{{ x }}]{% endfor %}{{ x }}",
+    "variables": {
+      "a": [null],
+      "x": "outer"
+    }
+  },
+  {
+    "id": "for.range-dynamic-literal-bounds",
+    "template": "{{ ('1'..a) }}|{{ (99999999999999999999..a) }}|{{ (empty..a) }}|{{ (a..b) }}",
+    "variables": {
+      "a": 3,
+      "b": "\n 7"
+    }
+  },
+  {
+    "id": "for.range-dynamic-float-literal",
+    "template": "{{ (1.5..a) }}",
+    "variables": {
+      "a": 3
+    }
+  },
+  {
+    "id": "for.attribute-float-literal",
+    "template": "{% for x in a limit: 2.0 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.attribute-string-literal",
+    "template": "{% for x in a limit: '2' %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.attribute-more-integer-strings",
+    "template": "{% for x in a limit: p %}{{ x }}{% endfor %}|{% for x in a limit: q %}{{ x }}{% endfor %}|{% for x in a limit: r %}{{ x }}{% endfor %}|{% for x in a limit: s %}{{ x }}{% endfor %}|{% for x in a limit: t %}{{ x }}{% endfor %}|{% for x in a limit: u %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4],
+      "p": "\n2\n",
+      "q": "0b11",
+      "r": "0o3",
+      "s": "0d3",
+      "t": "0_3",
+      "u": "0X3"
+    }
+  },
+  {
+    "id": "for.attribute-bad-radix",
+    "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": "08"
+    }
+  },
+  {
+    "id": "for.attribute-double-underscore",
+    "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": "1__0"
+    }
+  },
+  {
+    "id": "for.attribute-prefix-underscore",
+    "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": "0x_3"
+    }
+  },
+  {
+    "id": "for.attribute-no-break-space",
+    "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": "1 "
+    }
+  },
+  {
+    "id": "for.attribute-negative-hex",
+    "template": "{% for x in a limit: n %}{{ x }}{% else %}E{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": "-0x3"
+    }
+  },
+  {
+    "id": "for.nested-same-variable",
+    "template": "{% for x in a %}{% for x in b %}{{ x }}{% endfor %}{{ x }}{% endfor %}{{ x }}",
+    "variables": {
+      "a": [1, 2],
+      "b": ["a", "b"]
+    }
+  },
+  {
+    "id": "for.variable-names",
+    "template": "{% for in in a %}{{ in }}{% endfor %}{% for x-y? in a %}{{ x-y? }}{% endfor %}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "for.else-sees-outer-scope",
+    "template": "{% for x in a %}{% for y in b %}{% else %}{{ x }}{{ y }}{{ forloop.index }}{% endfor %}{% endfor %}",
+    "variables": {
+      "a": [1, 2],
+      "b": [],
+      "y": "Y"
+    }
+  },
+  {
+    "id": "for.limit",
+    "template": "{% for x in a limit: 2 %}{{ x }}{% endfor %}|{% for x in a limit: 0 %}{{ x }}{% else %}E{% endfor %}|{% for x in a limit: -1 %}{{ x }}{% else %}E{% endfor %}|{% for x in a limit: 9 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4]
+    }
+  },
+  {
+    "id": "for.offset",
+    "template": "{% for x in a offset: 2 %}{{ x }}{% endfor %}|{% for x in a offset: 10 %}{{ x }}{% else %}E{% endfor %}|{% for x in a offset: -1 limit: 2 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4]
+    }
+  },
+  {
+    "id": "for.reversed",
+    "template": "{% for x in a reversed %}{{ x }}{% endfor %}|{% for x in a reversed offset: 1 limit: 2 %}{{ x }}{% endfor %}|{% for x in a reversed, limit: 1 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4]
+    }
+  },
+  {
+    "id": "for.attributes-separators",
+    "template": "{% for x in a limit: 2, offset: 1 %}{{ x }}{% endfor %}|{% for x in a,limit: 2 %}{{ x }}{% endfor %}|{% for x in a limit:2 offset:1 limit:1 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4]
+    }
+  },
+  {
+    "id": "for.attribute-variables",
+    "template": "{% for x in a limit: n offset: m %}{{ x }}{% endfor %}|{% for x in a limit: z %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4],
+      "n": "2",
+      "m": 1,
+      "z": null
+    }
+  },
+  {
+    "id": "for.attribute-big-integers",
+    "template": "{% for x in a limit: 99999999999999999999 %}{{ x }}{% endfor %}|{% for x in a limit: -99999999999999999999 %}{{ x }}{% else %}E{% endfor %}|{% for x in a offset: 99999999999999999999 %}{{ x }}{% else %}E{% endfor %}|{% for x in a offset: -99999999999999999999 %}{{ x }}{% endfor %}|{% for x in a offset: -99999999999999999999 limit: 99999999999999999999 %}{{ x }}{% else %}E{% endfor %}|{% for x in a offset: -99999999999999999999 limit: 100000000000000000000 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.attribute-big-integer-variables",
+    "template": "{% for x in a offset: o limit: l %}{{ x }}{% else %}E{% endfor %}|{% for x in (1..3) offset: o limit: m %}{{ x }}{% endfor %}|{% for x in (1..3) limit: l offset: 1 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3],
+      "o": {
+        "$bigint": "-99999999999999999999"
+      },
+      "l": {
+        "$bigint": "99999999999999999999"
+      },
+      "m": {
+        "$bigint": "100000000000000000001"
+      }
+    }
+  },
+  {
+    "id": "for.attribute-integer-strings",
+    "template": "{% for x in a limit: p %}{{ x }}{% endfor %}|{% for x in a limit: q %}{{ x }}{% endfor %}|{% for x in a limit: r %}{{ x }}{% endfor %}|{% for x in a limit: s %}{{ x }}{% else %}E{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4],
+      "p": " 2 ",
+      "q": "1_0",
+      "r": "+2",
+      "s": "-1"
+    }
+  },
+  {
+    "id": "for.attribute-radix-strings",
+    "template": "{% for x in a limit: p %}{{ x }}{% endfor %}|{% for x in a limit: q %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4],
+      "p": "010",
+      "q": "0x2"
+    },
+    "note": "A leading 0 is octal and 0x is hex: 010 is 8, 0x2 is 2."
+  },
+  {
+    "id": "for.attribute-not-integer",
+    "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": "2x"
+    }
+  },
+  {
+    "id": "for.attribute-empty-string",
+    "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": ""
+    }
+  },
+  {
+    "id": "for.attribute-float",
+    "template": "{% for x in a offset: n %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1],
+      "n": 1.5
+    }
+  },
+  {
+    "id": "for.attribute-boolean",
+    "template": "{% for x in a limit: true %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "for.attribute-range",
+    "template": "{% for x in a offset: (1..2) %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1]
+    }
+  },
+  {
+    "id": "for.offset-continue",
+    "template": "{% for x in a limit: 2 %}{{ x }}{% endfor %}|{% for x in a offset: continue limit: 2 %}{{ x }}{% endfor %}|{% for x in a offset: continue %}{{ x }}{% endfor %}|{% for x in a offset: continue %}{{ x }}{% else %}E{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4, 5]
+    }
+  },
+  {
+    "id": "for.offset-continue-first",
+    "template": "{% for x in a offset: continue %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.offset-continue-other-variable",
+    "template": "{% for x in a limit: 2 %}{{ x }}{% endfor %}|{% for y in a offset: continue %}{{ y }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.offset-continue-markup",
+    "template": "{% for x in a.b limit: 1 %}{{ x }}{% endfor %}|{% for x in a[ 'b' ] offset: continue limit: 1 %}{{ x }}{% endfor %}|{% for x in a['b'] offset: continue %}{{ x }}{% endfor %}|{% for x in  a.b  offset: continue %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": {
+        "b": [1, 2, 3]
+      }
+    },
+    "note": "Loops resume by their markup with whitespace removed."
+  },
+  {
+    "id": "for.offset-continue-after-break",
+    "template": "{% for x in a limit: 2 %}{% break %}{% endfor %}|{% for x in a offset: continue %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.offset-continue-after-reversed",
+    "template": "{% for x in a reversed limit: 2 %}{{ x }}{% endfor %}|{% for x in a offset: continue %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.offset-continue-reversed",
+    "template": "{% for x in a reversed limit: 2 %}{{ x }}{% endfor %}|{% for x in a reversed offset: continue %}{{ x }}{% endfor %}|{% for x in a reversed offset: continue %}{{ x }}{% else %}E{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3, 4, 5]
+    }
+  },
+  {
+    "id": "for.offset-continue-after-offset",
+    "template": "{% for x in a offset: 1 %}{{ x }}{% endfor %}|{% for x in a offset: continue %}{{ x }}{% else %}E{% endfor %}|{% for x in a offset: -2 limit: 3 %}{{ x }}{% endfor %}|{% for x in a offset: continue %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.offset-continue-range",
+    "template": "{% for x in (1..5) limit: 2 %}{{ x }}{% endfor %}|{% for x in (1..5) offset: continue %}{{ x }}{% endfor %}"
+  },
+  {
+    "id": "for.offset-continue-with-limit-first",
+    "template": "{% for x in a limit: 1 %}{{ x }}{% endfor %}|{% for x in a offset: continue, limit: 1 %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.offset-variable-named-continue",
+    "template": "{% for x in a offset: continue.x %}{{ x }}{% endfor %}|{% for x in a offset: ['continue'] %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3],
+      "continue": 2
+    }
+  },
+  {
+    "id": "for.offset-continue-string",
+    "template": "{% for x in a offset: 'continue' %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.break",
+    "template": "{% for i in (1..5) %}{% if i == 3 %}{% break %}{% endif %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.continue",
+    "template": "{% for i in (1..5) %}{% if i == 3 %}{% continue %}{% endif %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.break-nested",
+    "template": "{% for i in (1..3) %}{% for j in (1..3) %}{% if j == 2 %}{% break %}{% endif %}{{ i }}{{ j }} {% endfor %}|{% endfor %}"
+  },
+  {
+    "id": "for.continue-nested",
+    "template": "{% for i in (1..3) %}{% for j in (1..3) %}{% if j == 2 %}{% continue %}{% endif %}{{ i }}{{ j }} {% endfor %}|{% endfor %}"
+  },
+  {
+    "id": "for.break-in-inner-else",
+    "template": "{% for i in (1..3) %}{{ i }}{% for j in (1..0) %}{% else %}{% break %}{% endfor %}x{% endfor %}|{% for i in (1..3) %}{{ i }}{% for j in (1..0) %}{% else %}{% continue %}{% endfor %}x{% endfor %}"
+  },
+  {
+    "id": "for.break-stops-else",
+    "template": "{% for i in (1..3) %}{{ i }}{% break %}{% else %}E{% endfor %}"
+  },
+  {
+    "id": "for.break-then-outer-text",
+    "template": "{% unless false %}{% for i in (1..3) %}{% break %}{% endfor %}x{% endunless %}y{% for i in (1..3) %}{% if true %}{% break %}{% endif %}{% endfor %}z"
+  },
+  {
+    "id": "for.break-outside-loop",
+    "template": "a{% break %}b{{ 'c' }}",
+    "note": "A break outside a loop stops the rest of the template."
+  },
+  {
+    "id": "for.continue-outside-loop",
+    "template": "a{% continue %}b"
+  },
+  {
+    "id": "for.break-outside-loop-in-if",
+    "template": "a{% if true %}x{% break %}y{% endif %}b{% for i in (1..2) %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.break-at-start",
+    "template": "{% break %}{% for i in (1..3) %}{{ i }}{% endfor %}"
+  },
+  {
+    "id": "for.break-after-loop",
+    "template": "{% for i in (1..2) %}x{% endfor %}a{% break %}b{% for i in (1..2) %}y{% endfor %}"
+  },
+  {
+    "id": "for.break-markup-ignored",
+    "template": "{% for i in (1..2) %}{% break junk %}a{% endfor %}b{% for i in (1..2) %}{% continue 5 %}a{% endfor %}c"
+  },
+  {
+    "id": "for.whitespace-blank",
+    "template": "{% for i in (1..2) %} {% endfor %}|{% for i in (1..2) %} {% else %} {% endfor %}|{% for i in (1..0) %} {% else %} {% endfor %}|{% for i in (1..2) %} {% if true %} {% endif %} {% endfor %}|"
+  },
+  {
+    "id": "for.whitespace-kept",
+    "template": "{% for i in (1..0) %} {% else %} x {% endfor %}|{% for i in (1..2) %} {{ i }} {% endfor %}|"
+  },
+  {
+    "id": "for.whitespace-break-not-blank",
+    "template": "{% for i in (1..2) %} {% break %} {% endfor %}|{% for i in (1..2) %} {% continue %} {% endfor %}|"
+  },
+  {
+    "id": "for.inside-blank-if",
+    "template": "[{% if true %} {% for i in (1..2) %} {% endfor %} {% endif %}]"
+  },
+  {
+    "id": "for.whitespace-control",
+    "template": "{% for i in (1..3) -%}\n  {{ i }}\n{%- endfor %}"
+  },
+  {
+    "id": "for.else-arguments-ignored",
+    "template": "{% for i in (1..0) %}a{% else junk %}b{% endfor junk %}"
+  },
+  {
+    "id": "for.else-twice",
+    "template": "{% for i in (1..0) %}a{% else %}b{% else %}c{% endfor %}"
+  },
+  {
+    "id": "for.elsif",
+    "template": "{% for i in (1..1) %}a{% elsif true %}b{% endfor %}"
+  },
+  {
+    "id": "for.unclosed",
+    "template": "{% for i in (1..1) %}a"
+  },
+  {
+    "id": "for.endfor-outside",
+    "template": "a{% endfor %}"
+  },
+  {
+    "id": "for.endif-in-for",
+    "template": "{% for i in (1..1) %}a{% endif %}"
+  },
+  {
+    "id": "for.syntax-no-in",
+    "template": "{% for x a %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-no-collection",
+    "template": "{% for x in %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-empty",
+    "template": "{% for %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-unknown-attribute",
+    "template": "{% for x in a junk %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-attribute-no-colon",
+    "template": "{% for x in a limit %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-attribute-no-value",
+    "template": "{% for x in a limit: %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-number-variable",
+    "template": "{% for 1 in a %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-dotted-variable",
+    "template": "{% for x.y in a %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-reversed-twice",
+    "template": "{% for x in a reversed reversed %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-reversed-after-attribute",
+    "template": "{% for x in a limit: 2 reversed %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-trailing-comma",
+    "template": "{% for x in a limit: 1, %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-double-comma",
+    "template": "{% for x in a limit: 1 , , offset: 1 %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-filter",
+    "template": "{% for x in a | upcase %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-comparison",
+    "template": "{% for x in a == b %}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-error-in-body",
+    "template": "{% for x in a %}{{ x | }}{% endfor %}"
+  },
+  {
+    "id": "for.syntax-error-unrendered",
+    "template": "{% if false %}{% for x in %}{% endfor %}{% endif %}"
+  },
+  {
+    "id": "for.in-if",
+    "template": "{% if a %}{% for x in a %}{{ x }}{% endfor %}{% else %}none{% endif %}",
+    "variables": {
+      "a": [1, 2]
+    }
+  },
+  {
+    "id": "for.if-in-for",
+    "template": "{% for x in a %}{% if forloop.first %}<{% elsif forloop.last %}>{% else %}-{% endif %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": [1, 2, 3]
+    }
+  },
+  {
+    "id": "for.loop-variable-lookups",
+    "template": "{% for p in products %}{{ p.title }}:{{ p['price'] }}:{{ p.tags.first }}:{{ p.tags.size }};{% endfor %}",
+    "variables": {
+      "products": [
+        {
+          "title": "Mug",
+          "price": 5,
+          "tags": ["a", "b"]
+        },
+        {
+          "title": "Cup",
+          "price": 7,
+          "tags": []
+        }
+      ]
+    }
+  },
+  {
+    "id": "for.collection-lookups",
+    "template": "{% for x in shop.items %}{{ x }}{% endfor %}|{% for x in shop['items'] %}{{ x }}{% endfor %}|{% for x in lists[1] %}{{ x }}{% endfor %}",
+    "variables": {
+      "shop": {
+        "items": [1, 2]
+      },
+      "lists": [[0], [3, 4]]
+    }
+  },
+  {
+    "id": "for.escaping",
+    "template": "{% for x in a %}{{ x }}{% endfor %}",
+    "variables": {
+      "a": ["<b>", "&"]
+    }
+  },
+  {
+    "id": "for.loop-variable-in-range",
+    "template": "{% for i in (1..3) %}{% for j in (1..i) %}{{ j }}{% endfor %},{% endfor %}"
+  },
+  {
+    "id": "for.comparing-loop-variables",
+    "template": "{% for i in (1..3) %}{% if i > 1 and i != 3 %}{{ i }}{% endif %}{% endfor %}"
+  }
+]

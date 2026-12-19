@@ -1,7 +1,13 @@
 // Shared by the tests; not part of the package.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { GoldenCase } from '../scripts/shopify/cases.mjs';
-import { compile } from '../src/index.ts';
+import {
+  compile,
+  LiquidLimitError,
+  LiquidRenderError,
+  LiquidSyntaxError,
+  type Options,
+} from '../src/index.ts';
 
 export { decodeValue } from '../scripts/shopify/cases.mjs';
 export type { GoldenCase } from '../scripts/shopify/cases.mjs';
@@ -33,6 +39,57 @@ export function thrown(fn: () => unknown): unknown {
     return error;
   }
   throw new Error('expected a throw');
+}
+
+/** Renders `template` through the public API, escaping unless told not to. */
+export function renderTemplate(
+  template: string,
+  variables?: object | null,
+  options?: Options
+): string {
+  return compile(template, options)(variables);
+}
+
+/** The LiquidRenderError rendering `template` throws; fails if it doesn't. */
+export function renderFailure(
+  template: string,
+  variables?: object | null,
+  options?: Options
+): LiquidRenderError {
+  const error = thrown(() => renderTemplate(template, variables, options));
+  expect(error).toBeInstanceOf(LiquidRenderError);
+  return error as LiquidRenderError;
+}
+
+/** The LiquidSyntaxError compiling `template` throws; fails if it doesn't. */
+export function compileFailure(
+  template: string,
+  options?: Options
+): LiquidSyntaxError {
+  const error = thrown(() => compile(template, options));
+  expect(error).toBeInstanceOf(LiquidSyntaxError);
+  return error as LiquidSyntaxError;
+}
+
+/** The LiquidLimitError `fn` throws; fails the test if it doesn't. */
+export function limitFailure(fn: () => unknown): LiquidLimitError {
+  const error = thrown(fn);
+  expect(error).toBeInstanceOf(LiquidLimitError);
+  return error as LiquidLimitError;
+}
+
+/**
+ * Milliseconds for the fastest of `runs` runs of `fn`. Timing tests compare
+ * these with each other, never with a fixed time.
+ */
+export function bestTime(fn: () => unknown, runs = 3): number {
+  let fastest = Infinity;
+  for (let run = 0; run < runs; run++) {
+    const start = performance.now();
+    fn();
+    fastest = Math.min(fastest, performance.now() - start);
+  }
+  return fastest;
 }
 
 /** The area names, one per file in test/shopify/cases. */

@@ -1,5 +1,5 @@
 import { ESCAPING, type Filter } from './filters/index.ts';
-import { DEFAULT_LIMITS, type Limits } from './limits.ts';
+import { DEFAULT_LIMITS, MAX_LENGTH, type Limits } from './limits.ts';
 import type { FilterTable } from './parse.ts';
 
 /** Options for compile() and render(). */
@@ -89,6 +89,8 @@ function toLimits(value: unknown): Readonly<Limits> {
     const limit = own(value, name);
     if (limit !== undefined) limits[name] = toLimit(name, limit);
   }
+  // Longer output can't be built, so it must stop at the limit instead.
+  limits.length = Math.min(limits.length, MAX_LENGTH);
   return Object.freeze(limits);
 }
 

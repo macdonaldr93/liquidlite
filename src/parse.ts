@@ -7,8 +7,10 @@ import {
 } from './errors.ts';
 import {
   parseCondition,
+  parseFor,
   parseOutput,
   type Expr,
+  type ForMarkup,
   type FilterCall,
   type Output,
 } from './expression.ts';
@@ -44,12 +46,12 @@ export interface Call {
 }
 
 /**
- * A node of the template. Outputs are positioned at their `{{` and branches
- * at their tag name. A block whose branches hold only whitespace prints
- * nothing, so its whitespace-only text is dropped. `escape` marks an output
- * whose result is escaped as it prints.
+ * A node of the template. Outputs are positioned at their `{{`, and branches
+ * and loops at their tag name. A block whose bodies hold only whitespace
+ * prints nothing, so its whitespace-only text is dropped. `escape` marks an
+ * output whose result is escaped as it prints.
  */
-export type Node = string | OutputNode | IfNode;
+export type Node = string | OutputNode | IfNode | ForNode | InterruptNode;
 
 export interface OutputNode extends At {
   type: 'output';
@@ -64,21 +66,38 @@ export interface IfNode {
   branches: Branch[];
 }
 
+/** A for loop: `body` renders once per item, or `else` when there are none. */
+export interface ForNode extends ForMarkup, At {
+  type: 'for';
+  body: Node[];
+  else: Node[] | undefined;
+}
+
+/** A break or continue, which stops the innermost loop's current pass. */
+export interface InterruptNode {
+  type: 'break' | 'continue';
+}
+
 type TextToken = Extract<Token, { type: 'text' }>;
 type OutputToken = Extract<Token, { type: 'output' }>;
 type TagToken = Extract<Token, { type: 'tag' }>;
 
-interface OpenBlock {
+interface OpenBlock extends At {
   name: string;
-  branches: Branch[];
+  node: IfNode | ForNode;
+  /** One per clause, in order; the last is the one being parsed. */
+  bodies: Node[][];
+  /** The tags allowed next, before the end tag. */
+  nextTags: readonly string[];
   blank: boolean;
 }
 
 const BRANCHES = ['elsif', 'else'];
 /** The tags each block allows between its opening and end tags. */
-const MIDDLE: Partial<Record<string, string[]>> = {
+const CLAUSES: Partial<Record<string, readonly string[]>> = {
   if: BRANCHES,
   unless: BRANCHES,
+  for: ['else'],
 };
 
 const UNSUPPORTED = [
@@ -101,6 +120,15 @@ function isBlankText(text: string): boolean {
     if (!isSpace(text.charCodeAt(i))) return false;
   }
   return true;
+}
+
+/** Removes the text from `nodes`, keeping the array. */
+function dropText(nodes: Node[]): void {
+  let kept = 0;
+  for (const node of nodes) {
+    if (typeof node !== 'string') nodes[kept++] = node;
+  }
+  nodes.length = kept;
 }
 
 /**
@@ -189,6 +217,8 @@ export function parse(
 ): Node[] {
   const root: Node[] = [];
   const stack: OpenBlock[] = [];
+  /** What enclosing loop bodies set: their variables and forloop. */
+  let locals: string[] = [];
   /** The innermost open block. */
   let open: OpenBlock | undefined;
   let body = root;
@@ -223,7 +253,7 @@ export function parse(
   }
 
   function appendOutput({ offset, end }: OutputToken): void {
-    const output = parseOutput(template, offset, end);
+    const output = parseOutput(template, offset, end, locals);
     body.push({
       type: 'output',
       expr: output.expr,
@@ -244,66 +274,130 @@ export function parse(
     const { name } = tag;
     if (name === 'if' || name === 'unless') {
       openIf(tag);
-    } else if (open && MIDDLE[open.name]?.includes(name) === true) {
+    } else if (name === 'for') {
+      openFor(tag);
+    } else if (open?.nextTags.includes(name) === true) {
       continueBlock(open, tag);
     } else if (open && name === `end${open.name}`) {
       closeBlock(open);
+    } else if (name === 'break' || name === 'continue') {
+      appendInterrupt(name);
     } else {
       throw tagError(name);
     }
   }
 
-  function openIf({ name, offset, end }: TagToken): void {
+  function checkDepth(): void {
     if (stack.length >= limits.depth) {
       throw new LiquidLimitError('depth', limits.depth, line, column);
     }
+  }
+
+  function openBlock(
+    name: string,
+    node: IfNode | ForNode,
+    first: Node[]
+  ): void {
+    body.push(node);
+    open = {
+      name,
+      node,
+      bodies: [first],
+      nextTags: CLAUSES[name] ?? [],
+      blank: true,
+      line,
+      column,
+    };
+    stack.push(open);
+    body = first;
+  }
+
+  function openIf({ name, offset, end }: TagToken): void {
+    checkDepth();
     const branch: Branch = {
-      test: parseCondition(template, offset, end),
+      test: parseCondition(template, offset, end, locals),
       negate: name === 'unless',
       body: [],
       line,
       column,
     };
-    const branches = [branch];
-    body.push({ type: 'if', branches });
-    stack.push((open = { name, branches, blank: true }));
-    body = branch.body;
+    openBlock(name, { type: 'if', branches: [branch] }, branch.body);
   }
 
-  /** Starts the next branch of `open`, such as an elsif or else. */
+  function openFor({ offset, end }: TagToken): void {
+    checkDepth();
+    const node: ForNode = {
+      type: 'for',
+      // Parsed before the loop opens, so its collection can't see its own
+      // variable.
+      ...parseFor(template, offset, end, locals),
+      body: [],
+      else: undefined,
+      line,
+      column,
+    };
+    openBlock('for', node, node.body);
+    updateLocals();
+  }
+
+  /** Collects the names set inside the open loop bodies. */
+  function updateLocals(): void {
+    locals = [];
+    for (const { node, bodies } of stack) {
+      if (node.type === 'for' && bodies.length === 1) {
+        locals.push(node.variable, 'forloop');
+      }
+    }
+  }
+
+  /** Starts the next clause of `open`, such as an elsif or else. */
   function continueBlock(
     open: OpenBlock,
     { name, offset, end }: TagToken
   ): void {
-    // Branches after an else are parsed but never reached. Every branch has
-    // the same keys in the same order, so the renderer sees one shape.
-    const branch: Branch = {
-      test:
-        name === 'elsif' ? parseCondition(template, offset, end) : undefined,
-      negate: false,
-      body: [],
-      line,
-      column,
-    };
-    open.branches.push(branch);
-    body = branch.body;
+    const { node } = open;
+    if (node.type === 'for') {
+      body = node.else = [];
+      // A loop takes one else.
+      open.nextTags = [];
+    } else {
+      // Branches after an else are parsed but never reached. Every branch
+      // has the same keys in the same order, so the renderer sees one shape.
+      const branch: Branch = {
+        test:
+          name === 'elsif'
+            ? parseCondition(template, offset, end, locals)
+            : undefined,
+        negate: false,
+        body: [],
+        line,
+        column,
+      };
+      node.branches.push(branch);
+      body = branch.body;
+    }
+    open.bodies.push(body);
+    // A loop's else is outside its scope.
+    if (node.type === 'for') updateLocals();
   }
 
   function closeBlock(closed: OpenBlock): void {
     stack.pop();
+    if (closed.node.type === 'for') updateLocals();
     // A block that prints only whitespace prints nothing at all.
-    if (closed.blank) {
-      for (const branch of closed.branches) {
-        branch.body = branch.body.filter((node) => typeof node !== 'string');
-      }
-    }
+    if (closed.blank) closed.bodies.forEach(dropText);
     open = stack.at(-1);
     if (open) {
       open.blank &&= closed.blank;
-      body = open.branches[open.branches.length - 1].body;
+      body = open.bodies[open.bodies.length - 1];
     } else {
       body = root;
     }
+  }
+
+  function appendInterrupt(type: InterruptNode['type']): void {
+    body.push({ type });
+    if (open) open.blank = false;
   }
 
   function tagError(name: string): LiquidSyntaxError {
@@ -317,7 +411,7 @@ export function parse(
 
   const unclosedBlock = (open: OpenBlock) =>
     syntaxError(
-      open.branches[0],
+      open,
       `Tag "${open.name}" was never closed with {% end${open.name} %}`
     );
 

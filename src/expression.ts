@@ -26,6 +26,8 @@ export type Expr =
   // A bracketed root such as `[name]` is an Expr unless it is a string
   // literal.
   | { kind: 'path'; root: string | Expr; keys: Key[] }
+  // A path whose root is a loop variable or forloop of an enclosing loop.
+  | { kind: 'local'; root: string; keys: Key[] }
   | { kind: 'compare'; op: CompareOp; left: Expr; right: Expr }
   // Folded from the right without precedence: `a and b or c` is
   // `a and (b or c)`.
@@ -99,6 +101,8 @@ let pos = 0;
 let last = 0;
 // Brackets and parentheses open around the current token.
 let depth = 0;
+// Loop variables and forloop in scope at this markup.
+let locals: readonly string[] = [];
 
 const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
 const text = () => template.slice(start, pos);
@@ -196,8 +200,14 @@ function lex(): number {
   return type;
 }
 
-function begin(within: string, from: number, to: number): void {
+function begin(
+  within: string,
+  from: number,
+  to: number,
+  names: readonly string[]
+): void {
   template = within;
+  locals = names;
   pos = offset = from;
   markupEnd = to;
   depth = 0;
@@ -223,6 +233,7 @@ function key(expr: Expr): Key {
 function dynamic(expr: Expr): boolean {
   return (
     expr.kind === 'path' ||
+    expr.kind === 'local' ||
     (expr.kind === 'range' && (dynamic(expr.from) || dynamic(expr.to)))
   );
 }
@@ -285,7 +296,9 @@ function expression(): Expr {
       } else if (type === 0x5b /* [ */) {
         keys.push(key(bracketed()));
       } else {
-        return { kind: 'path', root, keys };
+        return typeof root === 'string' && locals.includes(root)
+          ? { kind: 'local', root, keys }
+          : { kind: 'path', root, keys };
       }
     }
   }
@@ -363,14 +376,97 @@ function end(): void {
 
 /**
  * Parses the markup of an output, [`from`, `to`) in `within`, the whole
- * template. Throws LiquidSyntaxError, positioned in `within`.
+ * template. Throws LiquidSyntaxError, positioned in `within`. `names` are the
+ * variables enclosing loops set, whose paths become locals.
  */
-export function parseOutput(within: string, from: number, to: number): Output {
-  begin(within, from, to);
+export function parseOutput(
+  within: string,
+  from: number,
+  to: number,
+  names: readonly string[] = []
+): Output {
+  begin(within, from, to, names);
   const expr = type === -1 /* end */ ? NIL : expression();
   const chain = filters();
   end();
   return { expr, filters: chain };
+}
+
+/** The markup of a for tag: `variable in collection reversed limit: n`. */
+export interface ForMarkup {
+  variable: string;
+  collection: Expr;
+  /**
+   * The variable and the collection's markup, with whitespace outside quotes
+   * removed, such as `item-a['b c']`: loops with the same name share where
+   * `offset: continue` resumes.
+   */
+  name: string;
+  reversed: boolean;
+  limit: Expr | undefined;
+  offset: Expr | 'continue' | undefined;
+}
+
+/**
+ * Reads the limit and offset attributes into `result`. A comma before one is
+ * optional, and the last of each wins.
+ */
+function loopAttributes(result: ForMarkup): void {
+  for (;;) {
+    if (type === 0x2c /* , */) lex();
+    else if (type !== -2 /* name */) return;
+    const attribute = text();
+    // lex() moved on, which TypeScript can't see.
+    if (
+      (type as number) !== -2 /* name */ ||
+      (attribute !== 'limit' && attribute !== 'offset')
+    ) {
+      throw expectedToken('"limit" or "offset"');
+    }
+    lex();
+    consume(0x3a /* : */, '":"');
+    const valueAt = start;
+    const value = expression();
+    if (attribute === 'limit') result.limit = value;
+    else {
+      result.offset =
+        template.slice(valueAt, last) === 'continue' ? 'continue' : value;
+    }
+  }
+}
+
+/** Parses the markup of a for tag. Same arguments as parseOutput. */
+export function parseFor(
+  within: string,
+  from: number,
+  to: number,
+  names: readonly string[] = []
+): ForMarkup {
+  begin(within, from, to, names);
+  if (type !== -2 /* name */) throw expectedToken('a variable name');
+  const variable = text();
+  if (lex() !== -2 /* name */ || text() !== 'in') throw expectedToken('"in"');
+  lex();
+  const at = start;
+  const collection = expression();
+  // Spaces inside quotes are part of the markup; others are not.
+  const markup = template
+    .slice(at, last)
+    .replace(/("[^"]*"|'[^']*')|\s+/g, '$1');
+  // expression() moved on, which TypeScript can't see.
+  const reversed = (type as number) === -2 /* name */ && text() === 'reversed';
+  if (reversed) lex();
+  const result: ForMarkup = {
+    variable,
+    collection,
+    name: `${variable}-${markup}`,
+    reversed,
+    limit: undefined,
+    offset: undefined,
+  };
+  loopAttributes(result);
+  end();
+  return result;
 }
 
 function operand(): Expr {
@@ -397,8 +493,13 @@ function comparison(): Expr {
  * Parses an if condition: comparisons joined by and/or, folded from the right without recursion. Same arguments as
  * parseOutput.
  */
-export function parseCondition(within: string, from: number, to: number): Expr {
-  begin(within, from, to);
+export function parseCondition(
+  within: string,
+  from: number,
+  to: number,
+  names: readonly string[] = []
+): Expr {
+  begin(within, from, to, names);
   let node = comparison();
   // The innermost logic node, whose right side the next operator takes over.
   let tail: Logic | undefined;

@@ -148,8 +148,7 @@
     "variables": {
       "a": 1,
       "b": 2
-    },
-    "todo": "needs for loops"
+    }
   },
   {
     "id": "expression.range-unclosed",

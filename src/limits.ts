@@ -10,16 +10,19 @@ export interface Limits {
    * Default 100, from 1 to 1000.
    */
   depth: number;
-  /** Loop passes per render, once loops land. Default 100,000. */
+  /** Loop passes per render, nested loops included. Default 100,000. */
   iterations: number;
   /**
    * The length of any one value created, the output included. Default
-   * 10,000,000.
+   * 10,000,000. Above MAX_LENGTH, Infinity included, it is MAX_LENGTH.
    */
   length: number;
   /** Work done per render, once its counting lands. Default 100,000,000. */
   work: number;
 }
+
+/** The longest string the engine can hold. */
+export const MAX_LENGTH = 2 ** 29 - 24;
 
 export const DEFAULT_LIMITS: Readonly<Limits> = Object.freeze({
   depth: 100,
