@@ -106,26 +106,18 @@ const text = () => template.slice(start, pos);
 const char = (at: number) =>
   at < markupEnd ? template.charCodeAt(at) : Number.NaN;
 
-function syntaxError(at: number, message: string): LiquidSyntaxError {
-  const { line, column } = lineColumn(template, at);
-  return new LiquidSyntaxError(
-    `${message} in ${describeSource(template.slice(offset, markupEnd))}`,
-    line,
-    column
-  );
-}
+/** Ends every message, so an error quotes the markup it is about. */
+const inMarkup = () =>
+  ` in ${describeSource(template.slice(offset, markupEnd))}`;
 
 function found(): string {
   return type === -1 /* end */ ? 'the end' : describeSource(text());
 }
 
-function unexpectedToken(): LiquidSyntaxError {
-  return syntaxError(start, `Unexpected ${found()}`);
-}
+const unexpected = () => `Unexpected ${found()}${inMarkup()}`;
 
-function expectedToken(what: string): LiquidSyntaxError {
-  return syntaxError(start, `Expected ${what} but found ${found()}`);
-}
+const expected = (what: string) =>
+  `Expected ${what} but found ${found()}${inMarkup()}`;
 
 /** Moves to the next token and returns its type. */
 function lex(): number {
@@ -178,9 +170,9 @@ function lexNumber(): number {
 function lexString(): number {
   const close = template.indexOf(template[start], pos);
   if (close === -1 || close >= markupEnd) {
-    throw syntaxError(
-      start,
-      `String ${describeSource(template.slice(start, markupEnd))} was not closed`
+    throw new LiquidSyntaxError(
+      `String ${describeSource(template.slice(start, markupEnd))} was not closed${inMarkup()}`,
+      lineColumn(template, start)
     );
   }
   pos = close + 1;
@@ -210,7 +202,9 @@ function lexDot(): number {
 function lexComparison(code: number): number {
   const next = char(pos);
   if (code === 0x3d /* = */ || code === 0x21 /* ! */) {
-    if (next !== 0x3d /* = */) throw unexpectedToken();
+    if (next !== 0x3d /* = */) {
+      throw new LiquidSyntaxError(unexpected(), lineColumn(template, start));
+    }
     pos++;
   } else if (next === 0x3d /* = */ || (code === 0x3c && next === 0x3e)) {
     // <=, >= or <>.
@@ -224,7 +218,7 @@ function lexPunctuation(code: number): number {
   if ('|:,[]()?-'.includes(template[start])) return code;
   // Quote a whole surrogate pair.
   if (code >= 0xd800 && code < 0xdc00 && pos < markupEnd) pos++;
-  throw unexpectedToken();
+  throw new LiquidSyntaxError(unexpected(), lineColumn(template, start));
 }
 
 function begin(
@@ -243,7 +237,9 @@ function begin(
 }
 
 function consume(token: number, what: string): void {
-  if (type !== token) throw expectedToken(what);
+  if (type !== token) {
+    throw new LiquidSyntaxError(expected(what), lineColumn(template, start));
+  }
   lex();
 }
 
@@ -265,13 +261,6 @@ function dynamic(expr: Expr): boolean {
   );
 }
 
-function badBound(at: number, end: number): LiquidSyntaxError {
-  return syntaxError(
-    at,
-    `Range bound ${describeSource(template.slice(at, end))} is not a number`
-  );
-}
-
 /**
  * Moves past the bracket or parenthesis at `start` into a nested expression.
  * Nesting is capped, as the parser recurses and would otherwise overflow the
@@ -279,7 +268,10 @@ function badBound(at: number, end: number): LiquidSyntaxError {
  */
 function enter(): void {
   if (++depth > 100) {
-    throw syntaxError(start, 'Expression is nested too deeply');
+    throw new LiquidSyntaxError(
+      `Expression is nested too deeply${inMarkup()}`,
+      lineColumn(template, start)
+    );
   }
   lex();
 }
@@ -306,7 +298,10 @@ function expression(): Expr {
     case 0x28 /* ( */:
       return range();
   }
-  throw expectedToken('an expression');
+  throw new LiquidSyntaxError(
+    expected('an expression'),
+    lineColumn(template, start)
+  );
 }
 
 function path(): Expr {
@@ -344,7 +339,12 @@ function bracketRoot(): string | Expr {
 
 /** The name after a dot, or the command it spells. */
 function dotKey(): Key {
-  if (lex() !== -2 /* name */) throw expectedToken('a name');
+  if (lex() !== -2 /* name */) {
+    throw new LiquidSyntaxError(
+      expected('a name'),
+      lineColumn(template, start)
+    );
+  }
   const name = text();
   lex();
   return (name.length < 6 ? COMMANDS.get(name) : undefined) ?? name;
@@ -385,9 +385,17 @@ function range(): Expr {
   const toEnd = last;
   consume(0x29 /* ) */, '")"');
   depth--;
-  if (!dynamic(from) && !dynamic(to)) {
-    if (!isIntegerBound(from)) throw badBound(fromAt, fromEnd);
-    if (!isIntegerBound(to)) throw badBound(toAt, toEnd);
+  if (
+    !dynamic(from) &&
+    !dynamic(to) &&
+    !(isIntegerBound(from) && isIntegerBound(to))
+  ) {
+    // Names the first bound that isn't a number.
+    const [at, end] = isIntegerBound(from) ? [toAt, toEnd] : [fromAt, fromEnd];
+    throw new LiquidSyntaxError(
+      `Range bound ${describeSource(template.slice(at, end))} is not a number${inMarkup()}`,
+      lineColumn(template, at)
+    );
   }
   return { kind: 'range', from, to };
 }
@@ -403,7 +411,12 @@ function filters(): FilterCall[] {
 
 /** One filter from the current `|`, with its arguments. */
 function filterCall(): FilterCall {
-  if (lex() !== -2 /* name */) throw expectedToken('a filter name');
+  if (lex() !== -2 /* name */) {
+    throw new LiquidSyntaxError(
+      expected('a filter name'),
+      lineColumn(template, start)
+    );
+  }
   const call: FilterCall = { name: text(), args: [], start };
   if (lex() !== 0x3a /* : */) return call;
   do {
@@ -428,10 +441,6 @@ function filterArgument(call: FilterCall): void {
   }
 }
 
-function end(): void {
-  if (type !== -1 /* end */) throw unexpectedToken();
-}
-
 /**
  * Parses the markup of an output, [`from`, `to`) in `within`, the whole
  * template. Throws LiquidSyntaxError, positioned in `within`. `names` are the
@@ -450,7 +459,9 @@ const parser =
   (within, from, to, names = []) => {
     begin(within, from, to, names);
     const result = read();
-    end();
+    if (type !== -1 /* end */) {
+      throw new LiquidSyntaxError(unexpected(), lineColumn(template, start));
+    }
     return result;
   };
 
@@ -465,7 +476,10 @@ export const parseOutput = parser(output);
 function target(): string {
   const name = text();
   if (type !== -2 /* name */ || name.endsWith('?')) {
-    throw expectedToken('a variable name');
+    throw new LiquidSyntaxError(
+      expected('a variable name'),
+      lineColumn(template, start)
+    );
   }
   return name;
 }
@@ -482,7 +496,7 @@ export const parseAssign = parser((): AssignMarkup => {
   pos = skipSpace(pos);
   if (char(pos) !== 0x3d /* = */) {
     lex();
-    throw expectedToken('"="');
+    throw new LiquidSyntaxError(expected('"="'), lineColumn(template, start));
   }
   pos++;
   lex();
@@ -534,7 +548,10 @@ function loopAttributes(result: ForMarkup): void {
       (type as number) !== -2 /* name */ ||
       (attribute !== 'limit' && attribute !== 'offset')
     ) {
-      throw expectedToken('"limit" or "offset"');
+      throw new LiquidSyntaxError(
+        expected('"limit" or "offset"'),
+        lineColumn(template, start)
+      );
     }
     lex();
     consume(0x3a /* : */, '":"');
@@ -552,9 +569,16 @@ function offsetValue(): Expr | 'continue' {
 
 /** Parses the markup of a for tag. Same arguments as parseOutput. */
 export const parseFor = parser((): ForMarkup => {
-  if (type !== -2 /* name */) throw expectedToken('a variable name');
+  if (type !== -2 /* name */) {
+    throw new LiquidSyntaxError(
+      expected('a variable name'),
+      lineColumn(template, start)
+    );
+  }
   const variable = text();
-  if (lex() !== -2 /* name */ || text() !== 'in') throw expectedToken('"in"');
+  if (lex() !== -2 /* name */ || text() !== 'in') {
+    throw new LiquidSyntaxError(expected('"in"'), lineColumn(template, start));
+  }
   lex();
   const at = start;
   const collection = expression();

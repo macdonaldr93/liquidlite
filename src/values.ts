@@ -1,13 +1,12 @@
 import {
   describeSource,
   isLiquidError,
-  type LiquidError,
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
 import { isSafe, plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
-import { limits, meter, type Limits } from './limits.ts';
+import { limits, meter } from './limits.ts';
 import {
   bigText,
   bitLength,
@@ -56,19 +55,6 @@ export class Range {
 export const position = { line: 1, column: 1 };
 
 /**
- * A LiquidRenderError at `at` with `cause` attached, or `cause` itself when
- * it is already a LiquidError.
- */
-export function renderError(
-  message: string,
-  cause?: unknown,
-  at: { line: number; column: number } = position
-): LiquidError {
-  if (isLiquidError(cause)) return cause as LiquidError;
-  return new LiquidRenderError(message, at.line, at.column, { cause });
-}
-
-/**
  * Items made so far this render: the parts split makes and the elements of
  * each new array an array filter returns. They count against the length
  * limit, as each costs memory however short it is, and an assign can keep
@@ -87,13 +73,6 @@ export const addWork = (cost: number): boolean =>
 /** What reading text costs, or nothing for another value. */
 export const textCost = (value: unknown): number =>
   typeof value === 'string' ? value.length : 0;
-
-/** A LiquidLimitError for `limit` at `at`. */
-export const limitError = (
-  limit: keyof Limits,
-  at: { line: number; column: number } = position
-): LiquidLimitError =>
-  new LiquidLimitError(limit, limits[limit], at.line, at.column);
 
 /**
  * Whether `text` is too long to rewrite. Escaping can grow text several times
@@ -297,7 +276,13 @@ export function lookup(
   try {
     return find(object, key, command);
   } catch (cause) {
-    throw renderError('Looking up a variable threw an error', cause);
+    throw isLiquidError(cause)
+      ? cause
+      : new LiquidRenderError(
+          'Looking up a variable threw an error',
+          position,
+          { cause }
+        );
   }
 }
 
@@ -334,7 +319,13 @@ export function lookupPath<C>(
       plain = !Array.isArray(found) && isPlainObject(found);
       value = plain ? found : classifyFound(found, object);
     } catch (cause) {
-      throw renderError('Looking up a variable threw an error', cause);
+      throw isLiquidError(cause)
+        ? cause
+        : new LiquidRenderError(
+            'Looking up a variable threw an error',
+            position,
+            { cause }
+          );
     }
   }
   return value;
@@ -406,7 +397,11 @@ export function loopItems(
       : all.slice(start, start + copied);
     return { length, at: (index) => items[index] };
   } catch (cause) {
-    throw renderError('Reading a collection threw an error', cause);
+    throw isLiquidError(cause)
+      ? cause
+      : new LiquidRenderError('Reading a collection threw an error', position, {
+          cause,
+        });
   }
 }
 
@@ -460,7 +455,9 @@ function rangeItems(
 export function itemsOf(input: unknown): unknown[] {
   if (input == null) return [];
   if (input instanceof Range) {
-    if (input.length > limits.length) throw limitError('length');
+    if (input.length > limits.length) {
+      throw new LiquidLimitError('length', limits.length, position);
+    }
     return Array.from({ length: input.length }, (_, index) => input.at(index));
   }
   if (!Array.isArray(input)) return [input];
@@ -493,10 +490,17 @@ function readsTooMany(walk: Walk, count: number): boolean {
  */
 function enter(list: unknown[], walk: Walk, action: string): void {
   if (walk.seen.includes(list)) {
-    throw renderError(`Array contains itself and can't be ${action}`);
+    throw new LiquidRenderError(
+      `Array contains itself and can't be ${action}`,
+      position
+    );
   }
-  if (walk.seen.push(list) > limits.depth) throw limitError('depth');
-  if (readsTooMany(walk, list.length)) throw limitError('length');
+  if (walk.seen.push(list) > limits.depth) {
+    throw new LiquidLimitError('depth', limits.depth, position);
+  }
+  if (readsTooMany(walk, list.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
 }
 
 function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
@@ -512,7 +516,9 @@ function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
 /** Counted before it is built, so a huge range fails rather than hangs. */
 function rangeArray(range: Range): unknown[] {
   const { length } = range;
-  if (addItems(length)) throw limitError('length');
+  if (addItems(length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return Array.from({ length }, (_, index) => range.at(index));
 }
 
@@ -530,14 +536,18 @@ export function toPlainJs(value: unknown, walk?: Walk): unknown {
   if (value instanceof Range) return rangeArray(value);
   const list = Array.isArray(value);
   if ((!list && !isHash(value)) || walk.seen.includes(value)) return value;
-  if (walk.seen.push(value) > limits.depth) throw limitError('depth');
+  if (walk.seen.push(value) > limits.depth) {
+    throw new LiquidLimitError('depth', limits.depth, position);
+  }
   const copy = list ? plainList(value, walk) : plainHash(value, walk);
   walk.seen.pop();
   return copy;
 }
 
 function plainList(list: unknown[], walk: Walk): unknown[] {
-  if (readsTooMany(walk, list.length)) throw limitError('length');
+  if (readsTooMany(walk, list.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   let changed = false;
   const items: unknown[] = [];
   for (const item of list) {
@@ -550,7 +560,9 @@ function plainList(list: unknown[], walk: Walk): unknown[] {
 
 function plainHash(hash: object, walk: Walk): object {
   const pairs = entries(hash);
-  if (readsTooMany(walk, pairs.length)) throw limitError('length');
+  if (readsTooMany(walk, pairs.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   let changed = false;
   for (const pair of pairs) {
     const plainItem = toPlainJs(pair[1], walk);
@@ -617,7 +629,9 @@ function same(
   if (!(list ? Array.isArray(right) : isHash(left) && isHash(right))) {
     return false;
   }
-  if (depth++ >= limits.depth) throw limitError('depth');
+  if (depth++ >= limits.depth) {
+    throw new LiquidLimitError('depth', limits.depth, position);
+  }
   budget ??= newBudget();
   return list
     ? sameList(left, right as unknown[], depth, budget)
@@ -631,7 +645,9 @@ function sameList(
   budget: Budget
 ): boolean {
   if (left.length !== right.length) return false;
-  if (spend(budget, left.length)) throw limitError('length');
+  if (spend(budget, left.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return left.every((item, index) => same(item, right[index], depth, budget));
 }
 
@@ -644,7 +660,9 @@ function sameHash(
   const keys = hashKeys(left);
   const size = keys.length;
   if (size !== hashSize(right)) return false;
-  if (spend(budget, size)) throw limitError('length');
+  if (spend(budget, size)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   // Looking each key up on both sides takes about sixteen item reads.
   meter.workSpent += 16 * size;
   // Key by key, as building both hashes' pairs can take gigabytes.
@@ -679,7 +697,11 @@ const guard =
     try {
       return fn(...args);
     } catch (cause) {
-      throw renderError('Comparing values threw an error', cause);
+      throw isLiquidError(cause)
+        ? cause
+        : new LiquidRenderError('Comparing values threw an error', position, {
+            cause,
+          });
     }
   };
 
@@ -712,12 +734,7 @@ function contains(left: unknown, right: unknown): boolean {
     (typeof left === 'string' || Array.isArray(left)) &&
     addWork(left.length)
   ) {
-    throw new LiquidLimitError(
-      'work',
-      meter.workLimit,
-      position.line,
-      position.column
-    );
+    throw new LiquidLimitError('work', meter.workLimit, position);
   }
   if (typeof left === 'string') return left.includes(stringify(right, false));
   if (Array.isArray(left)) {
@@ -746,8 +763,9 @@ const typeName = (value: unknown) =>
 function order(op: CompareOp, left: unknown, right: unknown): boolean {
   if (!isOrdered(left) || !isOrdered(right)) return false;
   if (isNumber(left) !== isNumber(right)) {
-    throw renderError(
-      `Comparison of ${typeName(left)} with ${typeName(right)} failed`
+    throw new LiquidRenderError(
+      `Comparison of ${typeName(left)} with ${typeName(right)} failed`,
+      position
     );
   }
   if (typeof left === 'string') {
@@ -777,18 +795,16 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   try {
     result = compareValues(op, left, right);
   } catch (cause) {
-    throw renderError(
-      `Comparison with ${describeSource(op)} threw an error`,
-      cause
-    );
+    throw isLiquidError(cause)
+      ? cause
+      : new LiquidRenderError(
+          `Comparison with ${describeSource(op)} threw an error`,
+          position,
+          { cause }
+        );
   }
   if (meter.workSpent > meter.workCeiling) {
-    throw new LiquidLimitError(
-      'work',
-      meter.workLimit,
-      position.line,
-      position.column
-    );
+    throw new LiquidLimitError('work', meter.workLimit, position);
   }
   return result;
 }
@@ -842,9 +858,13 @@ function rankLists(
   depth: number,
   budget: Budget
 ): number | undefined {
-  if (depth++ >= limits.depth) throw limitError('depth');
+  if (depth++ >= limits.depth) {
+    throw new LiquidLimitError('depth', limits.depth, position);
+  }
   const shorter = Math.min(left.length, right.length);
-  if (spend(budget, shorter)) throw limitError('length');
+  if (spend(budget, shorter)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   for (let i = 0; i < shorter; i++) {
     const order = rank(left[i], right[i], depth, budget);
     if (order !== 0) return order;
@@ -867,7 +887,10 @@ export function sortOrder(
   if (order !== undefined) return order;
   if (isNil(left)) return 1;
   if (isNil(right)) return -1;
-  throw renderError("Can't sort values of incompatible types");
+  throw new LiquidRenderError(
+    "Can't sort values of incompatible types",
+    position
+  );
 }
 
 const scalarText = (value: unknown): string =>
@@ -885,9 +908,13 @@ function inspect(value: unknown, walk: Walk): string {
   if (!list && !isHash(value)) return scalarText(value);
   const { seen } = walk;
   if (seen.includes(value)) return list ? '[...]' : '{...}';
-  if (seen.push(value) > limits.depth) throw limitError('depth');
+  if (seen.push(value) > limits.depth) {
+    throw new LiquidLimitError('depth', limits.depth, position);
+  }
   const items = list ? (value as unknown[]) : entries(value);
-  if (readsTooMany(walk, items.length)) throw limitError('length');
+  if (readsTooMany(walk, items.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   const text = list
     ? `[${items.map((item) => inspect(item, walk)).join(', ')}]`
     : `{${(items as [unknown, unknown][])
@@ -902,7 +929,9 @@ function inspect(value: unknown, walk: Walk): string {
  * backslash, so the text can't read as interpolation.
  */
 function inspectString(text: string): string {
-  if (isTooLong(text)) throw limitError('length');
+  if (isTooLong(text)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return `"${text.replace(
     // eslint-disable-next-line no-control-regex -- they are what it escapes
     /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
@@ -955,7 +984,9 @@ function spreadArray(list: unknown[], walk: Walk, each?: Each): string {
     text += stringify(element, true, walk, each);
     // Checked as it grows, so joining fails cleanly before it passes the
     // longest string the engine can hold.
-    if (isTooLong(text)) throw limitError('length');
+    if (isTooLong(text)) {
+      throw new LiquidLimitError('length', limits.length, position);
+    }
   }
   walk.seen.pop();
   return text;
@@ -966,7 +997,11 @@ function print(value: unknown, flat: boolean, each?: Each): string {
   try {
     return stringify(value, flat, undefined, each);
   } catch (cause) {
-    throw renderError('Printing a value threw an error', cause);
+    throw isLiquidError(cause)
+      ? cause
+      : new LiquidRenderError('Printing a value threw an error', position, {
+          cause,
+        });
   }
 }
 

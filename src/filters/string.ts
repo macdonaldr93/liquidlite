@@ -1,4 +1,4 @@
-import { LiquidLimitError } from '../errors.ts';
+import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { limits } from '../limits.ts';
 import { toInteger } from '../numbers.ts';
 import { isStripSpace } from '../tokenize.ts';
@@ -9,22 +9,24 @@ import {
   isEmpty,
   isPair,
   isTooLong,
-  limitError,
   lookup,
   position,
-  renderError,
   toText,
   truthy,
 } from '../values.ts';
 
 function joinWithinLimit(text: string, more: string): string {
-  if (text.length + more.length > limits.length) throw limitError('length');
+  if (text.length + more.length > limits.length) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return text + more;
 }
 
 function integerOf(value: unknown): number {
   const integer = toInteger(value);
-  if (integer === undefined) throw renderError('Invalid integer');
+  if (integer === undefined) {
+    throw new LiquidRenderError('Invalid integer', position);
+  }
   return Number(integer);
 }
 
@@ -45,9 +47,13 @@ export const prepend = (input: unknown, string: unknown): string =>
 /** `change` applied to the text of `input`; it can triple the length. */
 function changeCase(input: unknown, change: (text: string) => string): string {
   const text = toText(input);
-  if (isTooLong(text)) throw limitError('length');
+  if (isTooLong(text)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   const changed = change(text);
-  if (isTooLong(changed)) throw limitError('length');
+  if (isTooLong(changed)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return changed;
 }
 
@@ -127,7 +133,9 @@ export function newlineToBr(input: unknown): string {
   for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) {
     length += text.charCodeAt(at - 1) === 13 ? 5 : 6;
   }
-  if (length > limits.length) throw limitError('length');
+  if (length > limits.length) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return text.replace(/\r?\n/g, '<br />\n');
 }
 
@@ -187,11 +195,6 @@ function spanEnd(
 
 const REPLACEMENT_ESCAPE = /\\(k<|[\d&`'\\+])/g;
 
-const namedGroupError = () =>
-  renderError(
-    'Replacement refers to a named group, but text patterns have none'
-  );
-
 /**
  * Groups \1 to \9 and \+ insert nothing, as a text pattern has none. Length
  * is checked as it grows, since each \` or \' can copy the whole text.
@@ -205,7 +208,12 @@ function expand(
 ): string {
   let length = replacement.length;
   return replacement.replace(REPLACEMENT_ESCAPE, (_, escape: string) => {
-    if (escape === 'k<') throw namedGroupError();
+    if (escape === 'k<') {
+      throw new LiquidRenderError(
+        'Replacement refers to a named group, but text patterns have none',
+        position
+      );
+    }
     const match = text.slice(at, end);
     const parts: Partial<Record<string, string>> = {
       0: match,
@@ -215,7 +223,9 @@ function expand(
       '\\': '\\',
     };
     const part = parts[escape] ?? '';
-    if ((length += part.length - 2) > room) throw limitError('length');
+    if ((length += part.length - 2) > room) {
+      throw new LiquidLimitError('length', limits.length, position);
+    }
     return part;
   });
 }
@@ -236,12 +246,7 @@ function betweenCodePoints(text: string, insert: string): string {
   const points = Array.from(text);
   const length = text.length + (points.length + 1) * insert.length;
   if (length > limits.length) {
-    throw new LiquidLimitError(
-      'length',
-      limits.length,
-      position.line,
-      position.column
-    );
+    throw new LiquidLimitError('length', limits.length, position);
   }
   return points.length > 0 ? insert + points.join(insert) + insert : insert;
 }
@@ -333,11 +338,15 @@ export function split(input: unknown, pattern: unknown): string[] {
   const text = toText(input);
   const separator = toText(pattern);
   if (separator === '') {
-    if (addItems(codePoints(text))) throw limitError('length');
+    if (addItems(codePoints(text))) {
+      throw new LiquidLimitError('length', limits.length, position);
+    }
     return Array.from(text);
   }
   const parts = separator === ' ' ? splitWords(text) : splitOn(text, separator);
-  if (addItems(parts.length)) throw limitError('length');
+  if (addItems(parts.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return parts;
 }
 
@@ -439,12 +448,12 @@ export function urlEncode(input: unknown): unknown {
     // thousands of pieces that takes far more memory than its text.
     const encoded = Array.from(encoder.encode(run), percentByte).join('');
     length += encoded.length - run.length;
-    if (length > limits.length) throw limitError('length');
+    if (length > limits.length) {
+      throw new LiquidLimitError('length', limits.length, position);
+    }
     return encoded;
   });
 }
-
-const invalidUtf8 = () => renderError('Invalid byte sequence in UTF-8');
 
 /** + becomes a space, and nil stays nil. */
 export function urlDecode(input: unknown): unknown {
@@ -455,7 +464,7 @@ export function urlDecode(input: unknown): unknown {
       try {
         return decodeURIComponent(run);
       } catch {
-        throw invalidUtf8();
+        throw new LiquidRenderError('Invalid byte sequence in UTF-8', position);
       }
     });
 }
@@ -463,10 +472,12 @@ export function urlDecode(input: unknown): unknown {
 function encodeBase64(input: unknown): string {
   const text = toText(input);
   // Base64 is longer than the text, so this check spares encoding it.
-  if (isTooLong(text)) throw limitError('length');
+  if (isTooLong(text)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   const bytes = encoder.encode(text);
   if (Math.ceil(bytes.length / 3) * 4 > limits.length) {
-    throw limitError('length');
+    throw new LiquidLimitError('length', limits.length, position);
   }
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
@@ -490,7 +501,7 @@ const utf8 = new TextDecoder('utf-8', { ignoreBOM: true });
 /** Bytes that aren't UTF-8 become U+FFFD. */
 function decodeBase64(text: string): string {
   if (text.length % 4 !== 0 || !PADDED_BASE64.test(text)) {
-    throw renderError('Invalid base64');
+    throw new LiquidRenderError('Invalid base64', position);
   }
   return utf8.decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
 }

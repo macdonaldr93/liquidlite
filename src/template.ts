@@ -68,7 +68,7 @@ function makeTemplate(template: string, settings: Settings): Template {
   const { limits } = settings;
   // Checked first, as tokens and nodes take many times the source's memory.
   if (template.length > limits.length) {
-    throw new LiquidLimitError('length', limits.length, 1, 1);
+    throw new LiquidLimitError('length', limits.length, { line: 1, column: 1 });
   }
   const nodes = withLimits(limits, () => parse(template, settings));
   return (variables?: object | null) => {

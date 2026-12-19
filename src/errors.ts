@@ -28,7 +28,7 @@ export class LiquidError extends Error {
 export const isLiquidError = (value: unknown): boolean =>
   made.has(value as object);
 
-/** Thrown when a template can't be parsed. */
+/** Thrown when a template can't be parsed, at `at`. */
 export class LiquidSyntaxError extends LiquidError {
   // Fields here and below are declared only: each constructor sets them, and
   // a class field would be emitted as code too.
@@ -37,19 +37,18 @@ export class LiquidSyntaxError extends LiquidError {
   /** 1-based; counts UTF-16 code units, as editors do. */
   declare readonly column: number;
 
-  constructor(message: string, line: number, column: number) {
-    super(`${message} at line ${line}, column ${column}`);
+  constructor(message: string, at: { line: number; column: number }) {
+    super(`${message} at line ${at.line}, column ${at.column}`);
     this.name = 'LiquidSyntaxError';
-    this.line = line;
-    this.column = column;
+    this.line = at.line;
+    this.column = at.column;
   }
 }
 
 /**
- * Rendering failed at the tag or output at `line` and `column`: a filter,
- * getter, function, toLiquid or toJSON threw (it becomes `cause`), or Liquid
- * itself raises, as when comparing a number with a string or dividing by
- * zero.
+ * Rendering failed at the tag or output at `at`: a filter, getter, function,
+ * toLiquid or toJSON threw (it becomes `cause`), or Liquid itself raises, as
+ * when comparing a number with a string or dividing by zero.
  */
 export class LiquidRenderError extends LiquidError {
   declare readonly line: number;
@@ -57,20 +56,19 @@ export class LiquidRenderError extends LiquidError {
 
   constructor(
     message: string,
-    line: number,
-    column: number,
+    at: { line: number; column: number },
     options?: { cause?: unknown }
   ) {
-    super(`${message} at line ${line}, column ${column}`, options);
+    super(`${message} at line ${at.line}, column ${at.column}`, options);
     this.name = 'LiquidRenderError';
-    this.line = line;
-    this.column = column;
+    this.line = at.line;
+    this.column = at.column;
   }
 }
 
 /**
  * The template exceeded `limit`, whose value was `max`, at the tag or output
- * at `line` and `column`.
+ * at `at`.
  */
 export class LiquidLimitError extends LiquidError {
   declare readonly limit: keyof Limits;
@@ -78,15 +76,19 @@ export class LiquidLimitError extends LiquidError {
   declare readonly line: number;
   declare readonly column: number;
 
-  constructor(limit: keyof Limits, max: number, line: number, column: number) {
+  constructor(
+    limit: keyof Limits,
+    max: number,
+    at: { line: number; column: number }
+  ) {
     super(
-      `${limit[0].toUpperCase() + limit.slice(1)} exceeded ${max} at line ${line}, column ${column}`
+      `${limit[0].toUpperCase() + limit.slice(1)} exceeded ${max} at line ${at.line}, column ${at.column}`
     );
     this.name = 'LiquidLimitError';
     this.limit = limit;
     this.max = max;
-    this.line = line;
-    this.column = column;
+    this.line = at.line;
+    this.column = at.column;
   }
 }
 

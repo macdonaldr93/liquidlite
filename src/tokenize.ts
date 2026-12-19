@@ -85,11 +85,6 @@ export function tokenize(template: string): Token[] {
   let closerEnd = 0;
   let closerTrims = false;
 
-  function syntaxError(start: number, message: string): LiquidSyntaxError {
-    const { line, column } = lineColumn(template, start);
-    return new LiquidSyntaxError(message, line, column);
-  }
-
   function findTagOpen(from: number): number {
     if (nextTagOpen !== -1 && nextTagOpen < from) {
       nextTagOpen = template.indexOf('{%', from);
@@ -214,14 +209,6 @@ export function tokenize(template: string): Token[] {
     }
   }
 
-  /** Errors name the outermost unclosed block. */
-  function unclosedBlock(nameAt: number, name: string): LiquidSyntaxError {
-    return syntaxError(
-      nameAt,
-      `Tag "${name}" was never closed with {% end${name} %}`
-    );
-  }
-
   function setCloser(close: number, bodyEnd: number): number {
     closerEnd = close + 2;
     closerTrims = template.charCodeAt(close - 1) === 0x2d; /* - */
@@ -276,7 +263,10 @@ export function tokenize(template: string): Token[] {
       outputHitTag ||
       template.charCodeAt(end - 2) !== 0x7d /* } */
     ) {
-      throw unclosedOutput(open);
+      throw new LiquidSyntaxError(
+        `Output ${describeSource(template.slice(open))} was not closed with }}`,
+        lineColumn(template, open)
+      );
     }
     const close = end - 2;
     const trimLeft = template.charCodeAt(open + 2) === 0x2d; /* - */
@@ -304,19 +294,22 @@ export function tokenize(template: string): Token[] {
     });
   }
 
-  function unclosedOutput(open: number): LiquidSyntaxError {
-    return syntaxError(
-      open,
-      `Output ${describeSource(template.slice(open))} was not closed with }}`
-    );
-  }
-
   function readTag(open: number): number {
     const close = template.indexOf('%}', open + 2);
-    if (close === -1) throw unclosedTag(open);
+    if (close === -1) {
+      throw new LiquidSyntaxError(
+        `Tag ${describeSource(template.slice(open))} was not closed with %}`,
+        lineColumn(template, open)
+      );
+    }
     const start = nameStart(open);
     const end = nameEnd(start, true);
-    if (end === start) throw namelessTag(open, close);
+    if (end === start) {
+      throw new LiquidSyntaxError(
+        `Tag ${describeSource(template.slice(open, close + 2))} has no name`,
+        lineColumn(template, open)
+      );
+    }
     const trimRight = template.charCodeAt(close - 1) === 0x2d; /* - */
     if (template.charCodeAt(open + 2) === 0x2d /* - */) trimBefore();
     trimmable = undefined;
@@ -328,7 +321,10 @@ export function tokenize(template: string): Token[] {
     if (isName(start, end, 'comment')) return readComment(start, close);
     if (end - start === 1 && template.charCodeAt(start) === 0x23 /* # */) {
       if (!linesStartWithHash(start + 1, markupEnd)) {
-        throw badInlineComment(open, start, close);
+        throw new LiquidSyntaxError(
+          `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`,
+          lineColumn(template, start)
+        );
       }
       return close + 2;
     }
@@ -347,20 +343,6 @@ export function tokenize(template: string): Token[] {
     });
   }
 
-  function unclosedTag(open: number): LiquidSyntaxError {
-    return syntaxError(
-      open,
-      `Tag ${describeSource(template.slice(open))} was not closed with %}`
-    );
-  }
-
-  function namelessTag(open: number, close: number): LiquidSyntaxError {
-    return syntaxError(
-      open,
-      `Tag ${describeSource(template.slice(open, close + 2))} has no name`
-    );
-  }
-
   /** Pushes the raw body after the raw tag whose name is [start, end). */
   function readRaw(
     start: number,
@@ -369,17 +351,31 @@ export function tokenize(template: string): Token[] {
     close: number
   ): number {
     if (skip(end, markupEnd) !== markupEnd) {
-      throw syntaxError(start, 'Tag "raw" takes no arguments');
+      throw new LiquidSyntaxError(
+        'Tag "raw" takes no arguments',
+        lineColumn(template, start)
+      );
     }
     const bodyEnd = skipRaw(close + 2);
-    if (bodyEnd === -1) throw unclosedBlock(start, 'raw');
+    if (bodyEnd === -1) {
+      throw new LiquidSyntaxError(
+        'Tag "raw" was never closed with {% endraw %}',
+        lineColumn(template, start)
+      );
+    }
     pushText(close + 2, bodyEnd, true);
     trimNext = closerTrims;
     return closerEnd;
   }
 
   function readComment(start: number, close: number): number {
-    if (skipComment(close + 2) === -1) throw unclosedBlock(start, 'comment');
+    // A block left open inside the comment is reported as the comment.
+    if (skipComment(close + 2) === -1) {
+      throw new LiquidSyntaxError(
+        'Tag "comment" was never closed with {% endcomment %}',
+        lineColumn(template, start)
+      );
+    }
     trimNext = closerTrims;
     return closerEnd;
   }
@@ -400,17 +396,6 @@ export function tokenize(template: string): Token[] {
       }
     }
     return true;
-  }
-
-  function badInlineComment(
-    open: number,
-    nameAt: number,
-    close: number
-  ): LiquidSyntaxError {
-    return syntaxError(
-      nameAt,
-      `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`
-    );
   }
 
   let at = 0;

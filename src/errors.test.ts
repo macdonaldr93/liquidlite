@@ -9,9 +9,18 @@ import {
 describe('errors', () => {
   describe.each([
     ['LiquidError', () => new LiquidError('boom')],
-    ['LiquidSyntaxError', () => new LiquidSyntaxError('boom', 1, 1)],
-    ['LiquidRenderError', () => new LiquidRenderError('boom', 1, 1)],
-    ['LiquidLimitError', () => new LiquidLimitError('depth', 100, 1, 1)],
+    [
+      'LiquidSyntaxError',
+      () => new LiquidSyntaxError('boom', { line: 1, column: 1 }),
+    ],
+    [
+      'LiquidRenderError',
+      () => new LiquidRenderError('boom', { line: 1, column: 1 }),
+    ],
+    [
+      'LiquidLimitError',
+      () => new LiquidLimitError('depth', 100, { line: 1, column: 1 }),
+    ],
   ])('%s', (name, create) => {
     it('sets its name and extends LiquidError and Error', () => {
       const error = create();
@@ -23,7 +32,10 @@ describe('errors', () => {
   });
 
   it('LiquidSyntaxError keeps the position and adds it to the message', () => {
-    const error = new LiquidSyntaxError('Unknown tag "foo"', 3, 7);
+    const error = new LiquidSyntaxError('Unknown tag "foo"', {
+      line: 3,
+      column: 7,
+    });
 
     expect(error.line).toBe(3);
     expect(error.column).toBe(7);
@@ -32,7 +44,11 @@ describe('errors', () => {
 
   it('LiquidRenderError keeps the position and the cause', () => {
     const cause = new Error('inner');
-    const error = new LiquidRenderError('Filter "x" threw', 2, 4, { cause });
+    const error = new LiquidRenderError(
+      'Filter "x" threw',
+      { line: 2, column: 4 },
+      { cause }
+    );
 
     expect(error.line).toBe(2);
     expect(error.column).toBe(4);
@@ -41,7 +57,9 @@ describe('errors', () => {
   });
 
   it('LiquidRenderError has no cause unless given one', () => {
-    expect(new LiquidRenderError('boom', 1, 1)).not.toHaveProperty('cause');
+    expect(
+      new LiquidRenderError('boom', { line: 1, column: 1 })
+    ).not.toHaveProperty('cause');
   });
 
   it.each([
@@ -50,7 +68,7 @@ describe('errors', () => {
     ['length', 'Length'],
     ['work', 'Work'],
   ] as const)('LiquidLimitError names the %s limit %s', (limit, human) => {
-    const error = new LiquidLimitError(limit, 1000, 5, 9);
+    const error = new LiquidLimitError(limit, 1000, { line: 5, column: 9 });
 
     expect(error.limit).toBe(limit);
     expect(error.max).toBe(1000);

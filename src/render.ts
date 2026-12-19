@@ -1,4 +1,9 @@
-import { describeSource, LiquidLimitError } from './errors.ts';
+import {
+  describeSource,
+  isLiquidError,
+  LiquidLimitError,
+  LiquidRenderError,
+} from './errors.ts';
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr } from './expression.ts';
 import { join } from './filters/array.ts';
@@ -21,12 +26,10 @@ import {
   addWork,
   compare,
   hasTooManyDigits,
-  renderError,
   lookupPath,
   isBlank,
   isEmpty,
   isTooLong,
-  limitError,
   position,
   loopItems,
   itemUsage,
@@ -197,7 +200,7 @@ function range({ from, to }: RangeExpr, context: Context): Range {
   const start = rangeBound(from, literal, context);
   const end = rangeBound(to, literal, context);
   if (start === undefined || end === undefined) {
-    throw renderError('Range bounds must be integers');
+    throw new LiquidRenderError('Range bounds must be integers', position);
   }
   return new Range(start, end);
 }
@@ -223,13 +226,6 @@ const callAt = ({ template, start }: Call) => lineColumn(template, start);
 /** A custom filter's limit errors point at it, a built-in's at its tag. */
 const filterAt = (call: Call) => (call.custom ? callAt(call) : position);
 
-const filterError = (call: Call, cause: unknown) =>
-  renderError(
-    `Filter ${describeSource(call.name)} threw an error`,
-    cause,
-    callAt(call)
-  );
-
 /**
  * The items of an array join is given, or undefined for anything else. They
  * are read once, so a getter can't give a safe item when they are checked
@@ -237,7 +233,9 @@ const filterError = (call: Call, cause: unknown) =>
  */
 function joinItems(input: unknown): unknown[] | undefined {
   if (!Array.isArray(input)) return undefined;
-  if (input.length > limits.length) throw limitError('length');
+  if (input.length > limits.length) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return Array.from(input as unknown[]);
 }
 
@@ -274,14 +272,13 @@ function applyCustom(call: Call, input: unknown, context: Context): unknown {
     context
   );
   if (isThenable(result)) {
-    throw renderError(
+    throw new LiquidRenderError(
       `Filter ${describeSource(call.name)} returned a promise; filters must be synchronous`,
-      undefined,
       callAt(call)
     );
   }
   if (Array.isArray(result) && addItems(result.length)) {
-    throw limitError('length', callAt(call));
+    throw new LiquidLimitError('length', limits.length, callAt(call));
   }
   return result;
 }
@@ -302,17 +299,22 @@ function filter(call: Call, input: unknown, context: Context): unknown {
         ? isTooLong(value)
         : typeof value === 'bigint' && hasTooManyDigits(value)
     ) {
-      throw limitError('length', filterAt(call));
+      throw new LiquidLimitError('length', limits.length, filterAt(call));
     }
     const readCost = textCost(input);
     const madeCost = Array.isArray(value) ? value.length : textCost(value);
     if (addWork(1 + readCost + madeCost)) {
-      const { line, column } = filterAt(call);
-      throw new LiquidLimitError('work', meter.workLimit, line, column);
+      throw new LiquidLimitError('work', meter.workLimit, filterAt(call));
     }
     return result;
   } catch (cause) {
-    throw filterError(call, cause);
+    throw isLiquidError(cause)
+      ? cause
+      : new LiquidRenderError(
+          `Filter ${describeSource(call.name)} threw an error`,
+          callAt(call),
+          { cause }
+        );
   }
 }
 
@@ -391,7 +393,7 @@ function renderNodes(nodes: Node[], context: Context): string {
       // Counted before appending, like outputs, so text repeated by loops
       // can't build a string longer than the engine can hold.
       if ((context.usage.length += node.length) > limits.length) {
-        throw limitError('length');
+        throw new LiquidLimitError('length', limits.length, position);
       }
       out += node;
     } else if (node.type === 'output') {
@@ -415,12 +417,7 @@ function renderNodes(nodes: Node[], context: Context): string {
 function filtered(node: OutputNode | AssignNode, context: Context): unknown {
   at(node);
   if (++meter.workSpent > meter.workCeiling) {
-    throw new LiquidLimitError(
-      'work',
-      meter.workLimit,
-      position.line,
-      position.column
-    );
+    throw new LiquidLimitError('work', meter.workLimit, position);
   }
   let value = evaluate(node.expr, context);
   for (const call of node.filters) value = filter(call, value, context);
@@ -440,7 +437,7 @@ function renderOutput(node: OutputNode, context: Context): string {
   // Checked before appending, which could otherwise pass the longest string
   // the engine can hold. Escaping checks its input the same way.
   if ((context.usage.length += text.length) > limits.length) {
-    throw limitError('length');
+    throw new LiquidLimitError('length', limits.length, position);
   }
   return text;
 }
@@ -457,12 +454,7 @@ function renderIf(node: IfNode | CaseNode, context: Context): string {
     if (branch.test) {
       at(branch);
       if (++meter.workSpent > meter.workCeiling) {
-        throw new LiquidLimitError(
-          'work',
-          meter.workLimit,
-          position.line,
-          position.column
-        );
+        throw new LiquidLimitError('work', meter.workLimit, position);
       }
       if (truthy(evaluate(branch.test, context)) === branch.negate) continue;
       matched = true;
@@ -482,7 +474,9 @@ function store(
   context: Context
 ): void {
   const text = plain(value);
-  if (typeof text === 'string' && isTooLong(text)) throw limitError('length');
+  if (typeof text === 'string' && isTooLong(text)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   (context.assigns ??= new Map()).set(
     node.name,
     node.safe && typeof value === 'string' ? safe(value) : value
@@ -499,7 +493,9 @@ function loopAttribute(
   const value = evaluatePlain(expr, context);
   if (value == null) return undefined;
   const whole = toInteger(value);
-  if (whole === undefined) throw renderError(`${name} must be an integer`);
+  if (whole === undefined) {
+    throw new LiquidRenderError(`${name} must be an integer`, position);
+  }
   return whole;
 }
 
@@ -538,7 +534,7 @@ function renderFor(node: ForNode, context: Context): string {
   );
   // Reading the bounds and items costs, as can the passes of loops before.
   if (meter.workSpent > meter.workCeiling) {
-    throw new LiquidLimitError('work', meter.workLimit, node.line, node.column);
+    throw new LiquidLimitError('work', meter.workLimit, node);
   }
   // A range too long for a float has Infinity items, which no BigInt holds.
   const count = Math.min(items.length, Number.MAX_VALUE);
@@ -557,7 +553,7 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
   for (let i = 0; i < length; i++) {
     if (++meter.passes > meter.passCeiling) {
       at(node);
-      throw limitError('iterations');
+      throw new LiquidLimitError('iterations', limits.iterations, position);
     }
     // A pass gets its own forloop, which nested loops keep as parentloop.
     const forloop = forloopFor(node.name, i, length, parentloop);

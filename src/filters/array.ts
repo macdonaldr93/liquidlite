@@ -1,3 +1,4 @@
+import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { plain } from '../escape.ts';
 import { limits, meter } from '../limits.ts';
 import { WholeFloat, narrow } from '../numbers.ts';
@@ -7,11 +8,10 @@ import {
   applyCommand,
   equals,
   itemsOf,
-  limitError,
   lookup,
   newBudget,
+  position,
   Range,
-  renderError,
   sortOrder,
   toText,
   truthy,
@@ -21,14 +21,16 @@ import { slice } from './string.ts';
 
 /** Counts a new array's items toward the length limit. */
 function counted<T>(items: T[]): T[] {
-  if (addItems(items.length)) throw limitError('length');
+  if (addItems(items.length)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return items;
 }
 
 /** What propertyOf() gives for an item that has no properties at all. */
 const NO_PROPERTIES = Symbol();
 
-const propertyError = () => renderError("Can't select that property");
+const NO_PROPERTY = "Can't select that property";
 
 const isWhole = (value: unknown): value is number | bigint =>
   Number.isSafeInteger(value) || typeof value === 'bigint';
@@ -73,14 +75,14 @@ function textProperty(text: string, property: unknown): unknown {
     return text.includes(property) ? property : undefined;
   }
   const index = toIndex(property);
-  if (index === undefined) throw propertyError();
+  if (index === undefined) throw new LiquidRenderError(NO_PROPERTY, position);
   const character = slice(text, index);
   return character === '' ? undefined : character;
 }
 
 function bitOf(value: number | bigint, property: unknown): number {
   const index = toIndex(property);
-  if (index === undefined) throw propertyError();
+  if (index === undefined) throw new LiquidRenderError(NO_PROPERTY, position);
   return index < 0 ? 0 : Number((BigInt(value) >> BigInt(index)) & 1n);
 }
 
@@ -146,7 +148,9 @@ export function join(input: unknown, separator: unknown = ' '): string {
   // Checked before joining, so a long result fails before it's built.
   let length = glue.length * Math.max(texts.length - 1, 0);
   for (const text of texts) length += text.length;
-  if (length > limits.length) throw limitError('length');
+  if (length > limits.length) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return texts.join(glue);
 }
 
@@ -249,7 +253,10 @@ export function compact(input: unknown, property: unknown = null): unknown {
 /** Only `input` is flattened; `array` is added as it is. */
 export function concat(input: unknown, array: unknown): unknown[] {
   if (!Array.isArray(array)) {
-    throw renderError('Concat filter requires an array argument');
+    throw new LiquidRenderError(
+      'Concat filter requires an array argument',
+      position
+    );
   }
   return counted([...itemsOf(input), ...(array as unknown[])]);
 }

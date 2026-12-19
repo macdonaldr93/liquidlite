@@ -56,7 +56,6 @@ const INTERNAL_PROPERTIES = [
   'template',
   'templates',
   'type',
-  'unknown',
   'usage',
   'variable',
   'variables',

@@ -1,6 +1,8 @@
 // HTML escaping and safe values. Each test regex has no g flag, because a
 // global regex carries lastIndex from one test() call to the next.
-import { isTooLong, limitError, toText } from './values.ts';
+import { LiquidLimitError } from './errors.ts';
+import { limits } from './limits.ts';
+import { isTooLong, position, toText } from './values.ts';
 
 const SPECIAL = /[&<>"']/;
 const SPECIAL_ALL = /[&<>"']/g;
@@ -83,7 +85,9 @@ export const plain = (value: unknown): unknown =>
 
 /** Escapes & < > " and ', returning `text` itself when none is present. */
 export function escapeHtml(text: string): string {
-  if (isTooLong(text)) throw limitError('length');
+  if (isTooLong(text)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return SPECIAL.test(text) ? text.replace(SPECIAL_ALL, entity) : text;
 }
 
@@ -98,7 +102,9 @@ export const escape = (input: unknown): unknown =>
 export function escapeOnce(input: unknown): unknown {
   if (isSafe(input)) return input;
   const text = toText(input);
-  if (isTooLong(text)) throw limitError('length');
+  if (isTooLong(text)) {
+    throw new LiquidLimitError('length', limits.length, position);
+  }
   return UNESCAPED.test(text) ? text.replace(UNESCAPED_ALL, entity) : text;
 }
 

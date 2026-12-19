@@ -1,6 +1,7 @@
 import {
   describeSource,
   LiquidLimitError,
+  LiquidRenderError,
   LiquidSyntaxError,
 } from './errors.ts';
 import {
@@ -25,8 +26,8 @@ import {
   type Filter,
 } from './filters/index.ts';
 import { limits } from './limits.ts';
-import { isSpace, tokenize, type Token } from './tokenize.ts';
-import { renderError } from './values.ts';
+import { isSpace, lineColumn, tokenize, type Token } from './tokenize.ts';
+import { position } from './values.ts';
 
 /** A position in the template, for errors raised while rendering. */
 interface At {
@@ -219,7 +220,6 @@ interface Binder {
   template: string;
   escape: boolean;
   filters: FilterTable | undefined;
-  unknown: (call: FilterCall) => LiquidSyntaxError;
 }
 
 /**
@@ -227,9 +227,14 @@ interface Binder {
  * bound to a failing filter, so the error comes only if the output renders.
  */
 function builtIn(call: FilterCall, binder: Binder): Filter {
-  const { name, args, keywords } = call;
+  const { name, args, keywords, start } = call;
   const fn = filters[name];
-  if (!fn) throw binder.unknown(call);
+  if (!fn) {
+    throw new LiquidSyntaxError(
+      `Unknown filter ${describeSource(name)}`,
+      lineColumn(binder.template, start)
+    );
+  }
   const min = fn.length - 1;
   const message = wrongArguments(
     name,
@@ -239,7 +244,7 @@ function builtIn(call: FilterCall, binder: Binder): Filter {
   );
   if (message === undefined) return fn;
   return () => {
-    throw renderError(message);
+    throw new LiquidRenderError(message, position);
   };
 }
 
@@ -265,8 +270,8 @@ function bindFilter(call: FilterCall, binder: Binder): Call {
 }
 
 /**
- * Binds an output's filters, calling `unknown` for one that doesn't exist,
- * and decides whether its result is escaped: see ESCAPING.
+ * Binds an output's filters, throwing for one that doesn't exist, and
+ * decides whether its result is escaped: see ESCAPING.
  */
 function bindFilters(
   output: Output,
@@ -330,9 +335,6 @@ export function parse(
     column = offset - lineStart + 1;
   }
 
-  const syntaxError = (at: At, message: string) =>
-    new LiquidSyntaxError(message, at.line, at.column);
-
   function appendText({ value, raw }: TextToken): void {
     body.push(value);
     if (open?.blank === true && (raw || !isBlankText(value))) {
@@ -340,20 +342,7 @@ export function parse(
     }
   }
 
-  function unknownFilter({ name, start }: FilterCall): LiquidSyntaxError {
-    locate(start);
-    return syntaxError(
-      { line, column },
-      `Unknown filter ${describeSource(name)}`
-    );
-  }
-
-  const binder: Binder = {
-    template,
-    escape,
-    filters: custom,
-    unknown: unknownFilter,
-  };
+  const binder: Binder = { template, escape, filters: custom };
 
   function appendOutput({ offset, end }: OutputToken): void {
     const output = parseOutput(template, offset, end, locals);
@@ -423,13 +412,15 @@ export function parse(
       return;
     }
     const standalone = STANDALONE.get(name);
-    if (!standalone) throw tagError(name);
+    if (!standalone) {
+      throw new LiquidSyntaxError(badTagMessage(name), { line, column });
+    }
     standalone(tag);
   }
 
   function openBlock(block: Block, tag: TagToken): void {
     if (stack.length >= limits.depth) {
-      throw new LiquidLimitError('depth', limits.depth, line, column);
+      throw new LiquidLimitError('depth', limits.depth, { line, column });
     }
     block.open(tag, block);
   }
@@ -561,7 +552,9 @@ export function parse(
   /** A loop takes one else, which is outside its scope. */
   function addLoopElse(open: OpenBlock, { name }: TagToken): void {
     const node = open.node as ForNode;
-    if (node.else) throw tagError(name);
+    if (node.else) {
+      throw new LiquidSyntaxError(badTagMessage(name), { line, column });
+    }
     node.else = body;
     updateLocals();
   }
@@ -615,8 +608,9 @@ export function parse(
     return tags.length > 0 ? `${tags.join(', ')} or ${last}` : last;
   }
 
-  function tagError(name: string): LiquidSyntaxError {
-    const message = UNSUPPORTED.includes(name)
+  /** Why the tag `name` can't stand here. */
+  const badTagMessage = (name: string): string =>
+    UNSUPPORTED.includes(name)
       ? `Tag ${describeSource(name)} is not supported`
       : name === 'else' ||
           name === 'elsif' ||
@@ -624,14 +618,6 @@ export function parse(
           name.startsWith('end')
         ? `Unexpected tag ${describeSource(name)}, ${open ? `expected ${expectedTags(open, name.startsWith('end'))}` : 'no block is open'}`
         : `Unknown tag ${describeSource(name)}`;
-    return syntaxError({ line, column }, message);
-  }
-
-  const unclosedBlock = (open: OpenBlock) =>
-    syntaxError(
-      open,
-      `Tag "${open.name}" was never closed with {% end${open.name} %}`
-    );
 
   for (const token of tokenize(template)) {
     if (token.type === 'text') {
@@ -642,6 +628,11 @@ export function parse(
     if (token.type === 'output') appendOutput(token);
     else parseTag(token);
   }
-  if (open) throw unclosedBlock(open);
+  if (open) {
+    throw new LiquidSyntaxError(
+      `Tag "${open.name}" was never closed with {% end${open.name} %}`,
+      open
+    );
+  }
   return root;
 }

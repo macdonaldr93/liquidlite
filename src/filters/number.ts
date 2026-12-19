@@ -13,9 +13,9 @@ import {
   type Integer,
   type Operator,
 } from '../numbers.ts';
-import { LiquidLimitError } from '../errors.ts';
+import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { meter } from '../limits.ts';
-import { addWork, position, renderError } from '../values.ts';
+import { addWork, position } from '../values.ts';
 
 type Operand = ReturnType<typeof toNumber>;
 
@@ -39,10 +39,9 @@ const asFloat = (value: Operand): number =>
 const asResult = (value: Operand): unknown =>
   value instanceof Decimal ? toFloat(floatOf(value)) : value;
 
-const divisionByZero = () => renderError('Divided by 0');
+const DIVIDED_BY_ZERO = 'Divided by 0';
 
-const nonFiniteError = () =>
-  renderError("Infinity and NaN can't be rounded to an integer");
+const NOT_FINITE = "Infinity and NaN can't be rounded to an integer";
 
 /** An operand's size in 64-bit words. */
 function words(value: Operand): number {
@@ -70,16 +69,15 @@ function arithmetic(input: unknown, operand: unknown, op: Operator): unknown {
   const b = toNumber(operand);
   // Checked first, so one huge product fails before it is worked out.
   if (addWork(mathCost(a, b, op))) {
-    throw new LiquidLimitError(
-      'work',
-      meter.workLimit,
-      position.line,
-      position.column
-    );
+    throw new LiquidLimitError('work', meter.workLimit, position);
   }
-  if (op === '%' && isZero(b)) throw divisionByZero();
+  if (op === '%' && isZero(b)) {
+    throw new LiquidRenderError(DIVIDED_BY_ZERO, position);
+  }
   if (isInteger(a) && isInteger(b)) {
-    if (op === '/' && b === 0) throw divisionByZero();
+    if (op === '/' && b === 0) {
+      throw new LiquidRenderError(DIVIDED_BY_ZERO, position);
+    }
     return calculate(a, b, op);
   }
   // These have no exact form, so they follow the float rules: dividing by
@@ -144,11 +142,12 @@ const MAX_PLACES = 2 ** 31;
 
 function placesOf(places: unknown): number {
   const value = toNumber(places);
-  if (isNonFinite(value)) throw nonFiniteError();
+  if (isNonFinite(value)) throw new LiquidRenderError(NOT_FINITE, position);
   const count = Math.trunc(asFloat(value));
   if (count < -MAX_PLACES || count >= MAX_PLACES) {
-    throw renderError(
-      `Decimal places must be from ${-MAX_PLACES} to ${MAX_PLACES - 1}`
+    throw new LiquidRenderError(
+      `Decimal places must be from ${-MAX_PLACES} to ${MAX_PLACES - 1}`,
+      position
     );
   }
   return count;
@@ -160,7 +159,7 @@ export function round(input: unknown, places: unknown = 0): unknown {
   const count = placesOf(places);
   if (isNonFinite(value)) {
     if (count > 0) return value;
-    throw nonFiniteError();
+    throw new LiquidRenderError(NOT_FINITE, position);
   }
   const rounded = roundDecimal(asDecimal(value), count);
   return value instanceof Decimal && count > 0
@@ -170,7 +169,7 @@ export function round(input: unknown, places: unknown = 0): unknown {
 
 function toWhole(input: unknown, ceiling: boolean): Integer {
   const value = toNumber(input);
-  if (isNonFinite(value)) throw nonFiniteError();
+  if (isNonFinite(value)) throw new LiquidRenderError(NOT_FINITE, position);
   if (!(value instanceof Decimal)) return value;
   const { digits, scale } = value;
   if (scale <= 0) return integerOf(value);

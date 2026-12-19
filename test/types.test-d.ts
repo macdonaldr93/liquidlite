@@ -153,4 +153,20 @@ describe('the other exports', () => {
       Partial<Limits> | undefined
     >();
   });
+
+  it('types where each error happened as one { line, column }', () => {
+    interface At {
+      line: number;
+      column: number;
+    }
+    expectTypeOf(library.LiquidSyntaxError).constructorParameters.toEqualTypeOf<
+      [message: string, at: At]
+    >();
+    expectTypeOf(library.LiquidRenderError).constructorParameters.toEqualTypeOf<
+      [message: string, at: At, options?: { cause?: unknown }]
+    >();
+    expectTypeOf(library.LiquidLimitError).constructorParameters.toEqualTypeOf<
+      [limit: keyof Limits, max: number, at: At]
+    >();
+  });
 });
