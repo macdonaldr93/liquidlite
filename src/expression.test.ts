@@ -172,7 +172,7 @@ describe('parseOutput()', () => {
 
     it('reads a bare bracket as the root', () => {
       expect(expr('["a"]')).toEqual(path('a'));
-      expect(expr('[k].b')).toEqual(path(path('k'), 'b'));
+      expect(expr('[k].b')).toEqual({ ...path(path('k'), 'b'), names: [] });
     });
   });
 
@@ -488,21 +488,39 @@ describe('parseFor()', () => {
     );
   });
 
-  it('reads the names enclosing loops set as locals', () => {
+  it('reads the names enclosing loops set as locals at their slots', () => {
     const source = 'x in a.b';
-    expect(parseFor(source, 0, source.length, ['a']).collection).toEqual({
+    const names = ['forloop', 'a'];
+    expect(parseFor(source, 0, source.length, names).collection).toEqual({
       kind: 'local',
       root: 'a',
+      slot: 1,
+      names,
       keys: ['b'],
     });
-    expect(parseOutput('{{ ["a"] }}', 3, 8, ['a']).expr).toEqual({
+    expect(parseOutput('{{ ["a"] }}', 3, 8, names).expr).toEqual({
       kind: 'local',
       root: 'a',
+      slot: 1,
+      names,
       keys: [],
     });
-    expect(parseOutput('{{ [a] }}', 3, 6, ['a']).expr).toEqual(
-      path({ kind: 'local', root: 'a', keys: [] })
-    );
+    expect(parseOutput('{{ [a] }}', 3, 6, names).expr).toEqual({
+      ...path({ kind: 'local', root: 'a', slot: 1, names, keys: [] }),
+      names,
+    });
+  });
+
+  it('reads a name at its innermost slot', () => {
+    const names = ['forloop', 'a', 'forloop', 'a'];
+    expect(parseOutput('{{ a }}', 3, 4, names).expr).toMatchObject({
+      kind: 'local',
+      slot: 3,
+    });
+    expect(parseOutput('{{ forloop }}', 3, 10, names).expr).toMatchObject({
+      kind: 'local',
+      slot: 2,
+    });
   });
 
   it('names the loop by its markup without spaces', () => {

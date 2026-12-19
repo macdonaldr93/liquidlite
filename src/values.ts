@@ -289,7 +289,8 @@ export function lookup(
 /**
  * Looks up a variable: `root` in `scope`, then each key in turn, as lookup()
  * does. `evaluate` gives the value of a computed key, given `context`.
- * `plainScope` says the caller has found `scope` to be a plain object.
+ * `plainScope` says the caller has found `scope` to be a plain object, or
+ * the loop slots, whose own key `root` is then read whatever its type.
  */
 export function lookupPath<C>(
   scope: object,
@@ -306,18 +307,20 @@ export function lookupPath<C>(
   let plain = plainScope;
   for (let i = -1; i < keys.length; i++) {
     const key = i < 0 ? root : keys[i];
-    if (typeof key !== 'string') {
+    if (typeof key !== 'string' && !(i < 0 && plainScope)) {
       value = lookupKey(value, key, i < 0, evaluate, context);
       plain = false;
       continue;
     }
+    // A name, or the index of a loop slot, read as a name is.
+    const name = key as string;
     try {
       if (!plain && !isPlainObject(value)) {
-        value = mapEntry(value, key);
+        value = mapEntry(value, name);
         continue;
       }
       const object = value as Record<string, unknown>;
-      const found = Object.hasOwn(object, key) ? object[key] : undefined;
+      const found = Object.hasOwn(object, name) ? object[name] : undefined;
       plain = !Array.isArray(found) && isPlainObject(found);
       value = plain ? found : classifyFound(found, object);
     } catch (cause) {

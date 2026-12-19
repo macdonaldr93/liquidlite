@@ -97,6 +97,8 @@ export interface IfNode {
 /** A for loop: `body` renders once per item, or `else` when there are none. */
 export interface ForNode extends ForMarkup, At {
   type: 'for';
+  /** The loop slot of its forloop; its variable takes the next. */
+  slot: number;
   body: Node[];
   else: Node[] | undefined;
 }
@@ -310,7 +312,7 @@ export function parse(
   // Open blocks live here rather than on the call stack, so parsing never
   // recurses.
   const stack: OpenBlock[] = [];
-  /** What enclosing loop bodies set: their variables and forloop. */
+  /** The names of the loop slots enclosing loop bodies set. */
   let locals: string[] = [];
   /** The innermost open block. */
   let open: OpenBlock | undefined;
@@ -465,6 +467,7 @@ export function parse(
       // Parsed before the loop opens, so its collection can't see its own
       // variable.
       ...parseFor(template, offset, end, locals),
+      slot: locals.length,
       body: [],
       else: undefined,
       line,
@@ -490,12 +493,16 @@ export function parse(
     enterBlock(tag, block, node, node.body);
   }
 
-  /** Collects the names set inside the open loop bodies. */
+  /**
+   * Names the slots of the open loop bodies. A new array each time, as
+   * expressions keep the one they were parsed with.
+   */
   function updateLocals(): void {
     locals = [];
     for (const { node } of stack) {
       if (node.type === 'for' && node.else === undefined) {
-        locals.push(node.variable, 'forloop');
+        // The variable comes last, so one named forloop hides the forloop.
+        locals.push('forloop', node.variable);
       }
     }
   }

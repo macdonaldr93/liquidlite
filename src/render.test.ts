@@ -1016,6 +1016,29 @@ describe('render()', () => {
       expect(renderTemplate(template, { a: 10n })).toBe('none');
     });
 
+    it('calls a function item with the loop variables in scope as this', () => {
+      const receivers: Record<string, unknown>[] = [];
+      function item(this: Record<string, unknown>) {
+        receivers.push({ ...this });
+        expect(Object.getPrototypeOf(this)).toBeNull();
+        return 'v';
+      }
+      const template =
+        '{% for a in xs %}{% for b in ys %}{{ b }}{{ [k] }}{% endfor %}{% endfor %}';
+      expect(renderTemplate(template, { xs: [1], ys: [item], k: 'b' })).toBe(
+        'vv'
+      );
+      expect(receivers).toHaveLength(2);
+      for (const receiver of receivers) {
+        expect(Object.keys(receiver)).toEqual(['forloop', 'a', 'b']);
+        expect(receiver).toMatchObject({
+          a: 1,
+          b: item,
+          forloop: { index: 1 },
+        });
+      }
+    });
+
     it('reads collections through own properties only', () => {
       const template =
         '{% for x in constructor %}{{ x }}{% else %}none{% endfor %}';
@@ -1047,6 +1070,24 @@ describe('render()', () => {
           x: 'out',
         })
       ).toBe('12');
+    });
+
+    it('gives a nested loop of the same name its own variable and forloop', () => {
+      expect(
+        renderTemplate(
+          '{% for x in a %}{{ x }}{{ forloop.index }}{% for x in b %}({{ x }}{{ forloop.index }}{{ [n] }}){% endfor %}{{ x }}{{ forloop.index }}{{ [n] }};{% endfor %}{{ x }}',
+          { a: [1, 2], b: ['p', 'q'], n: 'x', x: 'out' }
+        )
+      ).toBe('11(p1p)(q2q)111;22(p1p)(q2q)222;out');
+    });
+
+    it('lets a variable named forloop hide the forloop', () => {
+      expect(
+        renderTemplate(
+          '{% for forloop in a %}{{ forloop }}{{ ["forloop"] }}{% endfor %}',
+          { a: ['x'] }
+        )
+      ).toBe('xx');
     });
 
     it('keeps parentloop as the outer forloop', () => {

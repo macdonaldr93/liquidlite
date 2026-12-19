@@ -408,10 +408,17 @@ describe('parse()', () => {
       expect(node).toEqual({
         type: 'for',
         ...parseFor(template, 7, 22),
+        slot: 0,
         body: [
           {
             ...outputNode(parse('{{ x }}', { escape: false })[0]),
-            expr: { kind: 'local', root: 'x', keys: [] },
+            expr: {
+              kind: 'local',
+              root: 'x',
+              slot: 1,
+              names: ['forloop', 'x'],
+              keys: [],
+            },
             column: 26,
           },
         ],

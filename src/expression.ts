@@ -18,10 +18,23 @@ export type Expr =
   | { kind: 'predicate'; name: 'empty' | 'blank' }
   | { kind: 'range'; from: Expr; to: Expr }
   // A bracketed root such as `[name]` is an Expr unless it is a string
-  // literal.
-  | { kind: 'path'; root: string | Expr; keys: Key[] }
-  // A path whose root is a loop variable or forloop of an enclosing loop.
-  | { kind: 'local'; root: string; keys: Key[] }
+  // literal. It keeps the names of the loop slots in scope, as the name it
+  // gives may be one.
+  | {
+      kind: 'path';
+      root: string | Expr;
+      keys: Key[];
+      names?: readonly string[];
+    }
+  // A path whose root is a loop variable or forloop of an enclosing loop,
+  // read from slot `slot` of the loops' values. `names` names every slot.
+  | {
+      kind: 'local';
+      root: string;
+      slot: number;
+      names: readonly string[];
+      keys: Key[];
+    }
   | { kind: 'compare'; op: CompareOp; left: Expr; right: Expr }
   // Folded from the right without precedence: `a and b or c` is
   // `a and (b or c)`.
@@ -97,7 +110,8 @@ let pos = 0;
 let last = 0;
 // Brackets and parentheses open around the current token.
 let depth = 0;
-// Loop variables and forloop in scope at this markup.
+// The names of the loop slots in scope at this markup: each enclosing loop's
+// forloop, then its variable.
 let locals: readonly string[] = [];
 
 const isDigit = (code: number) => code >= 0x30 && code <= 0x39;
@@ -321,9 +335,13 @@ function path(): Expr {
     else if (type === 0x5b /* [ */) keys.push(key(bracketed()));
     else break;
   }
-  return typeof root === 'string' && locals.includes(root)
-    ? { kind: 'local', root, keys }
-    : { kind: 'path', root, keys };
+  if (typeof root !== 'string')
+    return { kind: 'path', root, keys, names: locals };
+  // The last slot of a name is the innermost loop's.
+  const slot = locals.lastIndexOf(root);
+  return slot < 0
+    ? { kind: 'path', root, keys }
+    : { kind: 'local', root, slot, names: locals, keys };
 }
 
 /**

@@ -5,7 +5,7 @@ import {
   LiquidRenderError,
 } from './errors.ts';
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
-import type { Expr } from './expression.ts';
+import type { Expr, Key } from './expression.ts';
 import { join } from './filters/array.ts';
 import { limits, meter } from './limits.ts';
 import { calculate, leadingInteger, toInteger } from './numbers.ts';
@@ -49,12 +49,12 @@ interface Context {
   /** Whether `variables` is a plain object, found once per render. */
   plainVariables: boolean;
   /**
-   * Loop variables and forloop, looked up before `variables`. Null-prototype,
-   * so `in` sees only what loops set.
+   * Each enclosing loop's forloop and variable, at the slots parsing gave
+   * them, looked up before `variables`.
    */
-  locals: Record<string, unknown>;
+  slots: unknown[];
   /**
-   * What assign and capture set, looked up after `locals` and before
+   * What assign and capture set, looked up after loop slots and before
    * `variables`. A Map, so no name reaches a prototype, and made by the first
    * assign or capture, so lookups in templates without one skip it.
    */
@@ -100,21 +100,10 @@ function at(node: { line: number; column: number }): void {
   position.column = node.column;
 }
 
-/**
- * Where a path's root is looked up. Loop variables are known while parsing,
- * and always set inside their loop. Anything else, or a computed name, may
- * have been assigned.
- */
-function scopeOf(
-  kind: 'local' | 'path',
-  named: boolean,
-  name: unknown,
-  context: Context
-): object {
-  const { locals, assigns, variables } = context;
-  if (kind === 'local') return locals;
+/** Where a root that isn't a loop slot is looked up. */
+function scopeOf(name: unknown, context: Context): object {
+  const { assigns, variables } = context;
   if (typeof name !== 'string') return variables;
-  if (!named && name in locals) return locals;
   return assigns?.has(name) === true ? assigns : variables;
 }
 
@@ -137,15 +126,61 @@ function evaluate(expr: Expr, context: Context): unknown {
   }
 }
 
-function evaluatePath({ kind, root, keys }: PathExpr, context: Context) {
+/**
+ * Loop slots are found while parsing, and always set inside their loop. A
+ * computed name may name one, or anything else, which may have been
+ * assigned.
+ */
+function evaluatePath(expr: PathExpr, context: Context): unknown {
+  if (expr.kind === 'local') {
+    return lookupSlot(expr.names, expr.slot, expr.keys, context);
+  }
+  const { root, keys, names } = expr;
   const name = typeof root === 'string' ? root : evaluatePlain(root, context);
-  const scope = scopeOf(kind, typeof root === 'string', name, context);
-  // locals is made plain; assigns is a Map.
+  if (names !== undefined && typeof name === 'string') {
+    const slot = names.lastIndexOf(name);
+    if (slot >= 0) return lookupSlot(names, slot, keys, context);
+  }
+  const scope = scopeOf(name, context);
+  // Only a name is read as an own key; assigns is a Map.
   const plainScope =
-    scope === context.variables
-      ? context.plainVariables
-      : scope === context.locals;
+    typeof name === 'string' &&
+    scope === context.variables &&
+    context.plainVariables;
   return lookupPath(scope, name, keys, evaluatePlain, context, plainScope);
+}
+
+/**
+ * A function in a slot is called, as a function in an object is called with
+ * its owner, with the loop values in scope by name as `this`: never the slots
+ * themselves.
+ */
+function lookupSlot(
+  names: readonly string[],
+  slot: number,
+  keys: Key[],
+  context: Context
+): unknown {
+  const { slots } = context;
+  return typeof slots[slot] === 'function'
+    ? lookupPath(
+        loopScope(names, slots),
+        names[slot],
+        keys,
+        evaluatePlain,
+        context,
+        true
+      )
+    : lookupPath(slots, slot, keys, evaluatePlain, context, true);
+}
+
+/** The loop values in scope by name, the innermost of a name winning. */
+function loopScope(names: readonly string[], slots: unknown[]): object {
+  const scope = Object.create(null) as Record<string, unknown>;
+  names.forEach((name, slot) => {
+    scope[name] = slots[slot];
+  });
+  return scope;
 }
 
 /** A loop rather than recursion: chains can be as long as the template. */
@@ -513,18 +548,6 @@ const loopOffset = (node: ForNode, context: Context): number | bigint =>
     ? (context.resumeAt[node.name] ?? 0)
     : (loopAttribute(node.offset, 'Offset', context) ?? 0);
 
-/** Puts back what `key` held in `locals` before a loop set it. */
-function restore(
-  locals: Record<string, unknown>,
-  key: string,
-  had: boolean,
-  value: unknown
-): void {
-  if (had) locals[key] = value;
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- locals is a null-prototype map
-  else delete locals[key];
-}
-
 function renderFor(node: ForNode, context: Context): string {
   at(node);
   const from = loopOffset(node, context);
@@ -554,8 +577,8 @@ function renderFor(node: ForNode, context: Context): string {
 /** Renders the body once per item, until a break. */
 function renderPasses(node: ForNode, items: Items, context: Context): string {
   const { length } = items;
-  const { locals, forloop: parentloop } = context;
-  const outer = shadowLocals(locals, node.variable);
+  const { slot } = node;
+  const { slots, forloop: parentloop } = context;
   const firstPass = meter.passes;
   let out = '';
   for (let i = 0; i < length; i++) {
@@ -565,8 +588,8 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
     }
     // A pass gets its own forloop, which nested loops keep as parentloop.
     const forloop = forloopFor(node.name, i, length, parentloop);
-    context.forloop = locals.forloop = forloop;
-    locals[node.variable] = items.at(i);
+    context.forloop = slots[slot] = forloop;
+    slots[slot + 1] = items.at(i);
     out += renderNodes(node.body, context);
     const { interrupt } = context;
     context.interrupt = undefined;
@@ -576,8 +599,9 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
   // than pass by pass, which costs loops measurably. Iterations caps the
   // passes until then.
   meter.workSpent += meter.passes - firstPass;
+  // Slots need no restoring: once the loop ends, only slots before its own
+  // are read.
   context.forloop = parentloop;
-  restoreLocals(locals, node.variable, outer);
   return out;
 }
 
@@ -597,37 +621,6 @@ const forloopFor = (
   rindex: length - index,
   rindex0: length - index - 1,
 });
-
-/**
- * What a loop's variable and forloop held in `locals` before it set them.
- * Saved and restored around the loop rather than through a callback, which
- * costs loops measurably.
- */
-interface Shadowed {
-  hadVariable: boolean;
-  variable: unknown;
-  hadForloop: boolean;
-  forloop: unknown;
-}
-
-const shadowLocals = (
-  locals: Record<string, unknown>,
-  variable: string
-): Shadowed => ({
-  hadVariable: variable in locals,
-  variable: locals[variable],
-  hadForloop: 'forloop' in locals,
-  forloop: locals.forloop,
-});
-
-function restoreLocals(
-  locals: Record<string, unknown>,
-  variable: string,
-  outer: Shadowed
-): void {
-  restore(locals, 'forloop', outer.hadForloop, outer.forloop);
-  restore(locals, variable, outer.hadVariable, outer.variable);
-}
 
 /**
  * Checked once per render rather than on every lookup, which costs renders
@@ -682,7 +675,7 @@ export function render(nodes: Node[], variables: object): string {
     return renderNodes(nodes, {
       variables,
       plainVariables: isPlainScope(variables),
-      locals: Object.create(null) as Record<string, unknown>,
+      slots: [],
       assigns: undefined,
       usage: { length: 0 },
       forloop: undefined,
