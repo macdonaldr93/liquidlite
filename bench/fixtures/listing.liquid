@@ -1,0 +1,26 @@
+<section class="collection" data-collection="{{ collection.handle }}">
+  <h1>{{ collection.title }}</h1>
+  <p class="collection__count">{{ collection.products.size }} products</p>
+  <ul class="grid">
+  {% for product in collection.products %}
+    <li class="grid__item{% if forloop.first %} grid__item--first{% endif %}{% if forloop.last %} grid__item--last{% endif %}" data-index="{{ forloop.index }}">
+      <a href="/products/{{ product.handle }}">{{ product.title }}</a>
+      <span class="vendor">{{ product.vendor }}</span>
+      {% if product.available %}
+        {% if product.on_sale %}
+      <span class="price price--sale">{{ product.price }} <s>{{ product.compare_at_price }}</s></span>
+        {% else %}
+      <span class="price">{{ product.price }}</span>
+        {% endif %}
+        {% if product.inventory < 3 %}
+      <span class="badge">Only {{ product.inventory }} left</span>
+        {% endif %}
+      {% else %}
+      <span class="badge badge--sold-out">Sold out</span>
+      {% endif %}
+      {% for tag in product.tags %}{% if forloop.first %}<span class="tags">{% endif %}{{ tag }}{% unless forloop.last %}, {% endunless %}{% if forloop.last %}</span>{% endif %}{% endfor %}
+      <small>{{ forloop.index }} of {{ forloop.length }}</small>
+    </li>
+  {% endfor %}
+  </ul>
+</section>

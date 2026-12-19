@@ -1,0 +1,46 @@
+<article class="product-card" data-id="{{ product.id }}" data-handle="{{ product.handle | downcase }}">
+  <a href="/products/{{ product.handle }}">
+    <img src="{{ product.image.src }}" alt="{{ product.image.alt | default: product.title }}" width="{{ product.image.width }}" height="{{ product.image.height }}">
+  </a>
+  <h3 class="product-card__title">{{ product.title | truncate: 40 }}</h3>
+  <p class="product-card__vendor">By {{ product.vendor | upcase }}</p>
+  {% if product.available %}
+  <p class="product-card__price">
+    {{ product.price }}
+    {% if product.compare_at_cents > product.price_cents %}
+    <s class="product-card__compare">{{ product.compare_at_price }}</s>
+    <span class="badge badge--sale">Save {{ product.compare_at_cents | minus: product.price_cents | times: 100 | divided_by: product.compare_at_cents }}%</span>
+    {% endif %}
+  </p>
+  {% if product.inventory < 5 %}
+  <p class="product-card__low-stock">Only {{ product.inventory }} left!</p>
+  {% elsif product.inventory < 20 %}
+  <p class="product-card__in-stock">In stock</p>
+  {% else %}
+  <p class="product-card__in-stock">In stock, ships today</p>
+  {% endif %}
+  {% else %}
+  <p class="product-card__sold-out">Sold out</p>
+  {% endif %}
+  {% unless product.reviews_count == 0 %}
+  <p class="rating" title="{{ product.rating }} out of 5">{{ product.rating }} stars from {{ product.reviews_count }} reviews</p>
+  {% endunless %}
+  {% if customer %}
+  <p class="greeting">Hi {{ customer.first_name | capitalize }},
+    {% if customer.tier == "gold" %}
+    you get free shipping on this order.
+    {% elsif customer.orders_count >= 10 %}
+    thanks for being a loyal customer ({{ customer.orders_count }} orders).
+    {% endif %}
+  </p>
+  {% else %}
+  <p class="greeting"><a href="/account/login">Sign in</a> for member prices.</p>
+  {% endif %}
+  {% if product.tags.size > 0 %}
+  <ul class="tags">{% for tag in product.tags %}<li>{{ tag }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p class="product-card__summary">{{ product.description | strip_html | truncatewords: 12 }}</p>
+  <footer>
+    <small>Ships from {{ shop.name }} in {{ shop.country }}. {{ product.options.size }} options, {{ product.variants_count | plus: 1 }} variants.</small>
+  </footer>
+</article>

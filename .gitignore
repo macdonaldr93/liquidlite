@@ -8,6 +8,8 @@ node_modules/
 # Shopify golden harness (bundler installs)
 scripts/shopify/vendor/
 scripts/shopify/.bundle/
+bench/ruby/vendor/
+bench/ruby/.bundle/
 
 # Build output
 dist/

@@ -15,6 +15,8 @@
 package-lock.json          linguist-generated=true -diff
 test/shopify/expected/** linguist-generated=true -diff
 scripts/shopify/Gemfile.lock linguist-generated=true -diff
+bench/ruby/Gemfile.lock linguist-generated=true -diff
+bench/fixtures/*.shopify.html linguist-generated=true -diff
 
 # Documentation
 docs/**     linguist-documentation

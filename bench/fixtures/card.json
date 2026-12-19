@@ -1,0 +1,32 @@
+{
+  "product": {
+    "id": 7301,
+    "handle": "Stoneware-Mug-Speckled",
+    "title": "Stoneware Mug, Speckled Glaze \"Morning\" Edition, 12 oz",
+    "vendor": "Bloom & Kiln",
+    "image": {
+      "src": "/cdn/shop/products/mug-speckled_400x.jpg",
+      "alt": "",
+      "width": 400,
+      "height": 400
+    },
+    "available": true,
+    "price": "$24.00",
+    "price_cents": 2400,
+    "compare_at_price": "$32.00",
+    "compare_at_cents": 3200,
+    "inventory": 3,
+    "rating": 4.7,
+    "reviews_count": 128,
+    "tags": ["kitchen", "gift ideas", "handmade", "new & noteworthy"],
+    "description": "<p>Thrown by hand in small batches, each mug is <strong>slightly different</strong>. Dishwasher safe; microwave safe. Holds 12 oz of coffee, tea or soup.</p>",
+    "options": ["Glaze", "Size"],
+    "variants_count": 5
+  },
+  "customer": {
+    "first_name": "o'brien",
+    "tier": "silver",
+    "orders_count": 14
+  },
+  "shop": { "name": "Bloombug Goods", "country": "Canada" }
+}

@@ -1,0 +1,25 @@
+{
+  "shop": {
+    "name": "Bloombug Goods",
+    "email": "hello@bloombug.example",
+    "city": "Toronto",
+    "country": "Canada",
+    "timezone": "Eastern Time",
+    "address": "12 Pottery Lane, Toronto ON M5V 2T6",
+    "staff_count": 6
+  },
+  "policy": {
+    "updated": "March 1, 2026",
+    "busy_days": 5,
+    "domestic_days": "2 to 6",
+    "free_over": "$100",
+    "return_days": 30,
+    "hold_days": 14
+  },
+  "customer": {
+    "first_name": "Sam",
+    "email": "sam@example.com",
+    "country": "United Kingdom"
+  },
+  "order": { "name": "#10342" }
+}

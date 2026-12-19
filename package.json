@@ -60,7 +60,9 @@
     "size": "size-limit",
     "shopify:golden": "node scripts/shopify/batch.mjs",
     "shopify:fuzz": "node scripts/shopify/fuzz.mjs",
-    "check:package": "publint --pack npm && attw --pack . --profile node16"
+    "check:package": "publint --pack npm && attw --pack . --profile node16",
+    "bench": "npm run build && vitest bench --run --config vitest.bench.config.ts",
+    "bench:ruby": "node bench/ruby/run.mjs"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.5",

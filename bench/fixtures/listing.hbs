@@ -1,0 +1,26 @@
+<section class="collection" data-collection="{{collection.handle}}">
+  <h1>{{collection.title}}</h1>
+  <p class="collection__count">{{collection.products.length}} products</p>
+  <ul class="grid">
+  {{#each collection.products}}
+    <li class="grid__item{{#if @first}} grid__item--first{{/if}}{{#if @last}} grid__item--last{{/if}}" data-index="{{plus @index 1}}">
+      <a href="/products/{{handle}}">{{title}}</a>
+      <span class="vendor">{{vendor}}</span>
+      {{#if available}}
+        {{#if on_sale}}
+      <span class="price price--sale">{{price}} <s>{{compare_at_price}}</s></span>
+        {{else}}
+      <span class="price">{{price}}</span>
+        {{/if}}
+        {{#if (lt inventory 3)}}
+      <span class="badge">Only {{inventory}} left</span>
+        {{/if}}
+      {{else}}
+      <span class="badge badge--sold-out">Sold out</span>
+      {{/if}}
+      {{#each tags}}{{#if @first}}<span class="tags">{{/if}}{{this}}{{#unless @last}}, {{/unless}}{{#if @last}}</span>{{/if}}{{/each}}
+      <small>{{plus @index 1}} of {{../collection.products.length}}</small>
+    </li>
+  {{/each}}
+  </ul>
+</section>

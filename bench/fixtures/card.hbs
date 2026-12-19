@@ -1,0 +1,46 @@
+<article class="product-card" data-id="{{product.id}}" data-handle="{{downcase product.handle}}">
+  <a href="/products/{{product.handle}}">
+    <img src="{{product.image.src}}" alt="{{default product.image.alt product.title}}" width="{{product.image.width}}" height="{{product.image.height}}">
+  </a>
+  <h3 class="product-card__title">{{truncate product.title 40}}</h3>
+  <p class="product-card__vendor">By {{upcase product.vendor}}</p>
+  {{#if product.available}}
+  <p class="product-card__price">
+    {{product.price}}
+    {{#if (gt product.compare_at_cents product.price_cents)}}
+    <s class="product-card__compare">{{product.compare_at_price}}</s>
+    <span class="badge badge--sale">Save {{divided_by (times (minus product.compare_at_cents product.price_cents) 100) product.compare_at_cents}}%</span>
+    {{/if}}
+  </p>
+  {{#if (lt product.inventory 5)}}
+  <p class="product-card__low-stock">Only {{product.inventory}} left!</p>
+  {{else if (lt product.inventory 20)}}
+  <p class="product-card__in-stock">In stock</p>
+  {{else}}
+  <p class="product-card__in-stock">In stock, ships today</p>
+  {{/if}}
+  {{else}}
+  <p class="product-card__sold-out">Sold out</p>
+  {{/if}}
+  {{#unless (eq product.reviews_count 0)}}
+  <p class="rating" title="{{product.rating}} out of 5">{{product.rating}} stars from {{product.reviews_count}} reviews</p>
+  {{/unless}}
+  {{#if customer}}
+  <p class="greeting">Hi {{capitalize customer.first_name}},
+    {{#if (eq customer.tier "gold")}}
+    you get free shipping on this order.
+    {{else if (gte customer.orders_count 10)}}
+    thanks for being a loyal customer ({{customer.orders_count}} orders).
+    {{/if}}
+  </p>
+  {{else}}
+  <p class="greeting"><a href="/account/login">Sign in</a> for member prices.</p>
+  {{/if}}
+  {{#if product.tags.length}}
+  <ul class="tags">{{#each product.tags}}<li>{{this}}</li>{{/each}}</ul>
+  {{/if}}
+  <p class="product-card__summary">{{truncatewords (strip_html product.description) 12}}</p>
+  <footer>
+    <small>Ships from {{shop.name}} in {{shop.country}}. {{product.options.length}} options, {{plus product.variants_count 1}} variants.</small>
+  </footer>
+</article>

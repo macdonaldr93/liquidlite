@@ -1,0 +1,61 @@
+<article class="policy">
+<header>
+  <h1>Shipping, returns and care guide</h1>
+  <p class="lede">Last updated {{policy.updated}}. This guide explains how {{shop.name}} packs, ships and replaces orders, and how to look after what you buy from us.</p>
+</header>
+
+<section id="packing">
+  <h2>How we pack your order</h2>
+  <p>Every piece is wrapped by hand in our studio. We use recycled paper, corrugated card and a little shredded paper for the gaps. We don't use plastic air pillows or foam peanuts, and none of our packaging needs special handling: it can all go in your paper recycling, or be kept for your next parcel.</p>
+  <p>Ceramics are packed in a box inside a box. The inner box holds the piece tightly so it can't move; the outer box takes the knocks. This is the same method museums use to move fragile work, and in our experience it is the single biggest reason so few orders arrive damaged. If you ordered several pieces, they may arrive in more than one parcel, because we would rather send two small boxes than one heavy one.</p>
+  <p>We pack orders on weekdays, in the order they arrive. Orders placed before noon {{shop.timezone}} usually leave the same day. Orders placed later, or on a weekend or holiday, leave the next working day. During busy periods, such as the weeks before the holidays, packing can take up to {{policy.busy_days}} working days; we post a notice on the home page when that happens.</p>
+</section>
+
+<section id="shipping">
+  <h2>Shipping times and costs</h2>
+  <p>We ship from {{shop.city}}, {{shop.country}}. Delivery times depend on where you are and on the carrier, and they start from the day your order leaves us, not the day you place it. The times below are what we see for most orders, not a promise: weather, customs and carrier delays are outside our control.</p>
+  <ul>
+    <li>Within {{shop.country}}: {{policy.domestic_days}} working days, by tracked post.</li>
+    <li>To the United States: 5 to 9 working days, by tracked post.</li>
+    <li>To the rest of the world: 7 to 21 working days, by tracked international post.</li>
+  </ul>
+  <p>Shipping is free on orders over {{policy.free_over}} within {{shop.country}}. For other orders, the cost is worked out at checkout from the weight of your order and where it is going, and you see it before you pay. We don't add a handling fee. If you choose express shipping, your order is packed first and sent with a courier, and you get an estimated delivery date at checkout.</p>
+  <p>As soon as your order leaves us, we email a tracking link to {{customer.email}}. Tracking can take a day to show the first scan, because the carrier only records a parcel when it reaches their depot. If your tracking hasn't moved for five working days, write to us and we will chase the carrier for you.</p>
+  {{#if (ne customer.country shop.country)}}
+  <p class="notice">You are shipping to {{customer.country}}. Your order may be charged import duties or taxes on arrival. These are set by your country, not by us, and we can't tell you the amount in advance. If you refuse a parcel because of these charges, we refund your order once it comes back to us, less the cost of shipping both ways.</p>
+  {{/if}}
+</section>
+
+<section id="damage">
+  <h2>If something arrives damaged</h2>
+  <p>We are sorry if this happens. Please take a photo of the piece and of the box, both inner and outer, before you throw anything away, and send them to us within 14 days of delivery. We don't need the broken piece back. Tell us whether you would like a replacement or a refund; we will send a replacement as soon as we have one in stock, or refund you in full, shipping included.</p>
+  <p>Handmade pieces vary. Small differences in glaze, colour and size, pinholes in the glaze, and marks where the piece stood in the kiln are part of how it was made. They are not damage, and they don't change how the piece works. If you aren't sure whether something is a flaw, send us a photo and we will tell you honestly.</p>
+  <p>Some pieces are seconds: they have a flaw we have found and described in the listing, and they are priced lower because of it. Seconds can be returned like any other piece, but we can't accept a return because of the flaw the listing describes.</p>
+</section>
+
+<section id="returns">
+  <h2>Returns and exchanges</h2>
+  <p>You can return most items within {{policy.return_days}} days of delivery, for any reason. Items must be unused and in their original packaging, and you pay for return shipping unless the item arrived damaged or we sent the wrong thing. We recommend a tracked service, because we can't refund a parcel that doesn't reach us.</p>
+  <p>To start a return, reply to your order confirmation email or write to {{shop.email}} with your order number, {{order.name}}, and the items you want to send back. We will reply with the address to use and anything else you need to know. Please don't send items back without writing to us first: parcels without a note are hard for us to match to an order, and refunds for them take much longer.</p>
+  <p>Once your return arrives, we check it within three working days and refund you to your original payment method. Your bank may take a few more days to show the money. If you would prefer an exchange, tell us which item you would like instead; we hold it for you for up to {{policy.hold_days}} days while your return is on its way.</p>
+  <p>We can't accept returns of gift cards, of custom or commissioned pieces, or of items marked as final sale. Workshop places can be moved to another date up to seven days before the workshop, but they can't be refunded.</p>
+</section>
+
+<section id="care">
+  <h2>Looking after your pieces</h2>
+  <p>All our tableware is food safe and fired to stoneware temperatures, which makes it strong and non-porous. Unless a listing says otherwise, it can go in the dishwasher and the microwave. Hand washing keeps glazes bright for longer, especially metallic and matte ones, and we recommend it for anything you would be sad to lose.</p>
+  <p>Ceramics don't like sudden changes in temperature. Don't pour boiling water into a cold mug straight from the fridge, and don't put a piece directly on a stove, under a grill or in a hot oven. Let it warm up or cool down gradually. If a piece has an unglazed foot ring, it may scratch delicate surfaces; a felt pad or a coaster solves that.</p>
+  <p>Vases and planters are glazed inside so they hold water, but a planter's drainage hole means it needs a saucer if it sits on wood. Unglazed terracotta pieces are porous on purpose. They will darken when wet and may grow a white bloom of minerals over time, which wipes off with a little vinegar.</p>
+  <p>Wooden handles and lids are finished with food-safe oil. Wash them by hand, dry them straight away, and give them a little more oil when they start to look pale. Never soak them or put them in the dishwasher, or the wood will split.</p>
+</section>
+
+<section id="questions">
+  <h2>Questions</h2>
+  <p>{{#if customer.first_name}}{{customer.first_name}}, if{{else}}If{{/if}} anything here isn't clear, or your question isn't answered, write to us at {{shop.email}}. A person reads every email, usually within one working day. We are a small studio of {{shop.staff_count}} people, so please be patient with us in busy periods; we answer messages in the order they arrive.</p>
+  <p>This guide applies to orders placed on or after {{policy.updated}}. Orders placed earlier follow the guide that was in place when you ordered, which we are happy to send you. We may update this guide from time to time, and when we do, we change the date at the top of the page. Nothing in it affects your rights under the consumer laws of {{customer.country}}.</p>
+</section>
+
+<footer>
+  <p>{{shop.name}}, {{shop.address}}. Registered in {{shop.country}}.</p>
+</footer>
+</article>

@@ -1,0 +1,36 @@
+<main class="order" data-order="{{order.number}}">
+  <h1>{{#if (eq order.locale "fr")}}Bonjour{{else if (eq order.locale "de")}}Hallo{{else if (or (eq order.locale "es") (eq order.locale "pt"))}}Hola{{else}}Hello{{/if}}, {{first_word customer.name}}!</h1>
+  {{#if (eq order.status "pending")}}
+  <p class="status status--pending">We have your order</p>
+  {{else if (or (eq order.status "paid") (eq order.status "processing"))}}
+  <p class="status status--processing">Getting your order ready</p>
+  {{else if (eq order.status "shipped")}}
+  <p class="status status--shipped">On its way</p>
+  {{else if (eq order.status "delivered")}}
+  <p class="status status--done">Delivered</p>
+  {{else}}
+  <p class="status status--unknown">Order update</p>
+  {{/if}}
+  <table class="items">
+  {{#each order.lines}}
+    <tr class="row{{#if @first}} row--first{{/if}}{{#if (gt quantity 1)}} row--multi{{/if}}">
+      <td>{{title}}{{#if (eq kind "gift_card")}} <em>Gift card</em>{{else if (eq kind "preorder")}} <em>Ships {{ships}}</em>{{else if (eq kind "subscription")}} <em>Every {{interval}} weeks</em>{{/if}}</td>
+      <td>{{quantity}} x {{price}}</td>
+      <td>{{times price quantity}}</td>
+    </tr>
+  {{/each}}
+  </table>
+  {{#with (order_totals order)}}
+  <dl class="totals">
+    <dt>Subtotal</dt><dd>{{subtotal}}</dd>
+    <dt>Shipping</dt><dd>{{#if (eq shipping 0)}}Free{{else}}{{shipping}}{{/if}}</dd>
+    <dt>Tax ({{../order.tax_percent}}%)</dt><dd>{{tax}}</dd>
+    <dt>Total</dt><dd>{{total}}</dd>
+  </dl>
+  <p class="summary">{{item_count}} {{#if (eq item_count 1)}}item{{else}}items{{/if}}, shipped {{default ../order.shipping_method "by courier"}}.</p>
+  {{/with}}
+  {{#if (eq order.payment "card")}}<p>Charged to the card ending {{order.card_last4}}.</p>
+  {{else if (eq order.payment "invoice")}}<p>We'll send an invoice to {{customer.email}}.</p>
+  {{else}}<p>Paid.</p>
+  {{/if}}
+</main>

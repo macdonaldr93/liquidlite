@@ -1,0 +1,65 @@
+{% assign first_name = customer.name | split: " " | first %}
+{% assign item_count = 0 %}
+{% assign subtotal = 0 %}
+{% assign heavy = false %}
+{% capture greeting %}{% case order.locale %}{% when "fr" %}Bonjour{% when "de" %}Hallo{% when "es", "pt" %}Hola{% else %}Hello{% endcase %}, {{ first_name }}{% endcapture %}
+<main class="order" data-order="{{ order.number }}">
+  <h1>{{ greeting }}!</h1>
+  {%- case order.status -%}
+  {%- when "pending" -%}
+    {%- assign status_label = "We have your order" -%}
+    {%- assign status_class = "status--pending" -%}
+  {%- when "paid", "processing" -%}
+    {%- assign status_label = "Getting your order ready" -%}
+    {%- assign status_class = "status--processing" -%}
+  {%- when "shipped" -%}
+    {%- assign status_label = "On its way" -%}
+    {%- assign status_class = "status--shipped" -%}
+  {%- when "delivered" -%}
+    {%- assign status_label = "Delivered" -%}
+    {%- assign status_class = "status--done" -%}
+  {%- else -%}
+    {%- assign status_label = "Order update" -%}
+    {%- assign status_class = "status--unknown" -%}
+  {%- endcase %}
+  <p class="status {{ status_class }}">{{ status_label }}</p>
+  <table class="items">
+  {% for line in order.lines %}
+    {% assign line_total = line.price | times: line.quantity %}
+    {% assign subtotal = subtotal | plus: line_total %}
+    {% assign item_count = item_count | plus: line.quantity %}
+    {% if line.weight > 2000 %}{% assign heavy = true %}{% endif %}
+    {% capture badge %}{% case line.kind %}{% when "gift_card" %}Gift card{% when "preorder" %}Ships {{ line.ships }}{% when "subscription" %}Every {{ line.interval }} weeks{% else %}{% endcase %}{% endcapture %}
+    {% capture row_class %}row{% if forloop.first %} row--first{% endif %}{% if line.quantity > 1 %} row--multi{% endif %}{% endcapture %}
+    <tr class="{{ row_class }}">
+      <td>{{ line.title }}{% if badge != "" %} <em>{{ badge }}</em>{% endif %}</td>
+      <td>{{ line.quantity }} x {{ line.price }}</td>
+      <td>{{ line_total }}</td>
+    </tr>
+  {% endfor %}
+  </table>
+  {% assign shipping = 0 %}
+  {%- if subtotal < order.free_shipping_over -%}
+    {%- case order.shipping_method -%}
+    {%- when "express" -%}{%- assign shipping = 2500 -%}
+    {%- when "standard" -%}{%- assign shipping = 900 -%}
+    {%- else -%}{%- assign shipping = 1500 -%}
+    {%- endcase -%}
+  {%- endif %}
+  {% if heavy %}{% assign shipping = shipping | plus: 1200 %}{% endif %}
+  {% assign tax = subtotal | plus: shipping | times: order.tax_percent | divided_by: 100 | floor %}
+  {% assign total = subtotal | plus: shipping | plus: tax %}
+  {% capture summary %}{{ item_count }} {% if item_count == 1 %}item{% else %}items{% endif %}, shipped {{ order.shipping_method | default: "by courier" }}{% endcapture %}
+  <dl class="totals">
+    <dt>Subtotal</dt><dd>{{ subtotal }}</dd>
+    <dt>Shipping</dt><dd>{% if shipping == 0 %}Free{% else %}{{ shipping }}{% endif %}</dd>
+    <dt>Tax ({{ order.tax_percent }}%)</dt><dd>{{ tax }}</dd>
+    <dt>Total</dt><dd>{{ total }}</dd>
+  </dl>
+  <p class="summary">{{ summary | capitalize }}.</p>
+  {% case order.payment %}
+  {% when "card" %}<p>Charged to the card ending {{ order.card_last4 }}.</p>
+  {% when "invoice" %}<p>We'll send an invoice to {{ customer.email }}.</p>
+  {% else %}<p>Paid.</p>
+  {% endcase %}
+</main>
