@@ -8,7 +8,6 @@ import {
 } from './errors.ts';
 import { escapeHtml, isSafe, safe, unwrapSafe } from './escape.ts';
 import type { Expr, Key } from './expression.ts';
-import { join } from './filters/array.ts';
 import {
   addItems,
   addWork,
@@ -20,7 +19,7 @@ import {
   withLimits,
 } from './limits.ts';
 import { type Items, lookupPath, loopItems, toPlainJs } from './lookup.ts';
-import { calculate, leadingInteger, toInteger, WholeFloat } from './numbers.ts';
+import { calculate, leadingInteger, toInteger } from './numbers.ts';
 import type {
   AssignNode,
   Call,
@@ -37,7 +36,7 @@ import { lineColumn } from './text.ts';
 import { isPlainObject, newWalk, Range, textCost, truthy } from './values.ts';
 
 /** What a render reads and changes as it walks the tree. */
-interface Context {
+export interface Context {
   variables: object;
   /** Whether `variables` is a plain object, found once per render. */
   plainVariables: boolean;
@@ -101,7 +100,7 @@ function scopeOf(name: unknown, context: Context): object {
   return assigns?.has(name) === true ? assigns : variables;
 }
 
-function evaluate(expr: Expr, context: Context): unknown {
+export function evaluate(expr: Expr, context: Context): unknown {
   switch (expr.kind) {
     case 'literal':
       return expr.value;
@@ -250,30 +249,8 @@ function escapeItem(item: unknown, text: string): string {
 
 type Argument = (expr: Expr, context: Context) => unknown;
 
-function keepSafe(value: unknown): unknown {
-  return typeof value === 'string'
-    ? safe(value)
-    : Array.isArray(value)
-      ? value.map((item: unknown) =>
-          typeof item === 'string' ? safe(item) : item
-        )
-      : value;
-}
-
-/**
- * Whether printing `value` could give HTML that no one escaped: text, or an
- * array, hash or host object, which can hold text. A whole float or a range
- * prints only digits.
- */
-function mayHoldHtml(value: unknown): boolean {
-  return (
-    typeof value === 'string' ||
-    (typeof value === 'object' &&
-      value !== null &&
-      !(value instanceof WholeFloat) &&
-      !(value instanceof Range))
-  );
-}
+/** Applies a built-in filter call to its input. */
+export type Apply = (call: Call, input: unknown, context: Context) => unknown;
 
 /** Where `call`'s name is, worked out only for an error. */
 function callAt({ template, start }: Call) {
@@ -286,116 +263,30 @@ function filterAt(call: Call) {
 }
 
 /**
- * The items of an array join is given, or undefined for anything else. They
- * are read once, so a getter can't give a safe item when they are checked
- * and another when they are joined.
+ * How a built-in that keeps a safe input safe is applied: see ESCAPING.
+ * Registering such a filter installs it, so a bundle without one carries none
+ * of the machinery. Until then such a call is applied as given, never safe.
  */
-function joinItems(input: unknown): unknown[] | undefined {
-  if (!Array.isArray(input)) return undefined;
-  if (input.length > limits.length) {
-    throw new LiquidLimitError('length', limits.length, position);
-  }
-  return Array.from(input as unknown[]);
+let applyKeepingSafe: Apply = applyAsGiven;
+
+export function keepSafeWith(applier: Apply): void {
+  applyKeepingSafe = applier;
 }
 
 /** See ESCAPING. */
 function applyEscaping(call: Call, input: unknown, context: Context): unknown {
-  if (call.keepsSafe) return applyKeepingSafe(call, input, context);
+  return call.keepsSafe
+    ? applyKeepingSafe(call, input, context)
+    : applyAsGiven(call, input, context);
+}
+
+function applyAsGiven(call: Call, input: unknown, context: Context): unknown {
   return apply(
     call,
     call.escapes ? input : unwrapSafe(input),
     evaluatePlain,
     context
   );
-}
-
-const SAFE = 1;
-const DATA = 2;
-
-/**
- * SAFE for a safe value, DATA for an array, hash or host object, which may
- * hold text no one escaped, and 0 for anything else.
- */
-function htmlFlags(value: unknown): number {
-  if (isSafe(value)) return SAFE;
-  return typeof value !== 'string' && mayHoldHtml(value) ? DATA : 0;
-}
-
-function flagsOf(values: readonly unknown[]): number {
-  let flags = 0;
-  for (const value of values) flags |= htmlFlags(value);
-  return flags;
-}
-
-/** A value as HTML: text is escaped, and a safe value is its HTML. */
-function toHtml(value: unknown): unknown {
-  if (isSafe(value)) return value.html;
-  return typeof value === 'string' ? escapeHtml(value) : value;
-}
-
-/**
- * See ESCAPING. The input and arguments are all HTML or all text: HTML when a
- * safe value is among them and no data is, so the result is HTML too.
- */
-function applyKeepingSafe(
-  call: Call,
-  input: unknown,
-  context: Context
-): unknown {
-  const { fn, args, keywords } = call;
-  const items = fn === join ? joinItems(input) : undefined;
-  if (items !== undefined || keywords || args.length > 1) {
-    return applyAsOneKind(
-      call,
-      items ?? input,
-      argumentsOf(call, evaluateCharged, context)
-    );
-  }
-  // The common calls skip building arrays.
-  if (args.length === 0) {
-    return isSafe(input) ? applyAsOneKind(call, input, []) : fn(input);
-  }
-  const arg = evaluate(args[0], context) ?? null;
-  if (!isSafe(arg) && !isSafe(input)) return fn(input, chargeRead(arg));
-  chargeRead(unwrapSafe(arg));
-  return applyAsOneKind(call, input, [arg]);
-}
-
-/** A safe argument's text is read too, as chargeRead charges for text. */
-function evaluateCharged(expr: Expr, context: Context): unknown {
-  const value = evaluate(expr, context);
-  if (isSafe(value)) meter.workSpent += value.html.length;
-  return value;
-}
-
-/** `input` is join's items when an array, and keywords come last. */
-function applyAsOneKind(
-  call: Call,
-  input: unknown,
-  values: unknown[]
-): unknown {
-  const items = call.fn === join && Array.isArray(input) ? input : undefined;
-  const options = call.keywords
-    ? (values.pop() as Record<string, unknown>)
-    : undefined;
-  const flags =
-    (items ? flagsOf(items) : htmlFlags(input)) |
-    flagsOf(values) |
-    (options ? flagsOf(Object.values(options)) : 0);
-  if ((flags & SAFE) === 0) {
-    if (options) values.push(options);
-    return call.fn(input, ...values);
-  }
-  const asHtml = flags === SAFE;
-  const convert = asHtml ? toHtml : unwrapSafe;
-  const converted = values.map(convert);
-  if (options) {
-    for (const name in options) options[name] = convert(options[name]);
-    converted.push(options);
-  }
-  const first = items ? (asHtml ? items.map(toHtml) : items) : convert(input);
-  const result = call.fn(first, ...converted);
-  return asHtml ? keepSafe(result) : result;
 }
 
 /** Calling then would run code the template doesn't wait for. */
@@ -502,7 +393,7 @@ function apply(
 }
 
 /** An argument's text is read too, so it costs its length. */
-function chargeRead(value: unknown): unknown {
+export function chargeRead(value: unknown): unknown {
   meter.workSpent += textCost(value);
   return value;
 }
@@ -511,7 +402,7 @@ function chargeRead(value: unknown): unknown {
  * Keywords arrive last, as one null-prototype object. A missing variable is
  * nil, so only an argument left out is undefined and takes its default.
  */
-function argumentsOf(
+export function argumentsOf(
   { args, keywords }: Call,
   argument: Argument,
   context: Context
