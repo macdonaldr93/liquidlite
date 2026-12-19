@@ -17,7 +17,7 @@ class SafeHtml {
   // A private member makes the type nominal: only this class satisfies it.
   // Declared only, so it costs nothing at run time.
   declare private readonly brand: never;
-  readonly html: string;
+  declare readonly html: string;
 
   constructor(html: string) {
     this.html = html;

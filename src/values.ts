@@ -12,8 +12,8 @@ import { bitLength, hasMoreDigits, numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
-  readonly from: number | bigint;
-  readonly to: number | bigint;
+  declare readonly from: number | bigint;
+  declare readonly to: number | bigint;
 
   constructor(from: number | bigint, to: number | bigint) {
     // Bounds share a type so they can be subtracted.

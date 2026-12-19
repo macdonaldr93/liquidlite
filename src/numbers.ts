@@ -122,8 +122,8 @@ export function calculate(a: Integer, b: Integer, op: Operator): Integer {
 
 /** `digits` × 10^-`scale`, exactly. Zero keeps its sign, as floats do. */
 export class Decimal {
-  readonly digits: Integer;
-  readonly scale: number;
+  declare readonly digits: Integer;
+  declare readonly scale: number;
 
   constructor(digits: Integer, scale: number) {
     this.digits = digits;

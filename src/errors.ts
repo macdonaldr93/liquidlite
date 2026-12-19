@@ -30,10 +30,12 @@ export const isLiquidError = (value: unknown): boolean =>
 
 /** Thrown when a template can't be parsed. */
 export class LiquidSyntaxError extends LiquidError {
+  // Fields here and below are declared only: each constructor sets them, and
+  // a class field would be emitted as code too.
   /** 1-based; `\r\n` counts as one line break. */
-  readonly line: number;
+  declare readonly line: number;
   /** 1-based; counts UTF-16 code units, as editors do. */
-  readonly column: number;
+  declare readonly column: number;
 
   constructor(message: string, line: number, column: number) {
     super(`${message} at line ${line}, column ${column}`);
@@ -50,8 +52,8 @@ export class LiquidSyntaxError extends LiquidError {
  * zero.
  */
 export class LiquidRenderError extends LiquidError {
-  readonly line: number;
-  readonly column: number;
+  declare readonly line: number;
+  declare readonly column: number;
 
   constructor(
     message: string,
@@ -71,10 +73,10 @@ export class LiquidRenderError extends LiquidError {
  * at `line` and `column`.
  */
 export class LiquidLimitError extends LiquidError {
-  readonly limit: keyof Limits;
-  readonly max: number;
-  readonly line: number;
-  readonly column: number;
+  declare readonly limit: keyof Limits;
+  declare readonly max: number;
+  declare readonly line: number;
+  declare readonly column: number;
 
   constructor(limit: keyof Limits, max: number, line: number, column: number) {
     super(
