@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +32,9 @@ if (missing.length > 0) {
   smoke(cjs);
   console.log('require() OK');
 
+  smoke(await bundled());
+  console.log('Bundled for browsers OK');
+
   if (process.features.require_module) {
     // The "module-sync" condition sends require() to the ESM build too: a
     // second copy wouldn't recognise the first's safe() values or errors.
@@ -52,6 +56,28 @@ if (missing.length > 0) {
     );
     console.log('require() falls back to the CommonJS build');
   }
+}
+
+/**
+ * The package as a browser bundler resolves it, bundled and minified the way
+ * an app would ship it.
+ * @returns {Promise<Library>}
+ */
+async function bundled() {
+  const result = await build({
+    stdin: { contents: `export * from '${pkg.name}';`, resolveDir: root },
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    platform: 'browser',
+    write: false,
+    logLevel: 'error',
+  });
+  const code = Buffer.from(result.outputFiles[0].contents).toString('base64');
+  const library = /** @type {Library} */ (
+    await import(`data:text/javascript;base64,${code}`)
+  );
+  return library;
 }
 
 /** @param {Library} library */
