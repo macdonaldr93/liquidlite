@@ -1,3 +1,5 @@
+import { hasMoreDigits } from './numbers.ts';
+
 /**
  * Limits on a template's parsing and rendering. Each but depth may be
  * Infinity.
@@ -74,15 +76,84 @@ export function swapLimits(next: Readonly<Limits>): Readonly<Limits> {
 }
 
 /**
- * Runs `run` under `next`, then puts back the limits it replaced, however
- * `run` ends. A template can render another from inside a filter, so each
- * restores what was there before it.
+ * Where rendering is: the renderer sets it before each tag or output, so
+ * errors raised deeper down point at it.
  */
-export function withLimits<T>(next: Readonly<Limits>, run: () => T): T {
-  const previous = swapLimits(next);
+export const position = { line: 1, column: 1 };
+
+/**
+ * Items made so far this render: the parts split makes and the elements of
+ * each new array an array filter returns. They count against the length
+ * limit, as each costs memory however short it is, and an assign can keep
+ * every one. Items only read aren't counted.
+ */
+export const itemUsage = { items: 0 };
+
+/** Adds `count` items, giving whether they pass the length limit. */
+export const addItems = (count: number): boolean =>
+  (itemUsage.items += count) > limits.length;
+
+/** Adds `cost` to the work spent, giving whether it passes the work limit. */
+export const addWork = (cost: number): boolean =>
+  (meter.workSpent += cost) > meter.workCeiling;
+
+/**
+ * Whether `text` is too long to rewrite. Escaping can grow text several times
+ * over, and growing a long enough string aborts the engine rather than
+ * throwing.
+ */
+export const isTooLong = (text: string): boolean => text.length > limits.length;
+
+/** Whether `value` has more digits than the length limit allows. */
+export const hasTooManyDigits = (value: bigint): boolean =>
+  hasMoreDigits(value, limits.length);
+
+/** How many renders are running, counting those started inside another. */
+let rendersRunning = 0;
+
+/**
+ * Runs `run` under `next`, then puts back all the state above however `run`
+ * ends, since a filter, getter or toLiquid can compile or render another
+ * template in the middle of a render. A render, `startsRender`, also gets
+ * its own item count, and work and pass budgets narrowed to what the
+ * render around it has left: the two share their spending, and stop at
+ * whichever budget runs out first.
+ */
+export function withLimits<T>(
+  next: Readonly<Limits>,
+  run: () => T,
+  startsRender = false
+): T {
+  const previous = limits;
+  const { line, column } = position;
+  const { items } = itemUsage;
+  const { workCeiling, passCeiling, workLimit } = meter;
+  limits = next;
+  if (startsRender) startBudgets();
   try {
     return run();
   } finally {
+    if (startsRender) rendersRunning--;
     limits = previous;
+    position.line = line;
+    position.column = column;
+    itemUsage.items = items;
+    meter.workCeiling = workCeiling;
+    meter.passCeiling = passCeiling;
+    meter.workLimit = workLimit;
   }
+}
+
+function startBudgets(): void {
+  itemUsage.items = 0;
+  if (rendersRunning++ === 0) meter.workSpent = meter.passes = 0;
+  const ceiling = meter.workSpent + limits.work;
+  if (ceiling < meter.workCeiling) {
+    meter.workCeiling = ceiling;
+    meter.workLimit = limits.work;
+  }
+  meter.passCeiling = Math.min(
+    meter.passCeiling,
+    meter.passes + limits.iterations
+  );
 }

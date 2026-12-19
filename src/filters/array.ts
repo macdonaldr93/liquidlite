@@ -1,15 +1,13 @@
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { plain } from '../escape.ts';
-import { limits, meter } from '../limits.ts';
+import { addItems, limits, meter, position } from '../limits.ts';
 import { WholeFloat, narrow } from '../numbers.ts';
 import {
-  addItems,
   applyCommand,
   equals,
   itemsOf,
   lookup,
   newWalk,
-  position,
   Range,
   sortOrder,
   toText,

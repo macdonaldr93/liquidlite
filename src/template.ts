@@ -82,7 +82,7 @@ function makeTemplate(template: string, settings: Settings): Template {
       throw new TypeError('Variables must be an object');
     }
     try {
-      return withLimits(limits, () => renderNodes(nodes, scope));
+      return renderNodes(nodes, scope, limits);
     } catch (error) {
       markReported(error);
       throw error;

@@ -8,7 +8,16 @@ import {
 import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr, Key } from './expression.ts';
 import { join } from './filters/array.ts';
-import { limits, meter } from './limits.ts';
+import {
+  addItems,
+  addWork,
+  hasTooManyDigits,
+  isTooLong,
+  limits,
+  meter,
+  position,
+  withLimits,
+} from './limits.ts';
 import { calculate, leadingInteger, toInteger, WholeFloat } from './numbers.ts';
 import type {
   AssignNode,
@@ -23,18 +32,12 @@ import type {
 } from './parse.ts';
 import { lineColumn } from './tokenize.ts';
 import {
-  addItems,
-  addWork,
   compare,
-  hasTooManyDigits,
   lookupPath,
   isBlank,
   isEmpty,
   isPlainObject,
-  isTooLong,
-  position,
   loopItems,
-  itemUsage,
   newWalk,
   toPlainJs,
   Range,
@@ -668,59 +671,31 @@ function isPlainScope(variables: object): boolean {
   }
 }
 
-/** How many renders are running, counting those started inside another. */
-let rendersRunning = 0;
-
 /**
- * Starts this render's work and pass budgets. A render started from a
- * filter, getter or toLiquid of a running one keeps counting the outer
- * render's spending, and stops at whichever budget runs out first.
- */
-function narrowBudgets(): void {
-  if (rendersRunning++ === 0) meter.workSpent = meter.passes = 0;
-  const ceiling = meter.workSpent + limits.work;
-  if (ceiling < meter.workCeiling) {
-    meter.workCeiling = ceiling;
-    meter.workLimit = limits.work;
-  }
-  meter.passCeiling = Math.min(
-    meter.passCeiling,
-    meter.passes + limits.iterations
-  );
-}
-
-/**
- * Renders `nodes` with `variables`. Throws LiquidRenderError, or
+ * Renders `nodes` with `variables` under the limits `under`, by default
+ * those in force. Throws LiquidRenderError, or
  * LiquidLimitError when data nests too deeply, output grows too long, loops
  * pass too often or the work runs out, positioned at the output, branch,
  * loop or filter being evaluated.
  */
-export function render(nodes: Node[], variables: object): string {
-  // A getter or function can render another template while this one is
-  // evaluating, so what it changes is put back however this render ends.
-  const { line, column } = position;
-  const { items } = itemUsage;
-  const { workCeiling, passCeiling, workLimit } = meter;
-  itemUsage.items = 0;
-  narrowBudgets();
-  try {
-    return renderNodes(nodes, {
-      variables,
-      plainVariables: isPlainScope(variables),
-      slots: [],
-      assigns: undefined,
-      usage: { length: 0 },
-      forloop: undefined,
-      interrupt: undefined,
-      resumeAt: Object.create(null) as Record<string, number | bigint>,
-    });
-  } finally {
-    rendersRunning--;
-    position.line = line;
-    position.column = column;
-    itemUsage.items = items;
-    meter.workCeiling = workCeiling;
-    meter.passCeiling = passCeiling;
-    meter.workLimit = workLimit;
-  }
+export function render(
+  nodes: Node[],
+  variables: object,
+  under = limits
+): string {
+  return withLimits(
+    under,
+    () =>
+      renderNodes(nodes, {
+        variables,
+        plainVariables: isPlainScope(variables),
+        slots: [],
+        assigns: undefined,
+        usage: { length: 0 },
+        forloop: undefined,
+        interrupt: undefined,
+        resumeAt: Object.create(null) as Record<string, number | bigint>,
+      }),
+    true
+  );
 }

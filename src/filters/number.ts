@@ -14,8 +14,7 @@ import {
   type Operator,
 } from '../numbers.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
-import { meter } from '../limits.ts';
-import { addWork, position } from '../values.ts';
+import { addWork, meter, position } from '../limits.ts';
 
 type Operand = ReturnType<typeof toNumber>;
 

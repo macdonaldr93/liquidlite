@@ -1,14 +1,17 @@
 import { limitFailure, thrown } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
-import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
+import {
+  DEFAULT_LIMITS,
+  hasTooManyDigits,
+  position,
+  swapLimits,
+} from './limits.ts';
 import {
   compare,
   equals,
   isBlank,
   isEmpty,
-  hasTooManyDigits,
   lookup,
-  position,
   Range,
   loopItems,
   toOutput,

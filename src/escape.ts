@@ -1,6 +1,6 @@
 import { LiquidLimitError } from './errors.ts';
-import { limits } from './limits.ts';
-import { isTooLong, position, toText } from './values.ts';
+import { isTooLong, limits, position } from './limits.ts';
+import { toText } from './values.ts';
 
 // The test() regexes have no g flag, because a global regex carries
 // lastIndex from one test() call to the next.

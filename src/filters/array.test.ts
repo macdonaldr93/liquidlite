@@ -8,8 +8,8 @@ import {
 } from '../../test/helpers.ts';
 import { safe } from '../escape.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
-import { DEFAULT_LIMITS, swapLimits } from '../limits.ts';
-import { itemUsage, Range } from '../values.ts';
+import { DEFAULT_LIMITS, itemUsage, swapLimits } from '../limits.ts';
+import { Range } from '../values.ts';
 import { concat, join, map, sort, sortNatural, sum, uniq } from './array.ts';
 
 const off = { escape: false };

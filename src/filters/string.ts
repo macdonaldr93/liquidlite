@@ -1,16 +1,13 @@
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
-import { limits } from '../limits.ts';
+import { addItems, isTooLong, limits, position } from '../limits.ts';
 import { toInteger } from '../numbers.ts';
 import { isStripSpace } from '../tokenize.ts';
 import {
-  addItems,
   applyCommand,
   codePoints,
   isEmpty,
   isPair,
-  isTooLong,
   lookup,
-  position,
   toText,
   truthy,
 } from '../values.ts';

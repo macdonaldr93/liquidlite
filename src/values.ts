@@ -6,14 +6,15 @@ import {
 } from './errors.ts';
 import { isSafe, plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
-import { limits, meter } from './limits.ts';
 import {
-  bigText,
-  bitLength,
-  hasMoreDigits,
-  numberText,
-  WholeFloat,
-} from './numbers.ts';
+  addItems,
+  addWork,
+  isTooLong,
+  limits,
+  meter,
+  position,
+} from './limits.ts';
+import { bigText, bitLength, numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
@@ -48,42 +49,9 @@ export class Range {
   }
 }
 
-/**
- * Shared module state: the renderer sets it before each tag or output, so
- * errors raised here point at it.
- */
-export const position = { line: 1, column: 1 };
-
-/**
- * Items made so far this render: the parts split makes and the elements of
- * each new array an array filter returns. They count against the length
- * limit, as each costs memory however short it is, and an assign can keep
- * every one. Items only read aren't counted.
- */
-export const itemUsage = { items: 0 };
-
-/** Adds `count` items, giving whether they pass the length limit. */
-export const addItems = (count: number): boolean =>
-  (itemUsage.items += count) > limits.length;
-
-/** Adds `cost` to the work spent, giving whether it passes the work limit. */
-export const addWork = (cost: number): boolean =>
-  (meter.workSpent += cost) > meter.workCeiling;
-
 /** What reading text costs, or nothing for another value. */
 export const textCost = (value: unknown): number =>
   typeof value === 'string' ? value.length : 0;
-
-/**
- * Whether `text` is too long to rewrite. Escaping can grow text several times
- * over, and growing a long enough string aborts the engine rather than
- * throwing.
- */
-export const isTooLong = (text: string): boolean => text.length > limits.length;
-
-/** Whether `value` has more digits than the length limit allows. */
-export const hasTooManyDigits = (value: bigint): boolean =>
-  hasMoreDigits(value, limits.length);
 
 /**
  * An object made by a literal or Object.create(null). Anything else could

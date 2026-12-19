@@ -25,9 +25,8 @@ import {
   MAX_ARGS,
   type Filter,
 } from './filters/index.ts';
-import { limits } from './limits.ts';
+import { limits, position } from './limits.ts';
 import { isSpace, lineColumn, tokenize, type Token } from './tokenize.ts';
-import { position } from './values.ts';
 
 /** A position in the template, for errors raised while rendering. */
 interface At {
