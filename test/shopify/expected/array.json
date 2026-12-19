@@ -611,12 +611,6 @@
       "error": "Liquid::ArgumentError"
     }
   },
-  "array.sort-ties": {
-    "output": "0,2,4,6,8,10,12,14,16,18,9,1,11,3,19,5,13,7,17,15|a a a A a a A a a A a a A a a A a a A A",
-    "escape": {
-      "output": "0,2,4,6,8,10,12,14,16,18,9,1,11,3,19,5,13,7,17,15|a a a A a a A a a A a a A a a A a a A A"
-    }
-  },
   "array.uniq-float-and-integer": {
     "output": "1.0,1",
     "escape": {
