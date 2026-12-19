@@ -77,9 +77,12 @@ describe('assign and capture', () => {
       expect(renderTemplate(template, { x }, off)).toBe('<b>!');
     });
 
-    it('escapes the text of a safe filter argument with the result', () => {
+    it('escapes plain text that meets a safe filter argument', () => {
       const template = "{% capture c %}<{% endcapture %}{{ 'x' | append: c }}";
-      expect(renderTemplate(template)).toBe('x&lt;');
+      expect(renderTemplate(template)).toBe('x<');
+      expect(
+        renderTemplate("{% capture c %}<{% endcapture %}{{ '&' | append: c }}")
+      ).toBe('&amp;<');
       expect(renderTemplate(template, {}, off)).toBe('x<');
     });
 

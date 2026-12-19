@@ -9,11 +9,13 @@ import {
   type Options,
 } from '../src/index.ts';
 import {
+  chainCase,
   DATA_LT,
   liquidCase,
   validTemplate,
   type FuzzCase,
 } from './arbitraries.ts';
+import { escapeVariant, storesSafeValue } from '../scripts/shopify/cases.mjs';
 import { decodeValue, thrown } from './helpers.ts';
 
 const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
@@ -42,6 +44,38 @@ function describeOutcome(outcome: Outcome): string {
   if ('output' in outcome) return `output ${outcome.output}`;
   const { error } = outcome;
   return error instanceof Error ? `${error.name}: ${error.message}` : 'thrown';
+}
+
+/**
+ * An output, or an error's class: an error found in a template with escape
+ * filters added points elsewhere.
+ */
+function kindOf(outcome: Outcome): string {
+  if ('output' in outcome) return describeOutcome(outcome);
+  return outcome.error instanceof Error ? outcome.error.name : 'thrown';
+}
+
+const TEXT_OF: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+};
+
+/**
+ * Whether `escaped` is `plain` with its text escaped. An array that an output
+ * prints flat, `| escape` prints in inspect form instead.
+ */
+function escapesPrintedText(plain: Outcome, escaped: Outcome): boolean {
+  if (!('output' in plain && 'output' in escaped)) {
+    return 'output' in plain === 'output' in escaped;
+  }
+  const text = escaped.output.replace(
+    /&(?:amp|lt|gt|quot|#39);/g,
+    (entity) => TEXT_OF[entity] ?? entity
+  );
+  return text === plain.output;
 }
 
 function renderCase(testCase: FuzzCase, options?: Options) {
@@ -141,6 +175,23 @@ describe('escaping', () => {
         const outcome = outcomeOf(() => compile(testCase.template)(variables));
         if (!('output' in outcome)) return;
         expect(outcome.output).not.toContain(DATA_LT);
+      }),
+      runs(5000)
+    );
+  });
+
+  it('prints what escaping each output prints with escaping off', SLOW, () => {
+    fc.assert(
+      fc.property(fc.oneof(liquidCase(), chainCase()), (testCase) => {
+        const { template } = testCase;
+        fc.pre(!storesSafeValue(template));
+        const off = { escape: false };
+        const variant = renderCase(
+          { ...testCase, template: escapeVariant(template) },
+          off
+        );
+        fc.pre(escapesPrintedText(renderCase(testCase, off), variant));
+        expect(kindOf(renderCase(testCase))).toBe(kindOf(variant));
       }),
       runs(5000)
     );

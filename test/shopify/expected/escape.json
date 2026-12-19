@@ -199,5 +199,17 @@
     "escape": {
       "output": "B%24%26PAFpPg%3D%3D%24%26%24%24a"
     }
+  },
+  "escape.float-input-plain-result": {
+    "output": "&",
+    "escape": {
+      "output": "&amp;"
+    }
+  },
+  "escape.join-numbers-plain-result": {
+    "output": "3",
+    "escape": {
+      "output": "3"
+    }
   }
 }

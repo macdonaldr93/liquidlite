@@ -300,23 +300,102 @@ function joinItems(input: unknown): unknown[] | undefined {
 
 /** See ESCAPING. */
 function applyEscaping(call: Call, input: unknown, context: Context): unknown {
-  if (isSafe(input)) {
-    return call.keepsSafe
-      ? filterSafe(call, input.html, context)
-      : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
+  if (call.keepsSafe) return applyKeepingSafe(call, input, context);
+  return apply(
+    call,
+    call.escapes ? input : unwrapSafe(input),
+    evaluatePlain,
+    context
+  );
+}
+
+const SAFE = 1;
+const DATA = 2;
+
+/**
+ * SAFE for a safe value, DATA for an array, hash or host object, which may
+ * hold text no one escaped, and 0 for anything else.
+ */
+function htmlFlags(value: unknown): number {
+  if (isSafe(value)) return SAFE;
+  return typeof value !== 'string' && mayHoldHtml(value) ? DATA : 0;
+}
+
+function flagsOf(values: readonly unknown[]): number {
+  let flags = 0;
+  for (const value of values) flags |= htmlFlags(value);
+  return flags;
+}
+
+/** A value as HTML: text is escaped, and a safe value is its HTML. */
+function toHtml(value: unknown): unknown {
+  if (isSafe(value)) return value.html;
+  return typeof value === 'string' ? escapeHtml(value) : value;
+}
+
+/**
+ * See ESCAPING. The input and arguments are all HTML or all text: HTML when a
+ * safe value is among them and no data is, so the result is HTML too.
+ */
+function applyKeepingSafe(
+  call: Call,
+  input: unknown,
+  context: Context
+): unknown {
+  const { fn, args, keywords } = call;
+  const items = fn === join ? joinItems(input) : undefined;
+  if (items !== undefined || keywords || args.length > 1) {
+    return applyAsOneKind(
+      call,
+      items ?? input,
+      argumentsOf(call, evaluateCharged, context)
+    );
   }
-  // Escaping a string argument here would hand later filters entities that
-  // plain input never gives them.
-  if (call.keepsSafe && !mayHoldHtml(input)) {
-    return filterSafe(call, input, context, false);
+  // The common calls skip building arrays.
+  if (args.length === 0) {
+    return isSafe(input) ? applyAsOneKind(call, input, []) : fn(input);
   }
-  const items =
-    call.keepsSafe && call.fn === join ? joinItems(input) : undefined;
-  if (items === undefined) return apply(call, input, evaluatePlain, context);
-  return items.length > 0 &&
-    items.every((item) => isSafe(item) || !mayHoldHtml(item))
-    ? filterSafe(call, items.map(unwrapSafe), context)
-    : apply(call, items, evaluatePlain, context);
+  const arg = evaluate(args[0], context) ?? null;
+  if (!isSafe(arg) && !isSafe(input)) return fn(input, chargeRead(arg));
+  chargeRead(unwrapSafe(arg));
+  return applyAsOneKind(call, input, [arg]);
+}
+
+/** A safe argument's text is read too, as chargeRead charges for text. */
+function evaluateCharged(expr: Expr, context: Context): unknown {
+  const value = evaluate(expr, context);
+  if (isSafe(value)) meter.workSpent += value.html.length;
+  return value;
+}
+
+/** `input` is join's items when an array, and keywords come last. */
+function applyAsOneKind(
+  call: Call,
+  input: unknown,
+  values: unknown[]
+): unknown {
+  const items = call.fn === join && Array.isArray(input) ? input : undefined;
+  const options = call.keywords
+    ? (values.pop() as Record<string, unknown>)
+    : undefined;
+  const flags =
+    (items ? flagsOf(items) : htmlFlags(input)) |
+    flagsOf(values) |
+    (options ? flagsOf(Object.values(options)) : 0);
+  if ((flags & SAFE) === 0) {
+    if (options) values.push(options);
+    return call.fn(input, ...values);
+  }
+  const asHtml = flags === SAFE;
+  const convert = asHtml ? toHtml : unwrapSafe;
+  const converted = values.map(convert);
+  if (options) {
+    for (const name in options) options[name] = convert(options[name]);
+    converted.push(options);
+  }
+  const first = items ? (asHtml ? items.map(toHtml) : items) : convert(input);
+  const result = call.fn(first, ...converted);
+  return asHtml ? keepSafe(result) : result;
 }
 
 /** Calling then would run code the template doesn't wait for. */
@@ -403,28 +482,6 @@ function filter(call: Call, input: unknown, context: Context): unknown {
           { cause }
         );
   }
-}
-
-function filterSafe(
-  call: Call,
-  input: unknown,
-  context: Context,
-  escapesText = true
-): unknown {
-  let data = 0;
-  const result = apply(
-    call,
-    input,
-    (expr) => {
-      const value = evaluate(expr, context);
-      if (isSafe(value)) return value.html;
-      if (escapesText && typeof value === 'string') return escapeHtml(value);
-      if (mayHoldHtml(value)) data++;
-      return value;
-    },
-    context
-  );
-  return data === 0 ? keepSafe(result) : result;
 }
 
 /** Passes only the arguments the template gives. */

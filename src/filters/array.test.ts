@@ -516,9 +516,9 @@ describe('array filters with escaping on', () => {
     ).toBe('<&lt;b&lt;>');
   });
 
-  it('escape a join of safe and plain items together, safe parts twice', () => {
+  it('escape the plain items of a join that has safe ones', () => {
     const a = [safe('&amp;'), '<i>'];
-    expect(renderTemplate('{{ a | join }}', { a })).toBe('&amp;amp; &lt;i&gt;');
+    expect(renderTemplate('{{ a | join }}', { a })).toBe('&amp; &lt;i&gt;');
     expect(renderTemplate('{{ a | join }}', { a }, off)).toBe('&amp; <i>');
   });
 

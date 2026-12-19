@@ -188,24 +188,26 @@ export const MAX_ARGS = table<number>({
  * author took charge of escaping. Storing either as plain text would escape
  * it a second time when printed.
  *
- * Any other built-in filter receives a safe value's HTML, and its string
- * result, or each string of an array result, stays safe, so a chain such as
- * `title | strip` doesn't escape twice. To keep the input and arguments the
- * same kind of text, string arguments are escaped first. An argument holding
- * an array, hash or host object could carry text that wasn't escaped, so
- * then the result is not safe and is escaped when printed. Input that prints
- * no HTML, such as nil or a number, keeps safe arguments safe, so
- * `nil | default: html` stays safe, but takes string arguments as they are
- * and gives a result that is not safe. A DECODING filter's result is never
- * safe. With escaping off nothing is made safe.
+ * Any other built-in filter takes its input and arguments as one kind of
+ * text. With a safe value among them, all go in as HTML, strings escaped,
+ * and the string result, or each string of an array result, stays safe: so
+ * `title | strip` doesn't escape twice, and `"&" | append: html` escapes
+ * only the `&`. With none, all go in as plain text and the result is not
+ * safe, so `2.0 | remove_first: nil | append: "&"` hands later filters `&`,
+ * not `&amp;`. An array, hash or host object could carry text that wasn't
+ * escaped, so with one among them all go in as plain text too, a safe value
+ * as its HTML, and the result is escaped when printed. After an escaping
+ * filter takes charge, the filters that follow take all as plain text, as
+ * the author now owns escaping. A DECODING filter's result is never safe.
+ * With escaping off nothing is made safe.
  *
  * A custom filter gets safe values as their HTML and engine values as plain
  * JS. Its result is never kept safe: the engine can't know what it did with
  * the HTML, so only safe() can vouch for it.
  *
- * An array whose items are all safe or print no HTML, such as the parts a
- * safe value splits into, joins as a safe value would: join receives each
- * item's HTML, and its result stays safe. No other filter is given one this
+ * join takes an array's items as its input, so with a safe item among them,
+ * such as the parts a safe value splits into, each string item is escaped
+ * and the result stays safe. No other filter takes an array's items this
  * way, since printing the array in inspect form would add quotes that
  * aren't escaped.
  */

@@ -689,6 +689,26 @@ export function liquidCase(
   return fc.record({ template: template(options), variables });
 }
 
+/**
+ * Outputs with long filter chains and nothing else, where the cases that
+ * turn on how one filter's result feeds the next are far more common.
+ */
+export function chainCase(): fc.Arbitrary<FuzzCase> {
+  const context = { depth: 0, inLoop: false };
+  const chain = fc
+    .tuple(
+      operand(context, 6),
+      fc.array(filterCall(context, 6), { minLength: 2, maxLength: 5 })
+    )
+    .map(
+      ([expr, calls]) => `{{ ${expr}${join(calls.map((c) => ` | ${c}`))} }}`
+    );
+  return fc.record({
+    template: fc.array(chain, { minLength: 1, maxLength: 3 }).map(join),
+    variables,
+  });
+}
+
 // Shrinking
 
 /** Each tag and output of `template`, and the text between them. */

@@ -263,9 +263,19 @@ function bindFilter(call: FilterCall): Call {
   };
 }
 
-/** Binds an output's filters, throwing for one that doesn't exist. */
+/**
+ * Binds an output's filters, throwing for one that doesn't exist. Once an
+ * escaping filter takes charge, the filters after it pass text and HTML on as
+ * they are, since the author now owns escaping.
+ */
 function bindFilters({ filters }: Output): Call[] {
-  return filters.map(bindFilter);
+  let charge = false;
+  return filters.map((filterCall) => {
+    const call = bindFilter(filterCall);
+    if (charge) call.keepsSafe = false;
+    charge = chargeAfter(charge, call);
+    return call;
+  });
 }
 
 /**
@@ -273,11 +283,11 @@ function bindFilters({ filters }: Output): Call[] {
  * custom filter can return anything, so it hands escaping back.
  */
 function takesCharge(calls: Call[]): boolean {
-  let charge = false;
-  for (const { name, escapes, custom } of calls) {
-    charge = escapes || (charge && !custom && !DECODING.includes(name));
-  }
-  return charge;
+  return calls.reduce(chargeAfter, false);
+}
+
+function chargeAfter(charge: boolean, { name, escapes, custom }: Call) {
+  return escapes || (charge && !custom && !DECODING.includes(name));
 }
 
 // Parser state lives in module variables, as in expression.ts: parsing is

@@ -290,5 +290,16 @@
     "variables": {
       "s": "B$&PAFpPg==$&$$a"
     }
+  },
+  {
+    "id": "escape.float-input-plain-result",
+    "template": "{{ 2.0 | remove_first: h.name | append: 'a😀&' | last }}"
+  },
+  {
+    "id": "escape.join-numbers-plain-result",
+    "template": "{{ a | join: '&' | size }}",
+    "variables": {
+      "a": [1, 2]
+    }
   }
 ]

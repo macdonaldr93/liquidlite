@@ -843,6 +843,21 @@ describe('render()', () => {
       expect(escaped('{{ 0 | append: "&" | size }}')).toBe('2');
     });
 
+    it('gives plain text when no safe value goes into a filter', () => {
+      expect(
+        escaped('{{ 2.0 | remove_first: nil | append: "&" | last }}')
+      ).toBe('&amp;');
+      expect(escaped('{{ a | join: "&" | size }}', { a: [1, 2] })).toBe('3');
+    });
+
+    it('escapes plain text that meets a safe argument, once', () => {
+      const s = safe('<b>');
+      expect(escaped('{{ t | append: s }}', { s, t: 'a&' })).toBe('a&amp;<b>');
+      expect(escaped('{{ t | escape | append: s }}', { s, t: '<' })).toBe(
+        '&lt;<b>'
+      );
+    });
+
     it('joins safe items and numbers as safe', () => {
       expect(escaped('{{ a | join: "," }}', { a: [safe('<b>'), 1] })).toBe(
         '<b>,1'
