@@ -11,6 +11,8 @@ import {
 import { KNOWN, type Mismatch, type Outcome } from './liquidjs-known.ts';
 
 const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
+/** Generated cases take several times longer on CI, under coverage. */
+const SLOW = { timeout: 60_000 };
 
 // As close to Shopify as liquidjs goes. Missing variables print nothing, as
 // in Shopify. Strict filters stay off because liquidjs lacks Shopify's
@@ -97,7 +99,7 @@ function goldenCases() {
 }
 
 describe('liquidjs', () => {
-  it('renders as we do, but for the known differences', () => {
+  it('renders as we do, but for the known differences', SLOW, () => {
     fc.assert(
       fc.property(liquidCase(), (testCase) => {
         if (!differs(testCase)) return;
