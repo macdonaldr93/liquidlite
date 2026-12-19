@@ -125,48 +125,48 @@ Apple M5 Pro, macOS 27.0.1, Node v24.20.0, liquidjs 10.31.0, Handlebars
 4.7.10. Measured on 2026-12-19.
 
 Calls per second, higher is better, the mean of two full runs. Every row
-agreed within 4% between the runs. The ratio divides by liquidjs's
+agreed within 5% between the runs. The ratio divides by liquidjs's
 compiled-once row for the compiled and cached rows, and by its
 `parseAndRenderSync` row for rows that parse on every call.
 
 | Fixture  | Row                             | Calls/s | vs liquidjs |
 | -------- | ------------------------------- | ------: | ----------: |
-| card     | liquidlite compiled once        | 229,000 |       3.43× |
-| card     | liquidlite render(), cached     | 223,000 |       3.34× |
-| card     | liquidlite compile() every call |  58,200 |       4.41× |
-| card     | liquidjs compiled once          |  66,800 |       1.00× |
+| card     | liquidlite compiled once        | 240,000 |       3.68× |
+| card     | liquidlite render(), cached     | 239,000 |       3.67× |
+| card     | liquidlite compile() every call |  61,400 |       4.66× |
+| card     | liquidjs compiled once          |  65,200 |       1.00× |
 | card     | liquidjs parseAndRenderSync     |  13,200 |       1.00× |
-| card     | Handlebars compiled once        | 216,000 |       3.24× |
-| listing  | liquidlite compiled once        |   8,370 |       5.30× |
-| listing  | liquidlite render(), cached     |   8,400 |       5.32× |
-| listing  | liquidlite compile() every call |   8,030 |       5.36× |
-| listing  | liquidjs compiled once          |   1,580 |       1.00× |
-| listing  | liquidjs parseAndRenderSync     |   1,500 |       1.00× |
-| listing  | Handlebars compiled once        |   7,060 |       4.47× |
-| page     | liquidlite compiled once        |  24,400 |       3.84× |
-| page     | liquidlite render(), cached     |  24,600 |       3.87× |
-| page     | liquidlite compile() every call |  16,000 |       4.22× |
-| page     | liquidjs compiled once          |   6,370 |       1.00× |
-| page     | liquidjs parseAndRenderSync     |   3,800 |       1.00× |
-| page     | Handlebars compiled once        |  49,700 |       7.79× |
-| document | liquidlite compiled once        | 597,000 |       4.51× |
-| document | liquidlite render(), cached     | 576,000 |       4.36× |
-| document | liquidlite compile() every call | 116,000 |       9.21× |
-| document | liquidjs compiled once          | 132,000 |       1.00× |
+| card     | Handlebars compiled once        | 216,000 |       3.32× |
+| listing  | liquidlite compiled once        |   9,660 |       6.14× |
+| listing  | liquidlite render(), cached     |   9,560 |       6.08× |
+| listing  | liquidlite compile() every call |   9,060 |       6.06× |
+| listing  | liquidjs compiled once          |   1,570 |       1.00× |
+| listing  | liquidjs parseAndRenderSync     |   1,490 |       1.00× |
+| listing  | Handlebars compiled once        |   7,040 |       4.48× |
+| page     | liquidlite compiled once        |  25,300 |       4.01× |
+| page     | liquidlite render(), cached     |  25,400 |       4.03× |
+| page     | liquidlite compile() every call |  16,600 |       4.39× |
+| page     | liquidjs compiled once          |   6,310 |       1.00× |
+| page     | liquidjs parseAndRenderSync     |   3,770 |       1.00× |
+| page     | Handlebars compiled once        |  50,000 |       7.93× |
+| document | liquidlite compiled once        | 623,000 |       4.83× |
+| document | liquidlite render(), cached     | 603,000 |       4.68× |
+| document | liquidlite compile() every call | 121,000 |       9.64× |
+| document | liquidjs compiled once          | 129,000 |       1.00× |
 | document | liquidjs parseAndRenderSync     |  12,600 |       1.00× |
-| document | Handlebars compiled once        | 517,000 |       3.91× |
+| document | Handlebars compiled once        | 515,000 |       3.99× |
 
 The 1.4.1 scaling cases, both engines parsing on every call:
 
 | Case                                     | liquidlite | liquidjs | vs liquidjs |
 | ---------------------------------------- | ---------: | -------: | ----------: |
-| 10,000 lines of text and outputs         |        237 |     5.34 |         44× |
-| the same lines inside a true `if`        |        219 |     5.31 |         41× |
-| the same lines inside a false `if`       |        300 |     9.05 |         33× |
-| 10,000 outputs on one line               |        551 |     26.2 |         21× |
-| a 100,000-character line in a false `if` |    248,000 |    1,460 |        169× |
-| 100 nested true `if`s                    |     34,300 |    5,910 |        5.8× |
-| a 100,000-character value, twice         |    146,000 |  122,000 |       1.19× |
+| 10,000 lines of text and outputs         |        240 |     5.39 |         44× |
+| the same lines inside a true `if`        |        224 |     5.27 |         43× |
+| the same lines inside a false `if`       |        304 |     9.16 |         33× |
+| 10,000 outputs on one line               |        598 |     26.5 |         23× |
+| a 100,000-character line in a false `if` |    248,000 |    1,490 |        166× |
+| 100 nested true `if`s                    |     34,000 |    5,890 |        5.8× |
+| a 100,000-character value, twice         |    146,000 |  123,000 |       1.19× |
 
 Shopify's liquid gem 5.14.1 on Ruby 3.3.0, from `npm run bench:ruby`, the
 mean of two runs. These print unescaped, so compare them with care against
