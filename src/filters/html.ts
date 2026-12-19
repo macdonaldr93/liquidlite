@@ -1,7 +1,7 @@
 import { LiquidLimitError } from '../errors.ts';
 import { entity, escapeHtml, isSafe } from '../escape.ts';
 import { isTooLong, limits, position } from '../limits.ts';
-import { toText } from '../values.ts';
+import { toText } from '../print.ts';
 
 // The test() regex has no g flag, because a global regex carries lastIndex
 // from one test() call to the next.

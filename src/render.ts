@@ -1,3 +1,4 @@
+import { compare, isBlank, isEmpty } from './compare.ts';
 import {
   describeSource,
   isLimitError,
@@ -18,6 +19,7 @@ import {
   position,
   withLimits,
 } from './limits.ts';
+import { type Items, lookupPath, loopItems, toPlainJs } from './lookup.ts';
 import { calculate, leadingInteger, toInteger, WholeFloat } from './numbers.ts';
 import type {
   AssignNode,
@@ -30,22 +32,9 @@ import type {
   Node,
   OutputNode,
 } from './parse.ts';
+import { toOutput } from './print.ts';
 import { lineColumn } from './text.ts';
-import {
-  compare,
-  lookupPath,
-  isBlank,
-  isEmpty,
-  isPlainObject,
-  loopItems,
-  newWalk,
-  toPlainJs,
-  Range,
-  type Items,
-  textCost,
-  toOutput,
-  truthy,
-} from './values.ts';
+import { isPlainObject, newWalk, Range, textCost, truthy } from './values.ts';
 
 /** What a render reads and changes as it walks the tree. */
 interface Context {

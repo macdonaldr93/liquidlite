@@ -1,4 +1,5 @@
 import { limitFailure, thrown } from '../test/helpers.ts';
+import { compare, equals, isBlank, isEmpty } from './compare.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
 import {
   DEFAULT_LIMITS,
@@ -6,18 +7,9 @@ import {
   position,
   swapLimits,
 } from './limits.ts';
-import {
-  compare,
-  equals,
-  isBlank,
-  isEmpty,
-  lookup,
-  Range,
-  loopItems,
-  toOutput,
-  toText,
-  truthy,
-} from './values.ts';
+import { lookup, loopItems } from './lookup.ts';
+import { toOutput, toText } from './print.ts';
+import { Range, truthy } from './values.ts';
 
 /** A dotted command such as `.size`, as opposed to `["size"]`. */
 function command(name: 'size' | 'first' | 'last') {

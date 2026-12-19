@@ -1,19 +1,11 @@
+import { equals, sortOrder } from '../compare.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { plain } from '../escape.ts';
 import { addItems, limits, meter, position } from '../limits.ts';
-import { WholeFloat, narrow } from '../numbers.ts';
-import {
-  applyCommand,
-  equals,
-  itemsOf,
-  lookup,
-  newWalk,
-  Range,
-  sortOrder,
-  toText,
-  truthy,
-  type Walk,
-} from '../values.ts';
+import { applyCommand, itemsOf, lookup } from '../lookup.ts';
+import { narrow, WholeFloat } from '../numbers.ts';
+import { toText } from '../print.ts';
+import { newWalk, Range, truthy, type Walk } from '../values.ts';
 import { total } from './number.ts';
 import { slice } from './string.ts';
 

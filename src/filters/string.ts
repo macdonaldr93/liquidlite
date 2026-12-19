@@ -1,16 +1,11 @@
+import { isEmpty } from '../compare.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { addItems, isTooLong, limits, position } from '../limits.ts';
+import { applyCommand, lookup } from '../lookup.ts';
 import { toInteger } from '../numbers.ts';
-import { isStripSpace } from '../text.ts';
-import {
-  applyCommand,
-  codePoints,
-  isEmpty,
-  isPair,
-  lookup,
-  toText,
-  truthy,
-} from '../values.ts';
+import { toText } from '../print.ts';
+import { codePoints, isPair, isStripSpace } from '../text.ts';
+import { truthy } from '../values.ts';
 
 function joinWithinLimit(text: string, more: string): string {
   if (text.length + more.length > limits.length) {

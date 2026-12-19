@@ -43,3 +43,25 @@ export function lineColumn(
   }
   return { line, column: offset - lineStart + 1 };
 }
+
+/** Whether a surrogate pair, one code point, starts at `index`. */
+export function isPair(text: string, index: number): boolean {
+  const code = text.charCodeAt(index);
+  return (
+    code >= 0xd800 &&
+    code < 0xdc00 &&
+    (text.charCodeAt(index + 1) & 0xfc00) === 0xdc00
+  );
+}
+
+/**
+ * Liquid counts code points. Counted in place, since spreading a long string
+ * into an array can exhaust the heap.
+ */
+export function codePoints(text: string): number {
+  let count = 0;
+  for (let i = 0; i < text.length; i++, count++) {
+    if (isPair(text, i)) i++;
+  }
+  return count;
+}
