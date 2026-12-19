@@ -117,6 +117,34 @@ describe('render()', () => {
       expect(run('[{{ a[k.name] }}]', { a, k: key })).toBe('[]');
     });
 
+    it('reads no inherited key after data code swaps the variables prototype', () => {
+      const inherited = { secret: 'inherited' };
+      const variables: Record<string, unknown> = {
+        get swap() {
+          Object.setPrototypeOf(variables, inherited);
+          return 'x';
+        },
+      };
+      expect(run('{{ swap }}[{{ secret }}]', variables)).toBe('x[]');
+      expect(Object.getPrototypeOf(variables)).toBe(inherited);
+    });
+
+    it('wraps an error from the variables prototype trap', () => {
+      let calls = 0;
+      const variables = new Proxy(
+        { a: 1 },
+        {
+          // The first call is the check that variables is an object.
+          getPrototypeOf() {
+            if (calls++ === 0) return Object.prototype;
+            throw new Error('boom');
+          },
+        }
+      );
+      const error = renderFailure('{{ a }}', variables, { escape: false });
+      expect((error.cause as Error).message).toBe('boom');
+    });
+
     it('wraps errors from any step in a LiquidRenderError', () => {
       const proxy = new Proxy(
         {},

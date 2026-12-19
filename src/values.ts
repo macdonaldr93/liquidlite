@@ -289,19 +289,21 @@ export function lookup(
 /**
  * Looks up a variable: `root` in `scope`, then each key in turn, as lookup()
  * does. `evaluate` gives the value of a computed key, given `context`.
+ * `plainScope` says the caller has found `scope` to be a plain object.
  */
 export function lookupPath<C>(
   scope: object,
   root: unknown,
   keys: Key[],
   evaluate: (expr: Expr, context: C) => unknown,
-  context: C
+  context: C,
+  plainScope: boolean
 ): unknown {
   let value: unknown = scope;
   // Lookups dominate render time, so string keys skip lookup(). `plain`
   // marks a value already found to be a plain object, with no template or
   // data code run since.
-  let plain = false;
+  let plain = plainScope;
   for (let i = -1; i < keys.length; i++) {
     const key = i < 0 ? root : keys[i];
     if (typeof key !== 'string') {

@@ -29,6 +29,7 @@ import {
   lookupPath,
   isBlank,
   isEmpty,
+  isPlainObject,
   isTooLong,
   position,
   loopItems,
@@ -45,6 +46,8 @@ import {
 /** What a render reads and changes as it walks the tree. */
 interface Context {
   variables: object;
+  /** Whether `variables` is a plain object, found once per render. */
+  plainVariables: boolean;
   /**
    * Loop variables and forloop, looked up before `variables`. Null-prototype,
    * so `in` sees only what loops set.
@@ -137,7 +140,12 @@ function evaluate(expr: Expr, context: Context): unknown {
 function evaluatePath({ kind, root, keys }: PathExpr, context: Context) {
   const name = typeof root === 'string' ? root : evaluatePlain(root, context);
   const scope = scopeOf(kind, typeof root === 'string', name, context);
-  return lookupPath(scope, name, keys, evaluatePlain, context);
+  // locals is made plain; assigns is a Map.
+  const plainScope =
+    scope === context.variables
+      ? context.plainVariables
+      : scope === context.locals;
+  return lookupPath(scope, name, keys, evaluatePlain, context, plainScope);
 }
 
 /** A loop rather than recursion: chains can be as long as the template. */
@@ -621,6 +629,20 @@ function restoreLocals(
   restore(locals, variable, outer.hadVariable, outer.variable);
 }
 
+/**
+ * Checked once per render rather than on every lookup, which costs renders
+ * measurably. Own keys are still read with Object.hasOwn, so data that
+ * changes the prototype mid-render can't expose inherited keys. A Proxy's
+ * trap can throw, leaving each lookup to check, and throw, as it reads.
+ */
+function isPlainScope(variables: object): boolean {
+  try {
+    return isPlainObject(variables);
+  } catch {
+    return false;
+  }
+}
+
 /** How many renders are running, counting those started inside another. */
 let rendersRunning = 0;
 
@@ -659,6 +681,7 @@ export function render(nodes: Node[], variables: object): string {
   try {
     return renderNodes(nodes, {
       variables,
+      plainVariables: isPlainScope(variables),
       locals: Object.create(null) as Record<string, unknown>,
       assigns: undefined,
       usage: { length: 0 },
