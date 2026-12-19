@@ -60,28 +60,31 @@ render('{{ words | sort | join: "," }}', { words: ['b', 'é', 'a', 'B'] }); // =
 
 ## Deviations
 
-Each deviation is recorded in `test/shopify/cases` with its number, and
-tested to print what's described here.
+Each deviation is recorded in `test/shopify/cases` under the name in
+brackets, and tested to print what's described here.
 
-1. **JavaScript numbers** (deviation 4). A whole number is an integer, so
-   `3.0` from your data prints as `3`. A number past 2^53 has already lost
-   precision, so it's treated as a float. Pass a `BigInt` to keep every
-   digit.
-2. **Errors at compile time** (deviation 6). An unknown filter or an
-   unsupported tag is a `LiquidSyntaxError` when the template is compiled,
-   even in a branch that never renders. The gem raises when it reaches it.
-3. **Strict markup** (deviation 8). The gem's strict mode still reads some
-   `case`, `when`, `assign` and `capture` markup loosely, ignoring what
-   follows the first value. liquidlite throws `LiquidSyntaxError` instead.
-4. **`break` in `case`** (deviation 9). `break` or `continue` inside a
-   `when` stops the `case`. The gem goes on to later `when`s that match.
-5. **Huge indexes** (deviation 10). An index past a machine integer, such as
-   `a[12345678901234567890]`, is `nil`. The gem raises.
-6. **Decoded bytes** (deviation 13). `base64_decode` and
-   `base64_url_safe_decode` turn bytes that aren't UTF-8 into U+FFFD,
-   because a JavaScript string holds text, not bytes.
-7. **`uniq` on numbers** (deviation 15). `uniq` compares items as `==`
-   does, so `1` and `1.0` are one item. The gem keeps both.
+- **Only safe integers are integers** (`safe-integers`). A whole number is
+  an integer, so `3.0` from your data prints as `3`. A number past 2^53 has
+  already lost precision, so it's treated as a float. Pass a `BigInt` to
+  keep every digit.
+- **Unknown filters and tags fail at compile time**
+  (`compile-time-errors`). An unknown filter or an unsupported tag is a
+  `LiquidSyntaxError` when the template is compiled, even in a branch that
+  never renders. The gem raises when it reaches it.
+- **Loose markup is an error** (`strict-markup`). The gem's strict mode
+  still reads some `case`, `when`, `assign` and `capture` markup loosely,
+  ignoring what follows the first value. liquidlite throws
+  `LiquidSyntaxError` instead.
+- **`break` ends the `case`** (`break-ends-case`). `break` or `continue`
+  inside a `when` stops the `case`. The gem goes on to later `when`s that
+  match.
+- **Huge indexes are nil** (`huge-indexes`). An index past a machine
+  integer, such as `a[12345678901234567890]`, is `nil`. The gem raises.
+- **Bytes that aren't UTF-8 decode to U+FFFD** (`invalid-utf8`).
+  `base64_decode` and `base64_url_safe_decode` turn bytes that aren't UTF-8
+  into U+FFFD, because a JavaScript string holds text, not bytes.
+- **`uniq` compares numbers by value** (`uniq-by-value`). `uniq` compares
+  items as `==` does, so `1` and `1.0` are one item. The gem keeps both.
 
 ```js
 import { compile, render } from '@bloombug/liquidlite';

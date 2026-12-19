@@ -111,7 +111,7 @@
     "variables": {
       "n": 9007199254740992
     },
-    "deviation": 4,
+    "deviation": "safe-integers",
     "deviationOutput": "9.007199254740992e+15|9007199254740992",
     "note": "A JS number past 2^53 has lost its precision, so it is a float; a BigInt keeps every digit."
   },

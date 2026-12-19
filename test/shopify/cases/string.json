@@ -508,28 +508,28 @@
   {
     "id": "string.base64-decode-invalid-utf8",
     "template": "{{ \"/w==\" | base64_decode | url_encode }}",
-    "deviation": 13,
+    "deviation": "invalid-utf8",
     "note": "Decoded bytes that are not UTF-8 become U+FFFD, as a JS string holds text rather than bytes, so they do not survive a round trip through base64_encode. Ruby keeps the raw bytes. The same holds for base64_url_safe_decode.",
     "deviationOutput": "%EF%BF%BD"
   },
   {
     "id": "string.base64-url-safe-decode-invalid-utf8",
     "template": "{{ \"_w\" | base64_url_safe_decode | url_encode }}",
-    "deviation": 13,
+    "deviation": "invalid-utf8",
     "note": "Decoded bytes that are not UTF-8 become U+FFFD, as a JS string holds text rather than bytes, so they do not survive a round trip through base64_encode. Ruby keeps the raw bytes. The same holds for base64_url_safe_decode.",
     "deviationOutput": "%EF%BF%BD"
   },
   {
     "id": "string.base64-decode-invalid-utf8-round-trip",
     "template": "{{ \"/w==\" | base64_decode | base64_encode }}|{{ \"_w\" | base64_url_safe_decode | base64_url_safe_encode }}",
-    "deviation": 13,
+    "deviation": "invalid-utf8",
     "note": "Decoded bytes that are not UTF-8 become U+FFFD, as a JS string holds text rather than bytes, so they do not survive a round trip through base64_encode. Ruby keeps the raw bytes. The same holds for base64_url_safe_decode.",
     "deviationOutput": "77+9|77-9"
   },
   {
     "id": "string.base64-decode-number-text",
     "template": "{{ 4567 | base64_url_safe_decode }}é",
-    "deviation": 13,
+    "deviation": "invalid-utf8",
     "deviationOutput": "㞻é",
     "note": "Decoded bytes keep the encoding of the text they came from. A number's text is ASCII, so Ruby keeps non-ASCII bytes as binary and raises when they meet other non-ASCII text. A JS string holds text rather than bytes."
   },

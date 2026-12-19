@@ -124,7 +124,7 @@
     "variables": {
       "x": "X"
     },
-    "deviation": 6,
+    "deviation": "compile-time-errors",
     "note": "The liquid tag is not supported, so the template is a syntax error.",
     "deviationError": "LiquidSyntaxError"
   },

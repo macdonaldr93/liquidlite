@@ -118,7 +118,7 @@
   {
     "id": "variables.case-break-skips-later-whens",
     "template": "{% for i in (1..2) %}{% case 1 %}{% when 1 %}{{ i }}{% break %}{% when 1 %}x{{ i }}{% endcase %}{% endfor %}",
-    "deviation": 9,
+    "deviation": "break-ends-case",
     "note": "A break or continue stops the case. Shopify goes on to later whens that match and renders their text up to the first tag or output.",
     "deviationOutput": "1"
   },
@@ -161,21 +161,21 @@
   {
     "id": "variables.case-unknown-filter-before-when",
     "template": "{% case 1 %}{{ x | nosuch }}{% when 1 %}a{% endcase %}",
-    "deviation": 6,
+    "deviation": "compile-time-errors",
     "note": "Unknown filters fail when the template compiles, even in a body that never renders.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-subject",
     "template": "{% case 1 2 %}{% when 1 %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores ` 2`.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-subject-filter",
     "template": "{% case 1 | append: 'x' %}{% when 1 %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores the filter.",
     "deviationError": "LiquidSyntaxError"
   },
@@ -185,49 +185,49 @@
     "variables": {
       "x": 1
     },
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `x` and ignores ` == 1`.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-when",
     "template": "{% case 1 %}{% when 1 2 %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores ` 2`.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-when-trailing-comma",
     "template": "{% case 1 %}{% when 1, %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads `1` and ignores the trailing comma.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-when-and",
     "template": "{% case 1 %}{% when 1 and 1 %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only the first `1` and ignores ` and 1`.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-when-trailing-or",
     "template": "{% case 1 %}{% when 1 or %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads `1` and ignores the trailing `or`.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-when-leading-comma",
     "template": "{% case 1 %}{% when , 1 %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify skips the leading comma and reads `1`.",
     "deviationError": "LiquidSyntaxError"
   },
   {
     "id": "variables.case-strict-when-double-comma",
     "template": "{% case 2 %}{% when 1,, 2 %}a{% endcase %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores `,, 2`, so 2 never matches.",
     "deviationError": "LiquidSyntaxError"
   },
@@ -447,7 +447,7 @@
   {
     "id": "variables.assign-strict-dotted-name",
     "template": "{% assign a.b = 1 %}{{ a }}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `a.b`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError",
     "escape": false
@@ -455,7 +455,7 @@
   {
     "id": "variables.assign-strict-number-name",
     "template": "{% assign 1 = 1 %}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `1`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError",
     "escape": false
@@ -464,7 +464,7 @@
     "id": "variables.assign-strict-dashed-start",
     "template": "{% assign -x = 1 %}",
     "escape": false,
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `-x`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError"
   },
@@ -595,7 +595,7 @@
   {
     "id": "variables.capture-strict-two-names",
     "template": "{% capture a b %}x{% endcapture %}{{ a }}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into `a` and ignores ` b`.",
     "deviationError": "LiquidSyntaxError",
     "escape": false
@@ -603,7 +603,7 @@
   {
     "id": "variables.capture-strict-quoted-name",
     "template": "{% capture 'a' %}x{% endcapture %}{{ a }}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into `a`, ignoring the quotes.",
     "deviationError": "LiquidSyntaxError",
     "escape": false
@@ -611,7 +611,7 @@
   {
     "id": "variables.capture-strict-dotted-name",
     "template": "{% capture a.b %}x{% endcapture %}{{ a }}",
-    "deviation": 8,
+    "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into the name `a.b`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError",
     "escape": false

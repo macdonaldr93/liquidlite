@@ -1421,7 +1421,7 @@
     "variables": {
       "a": [1]
     },
-    "deviation": 15,
+    "deviation": "uniq-by-value",
     "note": "uniq compares items as == does, so 1.0 and 1 are one item. Ruby compares them by type as well, keeping both.",
     "deviationOutput": "1.0"
   },

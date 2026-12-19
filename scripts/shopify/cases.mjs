@@ -11,7 +11,7 @@ const DECODING = ['base64_decode', 'base64_url_safe_decode', 'url_decode'];
  * @property {string} id
  * @property {string} template
  * @property {Record<string, unknown>} [variables]
- * @property {number} [deviation] Number of the documented deviation from
+ * @property {string} [deviation] Name of the documented deviation from
  *   Shopify; the case then asserts `deviationOutput` or `deviationError`
  *   instead of the recorded result, and its note says why.
  * @property {string} [note] Why the case is unusual: why it deviates, or why
@@ -27,10 +27,21 @@ const DECODING = ['base64_decode', 'base64_url_safe_decode', 'url_decode'];
  *   test must fail.
  */
 
+/** The deviations docs/COMPATIBILITY.md names. */
+const DEVIATIONS = [
+  'safe-integers',
+  'compile-time-errors',
+  'strict-markup',
+  'break-ends-case',
+  'huge-indexes',
+  'invalid-utf8',
+  'uniq-by-value',
+];
+
 /** @type {Record<string, (value: unknown) => boolean>} */
 const optional = {
   variables: isPlainObject,
-  deviation: Number.isInteger,
+  deviation: (value) => DEVIATIONS.includes(/** @type {string} */ (value)),
   note: (value) => typeof value === 'string',
   deviationOutput: (value) => typeof value === 'string',
   deviationError: (value) => typeof value === 'string',

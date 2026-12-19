@@ -41,7 +41,7 @@
         "$float": "3.0"
       }
     },
-    "deviation": 4,
+    "deviation": "safe-integers",
     "deviationOutput": "3",
     "note": "A whole JS number is an integer, so 3.0 prints as 3."
   },
@@ -178,7 +178,7 @@
       "x": 9007199254740992,
       "y": 9007199254740996
     },
-    "deviation": 4,
+    "deviation": "safe-integers",
     "deviationError": "LiquidRenderError",
     "note": "A JS number past 2^53 has lost its precision, so it is a float, and a float bound is an error. Exact big integers come in as BigInts."
   },
@@ -188,7 +188,7 @@
     "variables": {
       "a": [1]
     },
-    "deviation": 10,
+    "deviation": "huge-indexes",
     "deviationOutput": "",
     "note": "Shopify raises a RangeError for an index past a machine integer; any index past the end is nil here."
   }

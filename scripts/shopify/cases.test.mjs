@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   decodeValue,
@@ -58,6 +59,32 @@ describe('parseCaseFile()', () => {
     ).toThrow(/a\.json case "a\.x".*vars/);
   });
 
+  it('takes only a deviation that docs/COMPATIBILITY.md names', () => {
+    const docs = readFileSync(
+      new URL('../../docs/COMPATIBILITY.md', import.meta.url),
+      'utf8'
+    );
+    const section = docs.slice(docs.indexOf('## Deviations'));
+    const named = [
+      ...section
+        .slice(0, section.indexOf('\n## '))
+        .matchAll(/^- \*\*.+?\*\*\s+\(`([a-z\d-]+)`\)/gm),
+    ].map(([, name]) => name);
+    expect(named).toHaveLength(7);
+    /** @param {unknown} deviation */
+    function parseWith(deviation) {
+      const testCase = { id: 'a.x', template: '', note: 'n', deviation };
+      const text = JSON.stringify([{ ...testCase, deviationOutput: '' }]);
+      return parseCaseFile('a.json', text);
+    }
+    for (const name of named) expect(parseWith(name)).toHaveLength(1);
+    for (const deviation of ['nope', 6]) {
+      expect(() => parseWith(deviation)).toThrow(
+        /deviation has the wrong type/
+      );
+    }
+  });
+
   it('requires escape: false on a case that assigns or captures', () => {
     for (const template of [
       '{% assign a = 1 %}',
@@ -73,7 +100,12 @@ describe('parseCaseFile()', () => {
   });
 
   it('requires a deviation to give its note and one expected outcome', () => {
-    const deviation = { id: 'a.x', template: '', deviation: 6, note: 'n' };
+    const deviation = {
+      id: 'a.x',
+      template: '',
+      deviation: 'compile-time-errors',
+      note: 'n',
+    };
     for (const outcome of [
       { deviationOutput: '' },
       { deviationError: 'LiquidSyntaxError' },
