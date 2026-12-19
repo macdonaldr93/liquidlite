@@ -1,84 +1,221 @@
-# 💧 Liquid (Lite)
+# @bloombug/liquidlite
 
-![npm bundle size (scoped)](https://img.shields.io/bundlephobia/minzip/%40bloombug/liquidlite) · ![tests](https://github.com/macdonaldr93/liquidlite/actions/workflows/main.yml/badge.svg)
+[![npm](https://img.shields.io/npm/v/@bloombug/liquidlite)](https://www.npmjs.com/package/@bloombug/liquidlite)
+[![CI](https://img.shields.io/github/actions/workflow/status/macdonaldr93/liquidlite/main.yml?branch=main&label=CI)](https://github.com/macdonaldr93/liquidlite/actions/workflows/main.yml)
+[![Node](https://img.shields.io/node/v/@bloombug/liquidlite)](https://nodejs.org/)
+[![Size](https://img.shields.io/bundlephobia/minzip/@bloombug/liquidlite)](https://bundlephobia.com/package/@bloombug/liquidlite)
+[![License](https://img.shields.io/npm/l/@bloombug/liquidlite)](./LICENSE)
 
-Liquid (Lite) is a minimal Shopify Liquid compiler for the browser.
+A small, synchronous Liquid engine for JavaScript and TypeScript. It renders
+the core of Shopify's Liquid (outputs, filters, `if`, `unless`, `case`,
+`for`, `assign` and `capture`) the way Shopify's liquid 5.14.1 does in strict
+mode, and HTML-escapes every output by default. Templates never run code, and
+limits stop a template from using too much time or memory. It has no
+dependencies and is about 16 kB minified and brotlied. <!-- verify -->
 
-## Getting started
+```js
+import { render } from '@bloombug/liquidlite';
 
-```bash
-# for npm
+render('Hi {{ name | capitalize }}!', { name: 'ann' }); // => 'Hi Ann!'
+```
+
+## Installation
+
+```shell
 npm install @bloombug/liquidlite
-# for yarn
+```
+
+```shell
 yarn add @bloombug/liquidlite
 ```
 
+Works in Node 22.12+ and any browser with ES2022. Ships ESM, CommonJS and
+TypeScript types. Upgrading from 1.x? Read the
+[migration guide](./docs/MIGRATING-v2.md).
+
+## Quick start
+
+`render()` takes a template and its variables and returns a string. It keeps
+the 256 most recently used templates compiled, so calling it again with the
+same template doesn't parse it again.
+
 ```js
-import { compile } from '@bloombug/liquidlite';
+import { render } from '@bloombug/liquidlite';
 
-const template = `<p>Hi, my name is {{ name }}.</p>`;
-const variables = { name: 'Ryan' };
+const template = `{% for item in items %}{{ item.title }}: {{ item.price | times: 2 }}
+{% endfor %}`;
 
-compile(template, variables);
-// <p>Hi, my name is Ryan.</p>
+const items = [
+  { title: 'Mug', price: 12 },
+  { title: 'Tee', price: 20 },
+];
+
+render(template, { items }); // => 'Mug: 24\nTee: 40\n'
 ```
 
-## Why build a compiler for a subset of liquid?
+`compile()` parses a template once and returns a function that renders it.
+It throws `LiquidSyntaxError` straight away for a template that isn't valid,
+and never caches.
 
-Liquid is a popular templating language and used to build Shopify themes. I've often needed a basic templating language to load in some dynamic content, but I don't want to use a different syntax like handlebars.
+```ts
+import { compile } from '@bloombug/liquidlite';
 
-This project started because I was always including this snippet of code:
+const card = compile<{ name: string; price: number }>(
+  '<h2>{{ name }}</h2><p>{{ price | divided_by: 100.0 }}</p>'
+);
+
+card({ name: 'Mug', price: 1250 }); // => '<h2>Mug</h2><p>12.5</p>'
+```
+
+## Escaping and `safe()`
+
+Every output is HTML-escaped: `& < > " '` become entities. Wrap HTML you
+trust in `safe()` to print it as it is. `safe()` takes a string or a browser
+`TrustedHTML`.
 
 ```js
-export function compile(template, context) {
-  let output = template;
+import { render, safe } from '@bloombug/liquidlite';
 
-  for (const variable in context) {
-    const value = context[variable];
+render('<p>{{ bio }}</p>', { bio: '<b>Hi</b>' }); // => '<p>&lt;b&gt;Hi&lt;/b&gt;</p>'
+render('<p>{{ bio }}</p>', { bio: safe('<b>Hi</b>') }); // => '<p><b>Hi</b></p>'
+```
 
-    if (typeof value === 'string') {
-      output = output
-        .replaceAll(`{{${variable}}}`, value)
-        .replaceAll(`{{ ${variable} }}`, value);
+Pass `escape: false` for text that isn't HTML, such as a plain-text email.
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+render('{{ a }} & {{ b }}', { a: '<A>', b: 'B' }, { escape: false }); // => '<A> & B'
+```
+
+Escaping makes output safe in HTML text and in quoted attribute values. It
+doesn't make a URL, a `<script>` or a `style` safe. See
+[Compatibility](./docs/COMPATIBILITY.md#where-escaped-output-is-safe).
+
+## Custom filters
+
+A filter is a function that takes the value before the pipe, then its
+arguments. Its result is escaped unless it returns `safe()`. Built-ins of the
+same name are replaced, except `escape`, `escape_once`, `h` and `raw`.
+
+Here, `safe_url` allows only `http`, `https` and `mailto` links. It escapes
+the URL itself, then returns `safe()` so the engine prints it as it is:
+
+```js
+import { render, safe } from '@bloombug/liquidlite';
+
+const ALLOWED = ['http:', 'https:', 'mailto:'];
+const ENTITIES = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+const filters = {
+  safe_url(input) {
+    let url;
+    try {
+      url = new URL(String(input));
+    } catch {
+      return '';
     }
-  }
+    if (!ALLOWED.includes(url.protocol)) return '';
+    return safe(url.href.replace(/[&<>"']/g, (c) => ENTITIES[c]));
+  },
+};
 
-  return output;
+const link = '<a href="{{ url | safe_url }}">Link</a>';
+
+render(link, { url: 'https://example.com/?a=1&b=2' }, { filters }); // => '<a href="https://example.com/?a=1&amp;b=2">Link</a>'
+render(link, { url: 'javascript:alert(1)' }, { filters }); // => '<a href="">Link</a>'
+```
+
+Filters must be synchronous. Keep the filters object in a constant: `render()`
+caches templates per filters object, so a new object on every call parses the
+template every time.
+
+## Limits
+
+Templates can come from people you don't trust. Liquid can't run code, but a
+template can still loop or build strings for a long time. Each render has
+limits, and going past one throws `LiquidLimitError`:
+
+| Limit        | Default     | What it counts                                                                               |
+| ------------ | ----------- | -------------------------------------------------------------------------------------------- |
+| `depth`      | 100         | Block nesting when parsing; data nesting when printing                                       |
+| `iterations` | 100,000     | Loop passes per render                                                                       |
+| `length`     | 10,000,000  | The length of the template, the output and any value made                                    |
+| `work`       | 100,000,000 | Outputs, conditions, loop passes and filter calls, plus the text and items they read or make |
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+const options = { limits: { iterations: 1000 } };
+
+render('{% for i in (1..10) %}{{ i }}{% endfor %}', {}, options); // => '12345678910'
+render('{% for i in (1..5000) %}{{ i }}{% endfor %}', {}, options); // throws LiquidLimitError
+```
+
+Limits you leave out keep their defaults. A render started inside a filter
+shares the outer render's work and iterations. Host code (your variables,
+filters, getters and `toLiquid()` methods) is trusted: the limits count only
+the engine's own work, so they can't stop a slow filter.
+
+## Errors
+
+Every error about a template extends `LiquidError`, and has `line` and
+`column`:
+
+- `LiquidSyntaxError`: the template can't be parsed, or uses a tag or filter
+  that isn't supported. `compile()` throws it.
+- `LiquidRenderError`: rendering failed, as when a filter throws, or a number
+  is compared with a string. A filter's own error is its `cause`.
+- `LiquidLimitError`: a limit was exceeded. `limit` names it and `max` is its
+  value.
+
+```js
+import { compile, LiquidSyntaxError } from '@bloombug/liquidlite';
+
+try {
+  compile('Hi {{ name }');
+} catch (error) {
+  error instanceof LiquidSyntaxError; // => true
+  [error.line, error.column]; // => [1, 4]
 }
 ```
 
-It's not the best, but it was largely working for what I needed.
+Mistakes in calling code throw native errors instead: `TypeError` for a
+template that isn't a string, variables that aren't an object or an unknown
+option, and `RangeError` for a limit out of range.
 
-It finally got to a point where I need some control flow statements. And there you have it, `liquidlite`.
+## Supported tags and filters
 
-## Supported features
+Tags: `if`, `elsif`, `else`, `unless`, `case`, `when`, `for` (with `limit`,
+`offset`, `reversed`, ranges and `forloop`), `break`, `continue`, `assign`,
+`capture`, `raw`, `comment`, `{% # %}` comments and `-` whitespace control.
 
-| Feature                  | Symbol      | Support |
-| ------------------------ | ----------- | ------- |
-| objects                  | `{{ }}`     | ✅      |
-| equals                   | `==`        | ✅      |
-| greater than             | `>`         | ✅      |
-| less than                | `<`         | ✅      |
-| greater than or equal to | `>=`        | ✅      |
-| less than or equal to    | `<=`        | ✅      |
-| logical or               | `or`        | ❌      |
-| logical and              | `and`       | ❌      |
-| contains                 | `contains`  | ❌      |
-| control flow if          | `if`        | ✅      |
-| control flow unless      | `unless`    | ❌      |
-| control flow elsif       | `elsif`     | ❌      |
-| control flow else        | `else`      | ❌      |
-| control flow case        | `case`      | ❌      |
-| iteration for            | `for`       | ❌      |
-| template comment         | `comment`   | ❌      |
-| template inline comment  | `#`         | ❌      |
-| template raw             | `raw`       | ❌      |
-| template liquid          | `liquid`    | ❌      |
-| template echo            | `echo`      | ❌      |
-| template render          | `render`    | ❌      |
-| template include         | `include`   | ❌      |
-| variable assign          | `assign`    | ❌      |
-| variable capture         | `capture`   | ❌      |
-| variable increment       | `increment` | ❌      |
-| variable decrement       | `decrement` | ❌      |
-| filters                  | `\|`        | ❌      |
+Filters: `abs`, `append`, `at_least`, `at_most`, `base64_decode`,
+`base64_encode`, `base64_url_safe_decode`, `base64_url_safe_encode`,
+`capitalize`, `ceil`, `compact`, `concat`, `default`, `divided_by`,
+`downcase`, `escape`, `escape_once`, `find`, `find_index`, `first`, `floor`,
+`h`, `has`, `join`, `last`, `lstrip`, `map`, `minus`, `modulo`,
+`newline_to_br`, `plus`, `prepend`, `raw`, `reject`, `remove`,
+`remove_first`, `remove_last`, `replace`, `replace_first`, `replace_last`,
+`reverse`, `round`, `rstrip`, `size`, `slice`, `sort`, `sort_natural`,
+`split`, `squish`, `strip`, `strip_html`, `strip_newlines`, `sum`, `times`,
+`truncate`, `truncatewords`, `uniq`, `upcase`, `url_decode`, `url_encode` and
+`where`.
+
+`render`, `include`, `{% liquid %}`, `echo`, `cycle`, `tablerow`, the `date`
+filter and a few others aren't supported yet, and throw
+`LiquidSyntaxError`. See [Compatibility](./docs/COMPATIBILITY.md).
+
+## Docs
+
+- [Upgrading from 1.x](./docs/MIGRATING-v2.md)
+- [Compatibility](./docs/COMPATIBILITY.md): what matches Shopify's Liquid,
+  what doesn't, and behaviours worth knowing
+- [Performance](./docs/PERFORMANCE.md): benchmarks against liquidjs,
+  Handlebars and Shopify's gem
