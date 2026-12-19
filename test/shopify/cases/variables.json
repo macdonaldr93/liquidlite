@@ -1,0 +1,615 @@
+[
+  {
+    "id": "variables.case-when-else",
+    "template": "{% case x %}{% when 1 %}one{% when 2 %}two{% else %}other{% endcase %}|{% case y %}{% when 1 %}one{% else %}other{% endcase %}",
+    "variables": {
+      "x": 2,
+      "y": 3
+    }
+  },
+  {
+    "id": "variables.case-comma-and-or",
+    "template": "{% case x %}{% when 1, 2 %}a{% when 3 or 4 %}b{% endcase %}|{% case y %}{% when 2 ,1 %}c{% endcase %}",
+    "variables": {
+      "x": 4,
+      "y": 1
+    }
+  },
+  {
+    "id": "variables.case-several-whens-match",
+    "template": "{% case 1 %}{% when 1 %}a{% when 1 %}b{% else %}e{% endcase %}"
+  },
+  {
+    "id": "variables.case-value-listed-twice",
+    "template": "{% case 1 %}{% when 2, 1 or 1 %}a{% endcase %}"
+  },
+  {
+    "id": "variables.case-else-between-whens",
+    "template": "{% case 1 %}{% when 2 %}a{% else %}e{% when 1 %}b{% else %}f{% endcase %}"
+  },
+  {
+    "id": "variables.case-else-twice",
+    "template": "{% case 1 %}{% when 1 %}a{% else %}e{% else %}f{% endcase %}|{% case 2 %}{% when 1 %}a{% else %}e{% else %}f{% endcase %}"
+  },
+  {
+    "id": "variables.case-else-only",
+    "template": "{% case 1 %}{% else %}e{% endcase %}|{% case 1 %}{% endcase %}|{% case 1 %}{% when 2 %}a{% endcase %}"
+  },
+  {
+    "id": "variables.case-strings-and-numbers",
+    "template": "{% case x %}{% when \"1\" %}s{% when 1 %}n{% endcase %}|{% case y %}{% when 1 %}n{% else %}none{% endcase %}",
+    "variables": {
+      "x": 1,
+      "y": "1"
+    }
+  },
+  {
+    "id": "variables.case-arrays-by-value",
+    "template": "{% case x %}{% when y %}a{% endcase %}",
+    "variables": {
+      "x": [
+        1,
+        {
+          "a": 2
+        }
+      ],
+      "y": [
+        1,
+        {
+          "a": 2
+        }
+      ]
+    }
+  },
+  {
+    "id": "variables.case-when-empty-blank",
+    "template": "{% case x %}{% when empty %}e{% when blank %}b{% endcase %}|{% case y %}{% when empty %}e{% when blank %}b{% endcase %}|{% case z %}{% when blank %}b{% endcase %}",
+    "variables": {
+      "x": " ",
+      "y": []
+    }
+  },
+  {
+    "id": "variables.case-subject-empty-is-text",
+    "template": "{% case empty %}{% when empty %}a{% when blank %}b{% when \"\" %}c{% when x %}d{% endcase %}|{% case blank %}{% when false %}f{% when \"\" %}t{% endcase %}"
+  },
+  {
+    "id": "variables.case-nil",
+    "template": "{% case nil %}{% when nil %}a{% when blank %}b{% when empty %}c{% endcase %}"
+  },
+  {
+    "id": "variables.case-paths",
+    "template": "{% case a.b %}{% when c[0] %}a{% endcase %}",
+    "variables": {
+      "a": {
+        "b": 3
+      },
+      "c": [3]
+    }
+  },
+  {
+    "id": "variables.case-when-range",
+    "template": "{% case 1 %}{% when (1..2) %}a{% else %}n{% endcase %}"
+  },
+  {
+    "id": "variables.case-ignores-body-before-when",
+    "template": "[{% case 1 %} x {{ \"y\" }}{% if true %}z{% endif %}{% break %}{% when 1 %}a{% endcase %}]"
+  },
+  {
+    "id": "variables.case-blank",
+    "template": "[{% case 1 %} {% when 1 %} {% else %} {% endcase %}][{% case 1 %} {% when 1 %} x {% else %} {% endcase %}][{% case 1 %} x {% when 1 %} {% endcase %}]"
+  },
+  {
+    "id": "variables.case-whitespace-control",
+    "template": "{%- case 1 -%} {%- when 1 -%} a {%- endcase -%}"
+  },
+  {
+    "id": "variables.case-break-in-loop",
+    "template": "{% for i in (1..3) %}{% case i %}{% when 2 %}{% break %}{% else %}{{ i }}{% endcase %}{% endfor %}"
+  },
+  {
+    "id": "variables.case-continue-in-loop",
+    "template": "{% for i in (1..2) %}{% case 1 %}{% when 1 %}{{ i }}{% continue %}z{% else %}e{% endcase %}{% endfor %}"
+  },
+  {
+    "id": "variables.case-break-skips-later-whens",
+    "template": "{% for i in (1..2) %}{% case 1 %}{% when 1 %}{{ i }}{% break %}{% when 1 %}x{{ i }}{% endcase %}{% endfor %}",
+    "deviation": 9,
+    "note": "A break or continue stops the case. Shopify goes on to later whens that match and renders their text up to the first tag or output.",
+    "deviationOutput": "1"
+  },
+  {
+    "id": "variables.case-nested",
+    "template": "{% case x %}{% when 1 %}{% case y %}{% when 2 %}a{% else %}b{% endcase %}{% endcase %}",
+    "variables": {
+      "x": 1,
+      "y": 2
+    }
+  },
+  {
+    "id": "variables.case-in-if",
+    "template": "{% if true %}{% case 1 %}{% when 1 %}a{% endcase %}{% endif %}"
+  },
+  {
+    "id": "variables.case-error-no-subject",
+    "template": "{% case %}{% when 1 %}a{% endcase %}"
+  },
+  {
+    "id": "variables.case-error-empty-when",
+    "template": "{% case 1 %}{% when %}a{% endcase %}"
+  },
+  {
+    "id": "variables.case-error-else-markup",
+    "template": "{% case 1 %}{% else x %}a{% endcase %}"
+  },
+  {
+    "id": "variables.case-error-elsif",
+    "template": "{% case 1 %}{% when 1 %}a{% elsif true %}{% endcase %}"
+  },
+  {
+    "id": "variables.case-error-unclosed",
+    "template": "{% case 1 %}{% when 1 %}a"
+  },
+  {
+    "id": "variables.case-error-endif",
+    "template": "{% case 1 %}{% when 1 %}a{% endif %}"
+  },
+  {
+    "id": "variables.case-unknown-filter-before-when",
+    "template": "{% case 1 %}{{ x | nosuch }}{% when 1 %}a{% endcase %}",
+    "deviation": 6,
+    "note": "Unknown filters fail when the template compiles, even in a body that never renders.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-subject",
+    "template": "{% case 1 2 %}{% when 1 %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores ` 2`.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-subject-filter",
+    "template": "{% case 1 | append: 'x' %}{% when 1 %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores the filter.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-subject-comparison",
+    "template": "{% case x == 1 %}{% when 1 %}a{% endcase %}",
+    "variables": {
+      "x": 1
+    },
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `x` and ignores ` == 1`.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-when",
+    "template": "{% case 1 %}{% when 1 2 %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores ` 2`.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-when-trailing-comma",
+    "template": "{% case 1 %}{% when 1, %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads `1` and ignores the trailing comma.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-when-and",
+    "template": "{% case 1 %}{% when 1 and 1 %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only the first `1` and ignores ` and 1`.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-when-trailing-or",
+    "template": "{% case 1 %}{% when 1 or %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads `1` and ignores the trailing `or`.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-when-leading-comma",
+    "template": "{% case 1 %}{% when , 1 %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify skips the leading comma and reads `1`.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.case-strict-when-double-comma",
+    "template": "{% case 2 %}{% when 1,, 2 %}a{% endcase %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores `,, 2`, so 2 never matches.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.assign-literals",
+    "template": "{% assign a = 1 %}{% assign b = \"x\" %}{% assign c = true %}{% assign d = nil %}{% assign e = 1.5 %}{{ a }}{{ b }}{{ c }}[{{ d }}]{{ e }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-path",
+    "template": "{% assign a = b.c %}{{ a }}|{% assign d = b %}{{ d.c }}|{% assign e = f[1] %}{{ e }}",
+    "variables": {
+      "b": {
+        "c": "x"
+      },
+      "f": [1, 2]
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-filters",
+    "template": "{% assign a = 'x' | append: 'y' | append: z %}{{ a }}",
+    "variables": {
+      "z": "z"
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-shadows-variable",
+    "template": "{{ x }}{% assign x = 1 %}{{ x }}",
+    "variables": {
+      "x": 2
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-nil-shadows-variable",
+    "template": "{% assign a = nil %}[{{ a }}]{% if a == nil %}n{% endif %}",
+    "variables": {
+      "a": 1
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-self-reference",
+    "template": "{% assign a = 1 %}{% assign a = a | append: 2 %}{{ a }}|{% assign x = x %}{{ x }}",
+    "variables": {
+      "x": 3
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-no-spaces",
+    "template": "{%assign a=1%}{{ a }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-empty-value",
+    "template": "{% assign a = %}[{{ a }}]",
+    "variables": {
+      "a": 1
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-dashed-name",
+    "template": "{% assign a-b = 1 %}{{ a-b }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-prototype-names",
+    "template": "{% assign __proto__ = 1 %}{{ __proto__ }}{% assign constructor = 2 %}{{ constructor }}{% assign toString = 3 %}{{ toString }}|{{ hasOwnProperty }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-computed-root",
+    "template": "{% assign k = 'a' %}{% assign a = 5 %}{{ [k] }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-computed-root-in-loop",
+    "template": "{% assign i = 7 %}{% for i in (1..2) %}{% assign k = 'i' %}{{ [k] }}{% endfor %}{{ [k] }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-leaks-from-if",
+    "template": "{% if true %}{% assign a = 1 %}{% endif %}{{ a }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-leaks-from-for",
+    "template": "{% for i in (1..2) %}{% assign j = i %}{% endfor %}{{ j }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-leaks-from-case",
+    "template": "{% case x %}{% when 1 %}{% assign z = 1 %}{% endcase %}{{ z }}",
+    "variables": {
+      "x": 1
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-later-in-loop",
+    "template": "{% for i in (1..3) %}[{{ k }}]{% assign k = i %}{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-loop-variable-wins",
+    "template": "{% for i in (1..3) %}{{ i }}{% assign i = 9 %}{{ i }},{% endfor %}|{{ i }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-loop-restores",
+    "template": "{% assign a = 'x' %}{% for a in (1..2) %}{{ a }}{% endfor %}{{ a }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-forloop",
+    "template": "{% for i in (1..2) %}{% assign forloop = 1 %}{{ forloop.index }}{% endfor %}|{{ forloop }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-blank",
+    "template": "[{% if x %} {% assign a = 1 %} {% endif %}]{{ a }}",
+    "variables": {
+      "x": true
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-blank-in-for",
+    "template": "[{% for i in (1..2) %} {% assign b = i %} {% endfor %}]{{ b }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-blank-in-case",
+    "template": "[{% case 1 %} {% when 1 %} {% assign b = 1 %} {% endcase %}]{{ b }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-range",
+    "template": "{% assign r = (1..3) %}{{ r.first }} {{ r.last }} {{ r.size }} {{ r }}|{% for i in r %}{{ i }}{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-range-lookups",
+    "template": "{% assign r = (1..3) %}[{{ r[0] }}][{{ r.x }}]{% if r contains 2 %}c{% endif %}{% if r == r %}e{% endif %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-range-reversed",
+    "template": "{% assign r = (3..1) %}{{ r.first }} {{ r.last }} {{ r.size }}|{% for i in r %}{{ i }}{% else %}none{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-range-variable-bound",
+    "template": "{% assign a = (1..b) %}{{ a }}|{% for i in a reversed %}{{ i }}{% endfor %}",
+    "variables": {
+      "b": 4
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-condition",
+    "template": "{% assign a = 'a' | escape %}{% if a == 'a' %}y{% endif %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-escape-once",
+    "template": "{% assign a = x | escape %}{{ a }}",
+    "variables": {
+      "x": "<b>"
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.assign-in-capture",
+    "template": "{% capture c %}{% assign a = 1 %}x{% endcapture %}{{ a }}{{ c }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-no-equals",
+    "template": "{% assign a %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-two-names",
+    "template": "{% assign a b %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-question-mark",
+    "template": "{% assign a? = 1 %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-two-values",
+    "template": "{% assign a = 1 2 %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-condition",
+    "template": "{% assign a = 1 == 1 %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-unknown-filter",
+    "template": "{% assign a = 1 | nosuch %}{{ a }}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-error-unclosed-string",
+    "template": "{% assign a = 'x %}",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-strict-dotted-name",
+    "template": "{% assign a.b = 1 %}{{ a }}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `a.b`, which no lookup can reach.",
+    "deviationError": "LiquidSyntaxError",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-strict-number-name",
+    "template": "{% assign 1 = 1 %}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `1`, which no lookup can reach.",
+    "deviationError": "LiquidSyntaxError",
+    "escape": false
+  },
+  {
+    "id": "variables.assign-strict-dashed-start",
+    "template": "{% assign -x = 1 %}",
+    "escape": false,
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `-x`, which no lookup can reach.",
+    "deviationError": "LiquidSyntaxError"
+  },
+  {
+    "id": "variables.capture",
+    "template": "{% capture a %}Hi {{ n }}!{% endcapture %}[{{ a }}]",
+    "variables": {
+      "n": "Ada"
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.capture-keeps-whitespace",
+    "template": "{% capture a %}  {% endcapture %}[{{ a }}]|{% capture b %} {% if true %} {% endif %} {% endcapture %}[{{ b }}]",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-blank",
+    "template": "[{% if true %} {% capture a %} x {% endcapture %} {% endif %}][{{ a }}]",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-nested",
+    "template": "{% capture a %}x{% capture b %}y{% endcapture %}z{% endcapture %}{{ a }}|{{ b }}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-self",
+    "template": "{% capture a %}1{% endcapture %}{% capture a %}{{ a }}2{% endcapture %}{{ a }}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-overwrites-assign",
+    "template": "{% assign a = 'x' %}{% assign b = a %}{% capture a %}y{% endcapture %}{{ b }}{{ a }}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-break-in-loop",
+    "template": "{% for i in (1..3) %}{% capture a %}{{ i }}{% break %}y{% endcapture %}{% endfor %}[{{ a }}]",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-continue-in-loop",
+    "template": "{% for i in (1..3) %}{% capture a %}{{ i }}{% if true %}{% continue %}{% endif %}y{% endcapture %}{{ a }}{% endfor %}[{{ a }}]",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-break-outside-loop",
+    "template": "{% capture a %}x{% break %}y{% endcapture %}[{{ a }}]",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-loop-variable",
+    "template": "{% for i in (1..2) %}{% capture i %}c{% endcapture %}{{ i }}{% endfor %}|{{ i }}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-compares-as-text",
+    "template": "{% capture a %}a{% endcapture %}{% if a == 'a' %}eq{% endif %}{% if a contains 'a' %}c{% endif %}{% if 'xa' contains a %}c2{% endif %}{% if a < 'b' %}lt{% endif %}{% if a != 'a' %}ne{% endif %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-empty-blank",
+    "template": "{% capture a %}{% endcapture %}{% if a == empty %}e{% endif %}{% if a == blank %}b{% endif %}{% if a %}t{% endif %}|{% capture s %}  {% endcapture %}{% if s == blank %}b{% endif %}{% if s == empty %}e{% endif %}{% if s contains empty %}c{% endif %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-lookups",
+    "template": "{% capture a %}abc{% endcapture %}{{ a.size }} {{ a.first }} {{ a.last }} [{{ a[0] }}]",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-filter-input",
+    "template": "{% capture a %}x{% endcapture %}{{ a | append: 'y' }}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-filter-argument",
+    "template": "{% capture c %}<{% endcapture %}{{ 'x' | append: c }}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-loop-collection",
+    "template": "{% capture a %}abc{% endcapture %}{% for c in a %}[{{ c }}]{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-range-bound",
+    "template": "{% capture n %}3{% endcapture %}{% for i in (1..n) %}{{ i }}{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-loop-limit",
+    "template": "{% capture n %}2{% endcapture %}{% for i in (1..5) limit: n %}{{ i }}{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-as-key",
+    "template": "{% capture k %}b{% endcapture %}{{ a[k] }}|{{ [k] }}",
+    "variables": {
+      "a": {
+        "b": 1
+      },
+      "b": 2
+    },
+    "escape": false
+  },
+  {
+    "id": "variables.capture-case-subject",
+    "template": "{% case a %}{% when 'b' %}w{% endcase %}{% capture a %}b{% endcapture %}{% case a %}{% when 'b' %}w{% when blank %}x{% endcase %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-error-no-name",
+    "template": "{% capture %}x{% endcapture %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-error-unclosed",
+    "template": "{% capture a %}x",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-error-wrong-end",
+    "template": "{% capture a %}x{% endcase %}",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-strict-two-names",
+    "template": "{% capture a b %}x{% endcapture %}{{ a }}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into `a` and ignores ` b`.",
+    "deviationError": "LiquidSyntaxError",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-strict-quoted-name",
+    "template": "{% capture 'a' %}x{% endcapture %}{{ a }}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into `a`, ignoring the quotes.",
+    "deviationError": "LiquidSyntaxError",
+    "escape": false
+  },
+  {
+    "id": "variables.capture-strict-dotted-name",
+    "template": "{% capture a.b %}x{% endcapture %}{{ a }}",
+    "deviation": 8,
+    "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into the name `a.b`, which no lookup can reach.",
+    "deviationError": "LiquidSyntaxError",
+    "escape": false
+  }
+]

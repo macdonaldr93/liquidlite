@@ -382,11 +382,11 @@ describe('parseCondition()', () => {
     expect(condition('a<>1')).toEqual(compare('!=', path('a'), lit(1)));
   });
 
-  it('makes empty and blank special only as whole operands', () => {
+  it('makes empty and blank predicates only as whole operands', () => {
     expect(condition('a == empty')).toEqual(
-      compare('==', path('a'), { kind: 'special', name: 'empty' })
+      compare('==', path('a'), { kind: 'predicate', name: 'empty' })
     );
-    expect(condition('blank')).toEqual({ kind: 'special', name: 'blank' });
+    expect(condition('blank')).toEqual({ kind: 'predicate', name: 'blank' });
     expect(condition('empty.size == 3')).toEqual(
       compare('==', path('empty', { command: 'size' }), lit(3))
     );

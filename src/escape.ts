@@ -68,6 +68,10 @@ export function safe(html: string | TrustedHTML): SafeHtml {
 export const isSafe = (value: unknown): value is SafeHtml =>
   made.has(value as object);
 
+/** The text of a safe value; any other value as it is. */
+export const plain = (value: unknown): unknown =>
+  isSafe(value) ? value.html : value;
+
 /** Escapes & < > " and ', returning `text` itself when none is present. */
 export function escapeHtml(text: string): string {
   if (isTooLong(text)) throw limitError('length');

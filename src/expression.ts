@@ -21,7 +21,7 @@ export type Expr =
     }
   // empty and blank as whole operands of a condition, where they match a
   // kind of value rather than compare equal to one.
-  | { kind: 'special'; name: 'empty' | 'blank' }
+  | { kind: 'predicate'; name: 'empty' | 'blank' }
   | { kind: 'range'; from: Expr; to: Expr }
   // A bracketed root such as `[name]` is an Expr unless it is a string
   // literal.
@@ -379,18 +379,73 @@ function end(): void {
  * template. Throws LiquidSyntaxError, positioned in `within`. `names` are the
  * variables enclosing loops set, whose paths become locals.
  */
-export function parseOutput(
+type Parser<T> = (
   within: string,
   from: number,
   to: number,
-  names: readonly string[] = []
-): Output {
-  begin(within, from, to, names);
+  names?: readonly string[]
+) => T;
+
+/** A parser of markup that `read` reads to its end. */
+const parser =
+  <T>(read: () => T): Parser<T> =>
+  (within, from, to, names = []) => {
+    begin(within, from, to, names);
+    const result = read();
+    end();
+    return result;
+  };
+
+function output(): Output {
   const expr = type === -1 /* end */ ? NIL : expression();
-  const chain = filters();
-  end();
-  return { expr, filters: chain };
+  return { expr, filters: filters() };
 }
+
+export const parseOutput = parser(output);
+
+/** The name an assign or capture sets. */
+function target(): string {
+  const name = text();
+  if (type !== -2 /* name */ || name.endsWith('?')) {
+    throw expectedToken('a variable name');
+  }
+  return name;
+}
+
+/** The markup of an assign: `name = value | filters`. */
+export interface AssignMarkup extends Output {
+  name: string;
+}
+
+/** Parses the markup of an assign tag. Same arguments as parseOutput. */
+export const parseAssign = parser((): AssignMarkup => {
+  const name = target();
+  // A lone = isn't a token, so it's read here rather than lexed.
+  while (isSpace(char(pos))) pos++;
+  if (char(pos) !== 0x3d /* = */) {
+    lex();
+    throw expectedToken('"="');
+  }
+  pos++;
+  lex();
+  return { name, ...output() };
+});
+
+/** Parses the markup of a capture tag: the name it sets. */
+export const parseCapture = parser(() => {
+  const name = target();
+  lex();
+  return name;
+});
+
+/**
+ * Parses the markup of a case tag: one expression, where empty and blank are
+ * ''. Same arguments as parseOutput.
+ */
+export const parseCase = parser(expression);
+
+/** Parses markup that must be empty, such as a case's else. */
+export const parseNothing = parser(() => undefined);
 
 /** The markup of a for tag: `variable in collection reversed limit: n`. */
 export interface ForMarkup {
@@ -436,13 +491,7 @@ function loopAttributes(result: ForMarkup): void {
 }
 
 /** Parses the markup of a for tag. Same arguments as parseOutput. */
-export function parseFor(
-  within: string,
-  from: number,
-  to: number,
-  names: readonly string[] = []
-): ForMarkup {
-  begin(within, from, to, names);
+export const parseFor = parser((): ForMarkup => {
   if (type !== -2 /* name */) throw expectedToken('a variable name');
   const variable = text();
   if (lex() !== -2 /* name */ || text() !== 'in') throw expectedToken('"in"');
@@ -465,14 +514,13 @@ export function parseFor(
     offset: undefined,
   };
   loopAttributes(result);
-  end();
   return result;
-}
+});
 
 function operand(): Expr {
   const expr = expression();
-  if (expr === EMPTY) return { kind: 'special', name: 'empty' };
-  if (expr === BLANK) return { kind: 'special', name: 'blank' };
+  if (expr === EMPTY) return { kind: 'predicate', name: 'empty' };
+  if (expr === BLANK) return { kind: 'predicate', name: 'blank' };
   return expr;
 }
 
@@ -490,16 +538,23 @@ function comparison(): Expr {
 }
 
 /**
+ * Parses the markup of a when tag: values separated by commas or `or`. Same
+ * arguments as parseOutput.
+ */
+export const parseWhen = parser(() => {
+  const values = [operand()];
+  while (type === 0x2c /* , */ || (type === -2 /* name */ && text() === 'or')) {
+    lex();
+    values.push(operand());
+  }
+  return values;
+});
+
+/**
  * Parses an if condition: comparisons joined by and/or, folded from the right without recursion. Same arguments as
  * parseOutput.
  */
-export function parseCondition(
-  within: string,
-  from: number,
-  to: number,
-  names: readonly string[] = []
-): Expr {
-  begin(within, from, to, names);
+export const parseCondition = parser(() => {
   let node = comparison();
   // The innermost logic node, whose right side the next operator takes over.
   let tail: Logic | undefined;
@@ -517,6 +572,5 @@ export function parseCondition(
     else node = next;
     tail = next;
   }
-  end();
   return node;
-}
+});

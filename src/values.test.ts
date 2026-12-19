@@ -161,6 +161,10 @@ describe('lookup()', () => {
     expect(walk('😀é😀', command('size'))).toBe(3);
     expect(walk('😀é😀', command('first'))).toBe('😀');
     expect(walk('😀é😀', command('last'))).toBe('😀');
+    const lone = '\udc00a\ud800';
+    expect(walk(lone, command('size'))).toBe(3);
+    expect(walk(lone, command('first'))).toBe('\udc00');
+    expect(walk(lone, command('last'))).toBe('\ud800');
   });
 
   it('gives nil for a command other than size, first or last', () => {

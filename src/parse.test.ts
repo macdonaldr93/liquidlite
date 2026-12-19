@@ -63,8 +63,14 @@ describe('parse()', () => {
     const { filters: calls } = outputNode(parse(template)[0]);
     const [append, escaping] = parseOutput(template, 3, 28).filters;
     expect(calls).toEqual([
-      { name: 'append', fn: filters.append, args: append.args, safe: false },
-      { name: 'escape', fn: escape, args: [], safe: true },
+      {
+        name: 'append',
+        fn: filters.append,
+        args: append.args,
+        escapes: false,
+        keepsSafe: true,
+      },
+      { name: 'escape', fn: escape, args: [], escapes: true, keepsSafe: false },
     ]);
     expect(escaping.name).toBe('escape');
   });
@@ -150,11 +156,16 @@ describe('parse()', () => {
       });
     });
 
-    it('marks the filters that see safe values as they are', () => {
+    it('marks the escaping filters', () => {
       const { filters: calls } = outputNode(
         parse('{{ x | append: y | newline_to_br | escape_once | raw }}')[0]
       );
-      expect(calls.map(({ safe }) => safe)).toEqual([false, false, true, true]);
+      expect(calls.map(({ escapes }) => escapes)).toEqual([
+        false,
+        false,
+        true,
+        true,
+      ]);
     });
   });
 
@@ -468,7 +479,7 @@ describe('parse()', () => {
 
     it('rejects elsif and a mismatched end tag', () => {
       expect(failure('{% for x in a %}{% elsif b %}{% endfor %}').message).toBe(
-        'Unexpected tag "elsif", expected {% endfor %}'
+        'Unexpected tag "elsif", expected {% else %} or {% endfor %}'
       );
       expect(failure('{% for x in a %}{% endif %}').message).toBe(
         'Unexpected tag "endif", expected {% endfor %}'

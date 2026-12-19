@@ -1,0 +1,326 @@
+{
+  "variables.case-when-else": {
+    "output": "two|other"
+  },
+  "variables.case-comma-and-or": {
+    "output": "b|c"
+  },
+  "variables.case-several-whens-match": {
+    "output": "ab"
+  },
+  "variables.case-value-listed-twice": {
+    "output": "aa"
+  },
+  "variables.case-else-between-whens": {
+    "output": "eb"
+  },
+  "variables.case-else-twice": {
+    "output": "a|ef"
+  },
+  "variables.case-else-only": {
+    "output": "e||"
+  },
+  "variables.case-strings-and-numbers": {
+    "output": "n|none"
+  },
+  "variables.case-arrays-by-value": {
+    "output": "a"
+  },
+  "variables.case-when-empty-blank": {
+    "output": "b|eb|b"
+  },
+  "variables.case-subject-empty-is-text": {
+    "output": "abc|t"
+  },
+  "variables.case-nil": {
+    "output": "ab"
+  },
+  "variables.case-paths": {
+    "output": "a"
+  },
+  "variables.case-when-range": {
+    "output": "n"
+  },
+  "variables.case-ignores-body-before-when": {
+    "output": "[a]",
+    "escape": {
+      "output": "[a]"
+    }
+  },
+  "variables.case-blank": {
+    "output": "[][ x ][ ]"
+  },
+  "variables.case-whitespace-control": {
+    "output": "a"
+  },
+  "variables.case-break-in-loop": {
+    "output": "1",
+    "escape": {
+      "output": "1"
+    }
+  },
+  "variables.case-continue-in-loop": {
+    "output": "12",
+    "escape": {
+      "output": "12"
+    }
+  },
+  "variables.case-break-skips-later-whens": {
+    "output": "1x1",
+    "escape": {
+      "output": "1x1"
+    }
+  },
+  "variables.case-nested": {
+    "output": "a"
+  },
+  "variables.case-in-if": {
+    "output": "a"
+  },
+  "variables.case-error-no-subject": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.case-error-empty-when": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.case-error-else-markup": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.case-error-elsif": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.case-error-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.case-error-endif": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.case-unknown-filter-before-when": {
+    "output": "a",
+    "escape": {
+      "output": "a"
+    }
+  },
+  "variables.case-strict-subject": {
+    "output": "a"
+  },
+  "variables.case-strict-subject-filter": {
+    "output": "a"
+  },
+  "variables.case-strict-subject-comparison": {
+    "output": "a"
+  },
+  "variables.case-strict-when": {
+    "output": "a"
+  },
+  "variables.case-strict-when-trailing-comma": {
+    "output": "a"
+  },
+  "variables.case-strict-when-and": {
+    "output": "a"
+  },
+  "variables.case-strict-when-trailing-or": {
+    "output": "a"
+  },
+  "variables.case-strict-when-leading-comma": {
+    "output": "a"
+  },
+  "variables.case-strict-when-double-comma": {
+    "output": ""
+  },
+  "variables.assign-literals": {
+    "output": "1xtrue[]1.5"
+  },
+  "variables.assign-path": {
+    "output": "x|x|2"
+  },
+  "variables.assign-filters": {
+    "output": "xyz"
+  },
+  "variables.assign-shadows-variable": {
+    "output": "21"
+  },
+  "variables.assign-nil-shadows-variable": {
+    "output": "[]n"
+  },
+  "variables.assign-self-reference": {
+    "output": "12|3"
+  },
+  "variables.assign-no-spaces": {
+    "output": "1"
+  },
+  "variables.assign-empty-value": {
+    "output": "[]"
+  },
+  "variables.assign-dashed-name": {
+    "output": "1"
+  },
+  "variables.assign-prototype-names": {
+    "output": "123|"
+  },
+  "variables.assign-computed-root": {
+    "output": "5"
+  },
+  "variables.assign-computed-root-in-loop": {
+    "output": "127"
+  },
+  "variables.assign-leaks-from-if": {
+    "output": "1"
+  },
+  "variables.assign-leaks-from-for": {
+    "output": "2"
+  },
+  "variables.assign-leaks-from-case": {
+    "output": "1"
+  },
+  "variables.assign-later-in-loop": {
+    "output": "[][1][2]"
+  },
+  "variables.assign-loop-variable-wins": {
+    "output": "11,22,33,|9"
+  },
+  "variables.assign-loop-restores": {
+    "output": "12x"
+  },
+  "variables.assign-forloop": {
+    "output": "12|1"
+  },
+  "variables.assign-blank": {
+    "output": "[]1"
+  },
+  "variables.assign-blank-in-for": {
+    "output": "[]2"
+  },
+  "variables.assign-blank-in-case": {
+    "output": "[]1"
+  },
+  "variables.assign-range": {
+    "output": "1 3 3 1..3|123"
+  },
+  "variables.assign-range-lookups": {
+    "output": "[][]ce"
+  },
+  "variables.assign-range-reversed": {
+    "output": "3 1 0|none"
+  },
+  "variables.assign-range-variable-bound": {
+    "output": "1..4|4321"
+  },
+  "variables.assign-condition": {
+    "output": "y"
+  },
+  "variables.assign-escape-once": {
+    "output": "&lt;b&gt;"
+  },
+  "variables.assign-in-capture": {
+    "output": "1x"
+  },
+  "variables.assign-error-no-equals": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.assign-error-two-names": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.assign-error-question-mark": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.assign-error-two-values": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.assign-error-condition": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.assign-error-unknown-filter": {
+    "error": "Liquid::UndefinedFilter"
+  },
+  "variables.assign-error-unclosed-string": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.assign-strict-dotted-name": {
+    "output": ""
+  },
+  "variables.assign-strict-number-name": {
+    "output": ""
+  },
+  "variables.assign-strict-dashed-start": {
+    "output": ""
+  },
+  "variables.capture": {
+    "output": "[Hi Ada!]"
+  },
+  "variables.capture-keeps-whitespace": {
+    "output": "[  ]|[  ]"
+  },
+  "variables.capture-blank": {
+    "output": "[][ x ]"
+  },
+  "variables.capture-nested": {
+    "output": "xz|y"
+  },
+  "variables.capture-self": {
+    "output": "12"
+  },
+  "variables.capture-overwrites-assign": {
+    "output": "xy"
+  },
+  "variables.capture-break-in-loop": {
+    "output": "[1]"
+  },
+  "variables.capture-continue-in-loop": {
+    "output": "[3]"
+  },
+  "variables.capture-break-outside-loop": {
+    "output": ""
+  },
+  "variables.capture-loop-variable": {
+    "output": "12|c"
+  },
+  "variables.capture-compares-as-text": {
+    "output": "eqcc2lt"
+  },
+  "variables.capture-empty-blank": {
+    "output": "ebt|bc"
+  },
+  "variables.capture-lookups": {
+    "output": "3 a c []"
+  },
+  "variables.capture-filter-input": {
+    "output": "xy"
+  },
+  "variables.capture-filter-argument": {
+    "output": "x<"
+  },
+  "variables.capture-loop-collection": {
+    "output": "[abc]"
+  },
+  "variables.capture-range-bound": {
+    "output": "123"
+  },
+  "variables.capture-loop-limit": {
+    "output": "12"
+  },
+  "variables.capture-as-key": {
+    "output": "1|2"
+  },
+  "variables.capture-case-subject": {
+    "output": "w"
+  },
+  "variables.capture-error-no-name": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.capture-error-unclosed": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.capture-error-wrong-end": {
+    "error": "Liquid::SyntaxError"
+  },
+  "variables.capture-strict-two-names": {
+    "output": "x"
+  },
+  "variables.capture-strict-quoted-name": {
+    "output": "x"
+  },
+  "variables.capture-strict-dotted-name": {
+    "output": ""
+  }
+}

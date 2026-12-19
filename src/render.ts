@@ -1,12 +1,15 @@
 // Renders the node tree by walking it. Each block recurses, which is safe
 // because parsing caps how deeply blocks nest.
 import { describeSource } from './errors.ts';
-import { escapeHtml, isSafe } from './escape.ts';
+import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr } from './expression.ts';
 import { limits } from './limits.ts';
 import { add, leadingInteger, toInteger } from './numbers.ts';
 import type {
+  AssignNode,
   Call,
+  CaptureNode,
+  CaseNode,
   ForNode,
   IfNode,
   InterruptNode,
@@ -19,6 +22,7 @@ import {
   lookupPath,
   isBlank,
   isEmpty,
+  isTooLong,
   limitError,
   position,
   loopItems,
@@ -36,6 +40,12 @@ interface Context {
    * so `in` sees only what loops set.
    */
   locals: Record<string, unknown>;
+  /**
+   * What assign and capture set, looked up after `locals` and before
+   * `variables`. A Map, so no name reaches a prototype, and made by the first
+   * assign or capture, so lookups in templates without one skip it.
+   */
+  assigns: Map<string, unknown> | undefined;
   usage: Usage;
   /** The innermost loop's forloop, which a nested loop's parentloop is. */
   forloop: Forloop | undefined;
@@ -65,64 +75,55 @@ interface Forloop {
   rindex0: number;
 }
 
-type Special = Extract<Expr, { kind: 'special' }>;
+type Predicate = Extract<Expr, { kind: 'predicate' }>;
 type RangeExpr = Extract<Expr, { kind: 'range' }>;
+type CompareExpr = Extract<Expr, { kind: 'compare' }>;
 
-const matches = (special: Special, value: unknown): boolean =>
-  special.name === 'empty' ? isEmpty(value) : isBlank(value);
+const matches = (predicate: Predicate, value: unknown): boolean =>
+  predicate.name === 'empty' ? isEmpty(value) : isBlank(value);
 
 function at(node: { line: number; column: number }): void {
   position.line = node.line;
   position.column = node.column;
 }
 
+/**
+ * Where a path's root is looked up. Loop variables are known while parsing,
+ * and always set inside their loop. Anything else, or a computed name, may
+ * have been assigned.
+ */
+function scopeOf(
+  kind: 'local' | 'path',
+  named: boolean,
+  name: unknown,
+  context: Context
+): object {
+  const { locals, assigns, variables } = context;
+  if (kind === 'local') return locals;
+  if (typeof name !== 'string') return variables;
+  if (!named && name in locals) return locals;
+  return assigns?.has(name) === true ? assigns : variables;
+}
+
 function evaluate(expr: Expr, context: Context): unknown {
   switch (expr.kind) {
     case 'literal':
       return expr.value;
-    case 'special':
+    case 'predicate':
       // Alone, empty and blank are true; comparisons handle them below.
       return expr;
     case 'local':
     case 'path': {
       const { root } = expr;
-      const name = typeof root === 'string' ? root : evaluate(root, context);
-      const { locals } = context;
-      // A computed name may name a loop variable.
-      const local =
-        expr.kind === 'local' ||
-        (typeof root !== 'string' &&
-          typeof name === 'string' &&
-          name in locals);
-      return lookupPath(
-        local ? locals : context.variables,
-        name,
-        expr.keys,
-        evaluate,
-        context
-      );
+      const name =
+        typeof root === 'string' ? root : evaluatePlain(root, context);
+      const scope = scopeOf(expr.kind, typeof root === 'string', name, context);
+      return lookupPath(scope, name, expr.keys, evaluatePlain, context);
     }
     case 'range':
       return range(expr, context);
-    case 'compare': {
-      const { op, left, right } = expr;
-      const a = evaluate(left, context);
-      const b = evaluate(right, context);
-      const special =
-        left.kind === 'special'
-          ? left
-          : right.kind === 'special'
-            ? right
-            : undefined;
-      if (special === undefined) return compare(op, a, b);
-      // A string contains the empty text that empty and blank stand for.
-      if (op === 'contains') return special === right && typeof a === 'string';
-      if (op !== '==' && op !== '!=') return false;
-      // Neither empty nor blank matches the other.
-      const matched =
-        left.kind !== right.kind && matches(special, special === left ? b : a);
-      return matched === (op === '==');
-    }
+    case 'compare':
+      return evaluateCompare(expr, context);
     case 'logic': {
       // A loop rather than recursion: chains can be as long as the template.
       let node: Expr = expr;
@@ -135,6 +136,31 @@ function evaluate(expr: Expr, context: Context): unknown {
     }
   }
 }
+
+function evaluateCompare(
+  { op, left, right }: CompareExpr,
+  context: Context
+): boolean {
+  const a = evaluatePlain(left, context);
+  const b = evaluatePlain(right, context);
+  const predicate =
+    left.kind === 'predicate'
+      ? left
+      : right.kind === 'predicate'
+        ? right
+        : undefined;
+  if (predicate === undefined) return compare(op, a, b);
+  // A string contains the empty text that empty and blank stand for.
+  if (op === 'contains') return predicate === right && typeof a === 'string';
+  if (op !== '==' && op !== '!=') return false;
+  // Neither empty nor blank matches the other.
+  const matched =
+    left.kind !== right.kind && matches(predicate, predicate === left ? b : a);
+  return matched === (op === '==');
+}
+
+const evaluatePlain = (expr: Expr, context: Context): unknown =>
+  plain(evaluate(expr, context));
 
 /**
  * The integer `value`, which `expr` gave, stands for, or undefined when it
@@ -159,7 +185,7 @@ function rangeBound(
   if (literal && expr.kind === 'literal' && expr.source !== undefined) {
     return leadingInteger(expr.source);
   }
-  const value = evaluate(expr, context);
+  const value = evaluatePlain(expr, context);
   return value == null || typeof value === 'string'
     ? leadingInteger(value ?? '')
     : integerOf(expr, value);
@@ -179,27 +205,76 @@ function range({ from, to }: RangeExpr, context: Context): Range {
 const escapeItem = (item: unknown, text: string): string =>
   isSafe(item) ? text : escapeHtml(text);
 
+type Argument = (expr: Expr, context: Context) => unknown;
+
+const keepSafe = (value: unknown): unknown =>
+  typeof value === 'string'
+    ? safe(value)
+    : Array.isArray(value)
+      ? value.map((item: unknown) =>
+          typeof item === 'string' ? safe(item) : item
+        )
+      : value;
+
+/**
+ * Checks the length of every string result here, so no filter, built-in or
+ * custom, can build one past what the engine can hold.
+ */
 function filter(call: Call, input: unknown, context: Context): unknown {
-  const value = call.safe || !isSafe(input) ? input : input.html;
+  const result = !isSafe(input)
+    ? apply(call, input, evaluatePlain, context)
+    : call.keepsSafe
+      ? filterSafe(call, input.html, context)
+      : apply(call, call.escapes ? input : input.html, evaluatePlain, context);
+  const text = plain(result);
+  if (typeof text === 'string' && isTooLong(text)) throw limitError('length');
+  return result;
+}
+
+/** See ESCAPING. */
+function filterSafe(call: Call, html: string, context: Context): unknown {
+  // Arrays and hashes may hold strings that weren't escaped.
+  let data = 0;
+  const result = apply(
+    call,
+    html,
+    (expr) => {
+      const value = evaluate(expr, context);
+      if (isSafe(value)) return value.html;
+      if (typeof value === 'string') return escapeHtml(value);
+      if (typeof value === 'object' && value !== null) data++;
+      return value;
+    },
+    context
+  );
+  return data === 0 ? keepSafe(result) : result;
+}
+
+function apply(
+  call: Call,
+  input: unknown,
+  argument: Argument,
+  context: Context
+): unknown {
   const { fn, args, keywords } = call;
   try {
     // Most calls pass one argument or none, and skip building an array.
     if (!keywords && args.length < 2) {
       return fn(
-        value,
-        args.length > 0 ? evaluate(args[0], context) : undefined
+        input,
+        args.length > 0 ? argument(args[0], context) : undefined
       );
     }
     const values: unknown[] = [];
-    for (const arg of args) values.push(evaluate(arg, context));
+    for (const arg of args) values.push(argument(arg, context));
     if (keywords) {
       const options = Object.create(null) as Record<string, unknown>;
       for (const [name, expr] of keywords) {
-        options[name] = evaluate(expr, context);
+        options[name] = argument(expr, context);
       }
       values.push(options);
     }
-    return fn(value, ...values);
+    return fn(input, ...values);
   } catch (cause) {
     throw renderError(
       `Filter ${describeSource(call.name)} threw an error`,
@@ -225,8 +300,13 @@ function renderNodes(nodes: Node[], context: Context): string {
     } else if (node.type === 'output') {
       out += renderOutput(node, context);
     } else {
-      if (node.type === 'if') out += renderIf(node, context);
+      if (node.type === 'if' || node.type === 'case')
+        out += renderIf(node, context);
       else if (node.type === 'for') out += renderFor(node, context);
+      else if (node.type === 'assign')
+        store(node, filtered(node, context), context);
+      else if (node.type === 'capture')
+        store(node, renderNodes(node.body, context), context);
       else context.interrupt = node.type;
       if (context.interrupt !== undefined) break;
     }
@@ -234,10 +314,16 @@ function renderNodes(nodes: Node[], context: Context): string {
   return out;
 }
 
-function renderOutput(node: OutputNode, context: Context): string {
+/** The value of an output or assign: its expression through its filters. */
+function filtered(node: OutputNode | AssignNode, context: Context): unknown {
   at(node);
   let value = evaluate(node.expr, context);
   for (const call of node.filters) value = filter(call, value, context);
+  return value;
+}
+
+function renderOutput(node: OutputNode, context: Context): string {
+  const value = filtered(node, context);
   let text: string;
   if (typeof value === 'string') {
     text = node.escape ? escapeHtml(value) : value;
@@ -254,15 +340,40 @@ function renderOutput(node: OutputNode, context: Context): string {
   return text;
 }
 
-function renderIf(node: IfNode, context: Context): string {
+/**
+ * An if renders its first passing branch. A case renders every passing
+ * branch, and an else when none passed before it, stopping at a break or
+ * continue, which the enclosing loop then takes.
+ */
+function renderIf(node: IfNode | CaseNode, context: Context): string {
+  let out = '';
+  let matched = false;
   for (const branch of node.branches) {
     if (branch.test) {
       at(branch);
       if (truthy(evaluate(branch.test, context)) === branch.negate) continue;
+      matched = true;
+    } else if (matched) {
+      continue;
     }
-    return renderNodes(branch.body, context);
+    out += renderNodes(branch.body, context);
+    if (node.type === 'if' || context.interrupt !== undefined) break;
   }
-  return '';
+  return out;
+}
+
+/** Checks length too: a value doubled by assigns in a loop prints nothing. */
+function store(
+  node: AssignNode | CaptureNode,
+  value: unknown,
+  context: Context
+): void {
+  const text = plain(value);
+  if (typeof text === 'string' && isTooLong(text)) throw limitError('length');
+  (context.assigns ??= new Map()).set(
+    node.name,
+    node.safe && typeof value === 'string' ? safe(value) : value
+  );
 }
 
 /** A limit or offset: undefined for nil, else an integer. */
@@ -272,7 +383,7 @@ function loopAttribute(
   context: Context
 ): number | bigint | undefined {
   if (expr === undefined) return undefined;
-  const value = evaluate(expr, context);
+  const value = evaluatePlain(expr, context);
   if (value == null) return undefined;
   const whole = integerOf(expr, value);
   if (whole === undefined) throw renderError(`${name} must be an integer`);
@@ -300,7 +411,7 @@ function restore(
 function renderFor(node: ForNode, context: Context): string {
   at(node);
   const from = loopOffset(node, context);
-  const collection = evaluate(node.collection, context);
+  const collection = evaluatePlain(node.collection, context);
   const limit = loopAttribute(node.limit, 'Limit', context);
   // One more item than passes remain, so the pass past the limit throws.
   const items = loopItems(
@@ -368,6 +479,7 @@ export function render(nodes: Node[], variables: object): string {
     return renderNodes(nodes, {
       variables,
       locals: Object.create(null) as Record<string, unknown>,
+      assigns: undefined,
       usage: { iterations: 0, length: 0 },
       forloop: undefined,
       interrupt: undefined,

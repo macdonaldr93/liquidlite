@@ -6,9 +6,14 @@ import {
   LiquidSyntaxError,
 } from './errors.ts';
 import {
+  parseAssign,
+  parseCapture,
+  parseCase,
   parseCondition,
   parseFor,
+  parseNothing,
   parseOutput,
+  parseWhen,
   type Expr,
   type ForMarkup,
   type FilterCall,
@@ -25,9 +30,9 @@ interface At {
   column: number;
 }
 
-/** One if, elsif or else of an if or unless. */
+/** One if, elsif or else of an if or unless, or one value of a when. */
 export interface Branch extends At {
-  /** Absent for else, which always matches. */
+  /** Absent for else. */
   test?: Expr;
   /** True for the first branch of an unless. */
   negate: boolean;
@@ -41,8 +46,10 @@ export interface Call {
   args: Expr[];
   /** In source order; absent when there are none. */
   keywords?: [string, Expr][];
-  /** Whether it receives a safe value as it is, rather than its text. */
-  safe: boolean;
+  /** Whether it is one of ESCAPING. */
+  escapes: boolean;
+  /** Whether a safe input's result stays safe: see ESCAPING. */
+  keepsSafe: boolean;
 }
 
 /**
@@ -51,7 +58,15 @@ export interface Call {
  * prints nothing, so its whitespace-only text is dropped. `escape` marks an
  * output whose result is escaped as it prints.
  */
-export type Node = string | OutputNode | IfNode | ForNode | InterruptNode;
+export type Node =
+  | string
+  | OutputNode
+  | IfNode
+  | ForNode
+  | CaseNode
+  | AssignNode
+  | CaptureNode
+  | InterruptNode;
 
 export interface OutputNode extends At {
   type: 'output';
@@ -73,6 +88,34 @@ export interface ForNode extends ForMarkup, At {
   else: Node[] | undefined;
 }
 
+/**
+ * A case. Each when value is a branch, testing `subject == value`, and the
+ * branches of one when share its body. Every branch that passes renders, and
+ * an else renders when none has passed before it.
+ */
+export interface CaseNode {
+  type: 'case';
+  subject: Expr;
+  branches: Branch[];
+}
+
+/** An assign. `safe` marks a value stored safe: see ESCAPING. */
+export interface AssignNode extends At {
+  type: 'assign';
+  name: string;
+  expr: Expr;
+  filters: Call[];
+  safe: boolean;
+}
+
+/** A capture: stores what its body prints, safe when `safe`. */
+export interface CaptureNode {
+  type: 'capture';
+  name: string;
+  body: Node[];
+  safe: boolean;
+}
+
 /** A break or continue, which stops the innermost loop's current pass. */
 export interface InterruptNode {
   type: 'break' | 'continue';
@@ -82,9 +125,11 @@ type TextToken = Extract<Token, { type: 'text' }>;
 type OutputToken = Extract<Token, { type: 'output' }>;
 type TagToken = Extract<Token, { type: 'tag' }>;
 
+type BlockNode = IfNode | ForNode | CaseNode | CaptureNode;
+
 interface OpenBlock extends At {
   name: string;
-  node: IfNode | ForNode;
+  node: BlockNode;
   /** One per clause, in order; the last is the one being parsed. */
   bodies: Node[][];
   /** The tags allowed next, before the end tag. */
@@ -98,6 +143,7 @@ const CLAUSES: Partial<Record<string, readonly string[]>> = {
   if: BRANCHES,
   unless: BRANCHES,
   for: ['else'],
+  case: ['when', 'else'],
 };
 
 const UNSUPPORTED = [
@@ -175,6 +221,7 @@ function builtIn(call: FilterCall, unknown: UnknownFilter): Filter {
 /** Binds `call` to a custom filter, or else a built-in one. */
 function bindFilter(
   call: FilterCall,
+  escape: boolean,
   custom: FilterTable | undefined,
   unknown: UnknownFilter
 ): Call {
@@ -182,7 +229,8 @@ function bindFilter(
   const fn =
     (custom && Object.hasOwn(custom, name) ? custom[name] : undefined) ??
     builtIn(call, unknown);
-  return { name, fn, args, keywords, safe: ESCAPING.includes(name) };
+  const escapes = ESCAPING.includes(name);
+  return { name, fn, args, keywords, escapes, keepsSafe: escape && !escapes };
 }
 
 /**
@@ -195,10 +243,12 @@ function bindFilters(
   custom: FilterTable | undefined,
   unknown: UnknownFilter
 ): { filters: Call[]; escape: boolean } {
-  const calls = output.filters.map((call) => bindFilter(call, custom, unknown));
+  const calls = output.filters.map((call) =>
+    bindFilter(call, escape, custom, unknown)
+  );
   return {
     filters: calls,
-    escape: escape && !calls.some(({ safe }) => safe),
+    escape: escape && !calls.some(({ escapes }) => escapes),
   };
 }
 
@@ -252,22 +302,39 @@ export function parse(
     }
   }
 
+  function unknownFilter({ name, start }: FilterCall): LiquidSyntaxError {
+    locate(start);
+    return syntaxError(
+      { line, column },
+      `Unknown filter ${describeSource(name)}`
+    );
+  }
+
   function appendOutput({ offset, end }: OutputToken): void {
     const output = parseOutput(template, offset, end, locals);
     body.push({
       type: 'output',
       expr: output.expr,
-      ...bindFilters(output, escape, custom, ({ name, start }) => {
-        locate(start);
-        return syntaxError(
-          { line, column },
-          `Unknown filter ${describeSource(name)}`
-        );
-      }),
+      ...bindFilters(output, escape, custom, unknownFilter),
       line,
       column,
     });
     if (open) open.blank = false;
+  }
+
+  /** Assigns print nothing, so they leave a block blank. */
+  function appendAssign({ offset, end }: TagToken): void {
+    const markup = parseAssign(template, offset, end, locals);
+    const bound = bindFilters(markup, escape, custom, unknownFilter);
+    body.push({
+      type: 'assign',
+      name: markup.name,
+      expr: markup.expr,
+      filters: bound.filters,
+      safe: escape && !bound.escape,
+      line,
+      column,
+    });
   }
 
   function parseTag(tag: TagToken): void {
@@ -276,6 +343,12 @@ export function parse(
       openIf(tag);
     } else if (name === 'for') {
       openFor(tag);
+    } else if (name === 'case') {
+      openCase(tag);
+    } else if (name === 'capture') {
+      openCapture(tag);
+    } else if (name === 'assign') {
+      appendAssign(tag);
     } else if (open?.nextTags.includes(name) === true) {
       continueBlock(open, tag);
     } else if (open && name === `end${open.name}`) {
@@ -293,11 +366,7 @@ export function parse(
     }
   }
 
-  function openBlock(
-    name: string,
-    node: IfNode | ForNode,
-    first: Node[]
-  ): void {
+  function openBlock(name: string, node: BlockNode, first: Node[]): void {
     body.push(node);
     open = {
       name,
@@ -340,6 +409,24 @@ export function parse(
     updateLocals();
   }
 
+  /** Text and tags before the first when are parsed, then never rendered. */
+  function openCase({ offset, end }: TagToken): void {
+    checkDepth();
+    const subject = parseCase(template, offset, end, locals);
+    openBlock('case', { type: 'case', subject, branches: [] }, []);
+  }
+
+  function openCapture({ offset, end }: TagToken): void {
+    checkDepth();
+    const node: CaptureNode = {
+      type: 'capture',
+      name: parseCapture(template, offset, end),
+      body: [],
+      safe: escape,
+    };
+    openBlock('capture', node, node.body);
+  }
+
   /** Collects the names set inside the open loop bodies. */
   function updateLocals(): void {
     locals = [];
@@ -351,44 +438,66 @@ export function parse(
   }
 
   /** Starts the next clause of `open`, such as an elsif or else. */
-  function continueBlock(
-    open: OpenBlock,
-    { name, offset, end }: TagToken
-  ): void {
+  function continueBlock(open: OpenBlock, tag: TagToken): void {
     const { node } = open;
+    body = [];
     if (node.type === 'for') {
-      body = node.else = [];
+      node.else = body;
       // A loop takes one else.
       open.nextTags = [];
+    } else if (tag.name === 'when') {
+      appendWhen(node as CaseNode, tag);
     } else {
-      // Branches after an else are parsed but never reached. Every branch
-      // has the same keys in the same order, so the renderer sees one shape.
-      const branch: Branch = {
-        test:
-          name === 'elsif'
-            ? parseCondition(template, offset, end, locals)
-            : undefined,
-        negate: false,
-        body: [],
-        line,
-        column,
-      };
-      node.branches.push(branch);
-      body = branch.body;
+      // Branches after an else are parsed but never reached.
+      (node as IfNode).branches.push(branch(elseOrElsif(node, tag)));
     }
     open.bodies.push(body);
     // A loop's else is outside its scope.
     if (node.type === 'for') updateLocals();
   }
 
+  /**
+   * A branch of the current body. Every branch has the same keys in the same
+   * order, so the renderer sees one shape.
+   */
+  const branch = (test: Expr | undefined): Branch => ({
+    test,
+    negate: false,
+    body,
+    line,
+    column,
+  });
+
+  /** The test of an elsif; a case's else takes no markup. */
+  function elseOrElsif(
+    node: BlockNode,
+    { name, offset, end }: TagToken
+  ): Expr | undefined {
+    if (name === 'elsif') return parseCondition(template, offset, end, locals);
+    if (node.type === 'case') parseNothing(template, offset, end);
+    return undefined;
+  }
+
+  /** Adds a branch for each value of a when. */
+  function appendWhen(node: CaseNode, { offset, end }: TagToken): void {
+    const { subject } = node;
+    for (const value of parseWhen(template, offset, end, locals)) {
+      node.branches.push(
+        branch({ kind: 'compare', op: '==', left: subject, right: value })
+      );
+    }
+  }
+
   function closeBlock(closed: OpenBlock): void {
     stack.pop();
     if (closed.node.type === 'for') updateLocals();
+    // A capture keeps its text, and prints nothing where it stands.
+    const capture = closed.node.type === 'capture';
     // A block that prints only whitespace prints nothing at all.
-    if (closed.blank) closed.bodies.forEach(dropText);
+    if (closed.blank && !capture) closed.bodies.forEach(dropText);
     open = stack.at(-1);
     if (open) {
-      open.blank &&= closed.blank;
+      open.blank &&= closed.blank || capture;
       body = open.bodies[open.bodies.length - 1];
     } else {
       body = root;
@@ -400,11 +509,26 @@ export function parse(
     if (open) open.blank = false;
   }
 
+  /**
+   * Such as `{% when %}, {% else %} or {% endcase %}` for a misplaced clause,
+   * or only the end tag for a mismatched end.
+   */
+  function expectedTags({ name, nextTags }: OpenBlock, end: boolean): string {
+    const tags = [...(end ? [] : nextTags), `end${name}`].map(
+      (tag) => `{% ${tag} %}`
+    );
+    const last = tags.pop() ?? '';
+    return tags.length > 0 ? `${tags.join(', ')} or ${last}` : last;
+  }
+
   function tagError(name: string): LiquidSyntaxError {
     const message = UNSUPPORTED.includes(name)
       ? `Tag ${describeSource(name)} is not supported`
-      : name === 'else' || name === 'elsif' || name.startsWith('end')
-        ? `Unexpected tag ${describeSource(name)}, ${open ? `expected {% end${open.name} %}` : 'no block is open'}`
+      : name === 'else' ||
+          name === 'elsif' ||
+          name === 'when' ||
+          name.startsWith('end')
+        ? `Unexpected tag ${describeSource(name)}, ${open ? `expected ${expectedTags(open, name.startsWith('end'))}` : 'no block is open'}`
         : `Unknown tag ${describeSource(name)}`;
     return syntaxError({ line, column }, message);
   }

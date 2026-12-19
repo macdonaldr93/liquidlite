@@ -7,6 +7,7 @@ import {
   LiquidLimitError,
   LiquidRenderError,
 } from './errors.ts';
+import { plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
 import { limits, type Limits } from './limits.ts';
 
@@ -129,6 +130,28 @@ function resolve(value: unknown, owner: unknown): unknown {
   );
 }
 
+/** Whether a surrogate pair, one code point, starts at `index`. */
+function isPair(text: string, index: number): boolean {
+  const code = text.charCodeAt(index);
+  return (
+    code >= 0xd800 &&
+    code < 0xdc00 &&
+    (text.charCodeAt(index + 1) & 0xfc00) === 0xdc00
+  );
+}
+
+/**
+ * Liquid counts code points. Counted in place, since spreading a long string
+ * into an array can exhaust the heap.
+ */
+function codePoints(text: string): number {
+  let count = 0;
+  for (let i = 0; i < text.length; i++, count++) {
+    if (isPair(text, i)) i++;
+  }
+  return count;
+}
+
 function find(object: unknown, key: unknown, command: boolean): unknown {
   if (isObject(object)) {
     if (typeof key === 'string' && Object.hasOwn(object, key)) {
@@ -143,15 +166,21 @@ function find(object: unknown, key: unknown, command: boolean): unknown {
   if (!command || (!first && key !== 'last' && key !== 'size')) {
     return undefined;
   }
+  // A safe value's first, last and size are its text's.
+  object = plain(object);
   if (typeof object === 'string') {
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread -- code points are what Liquid counts
-    const chars = [...object];
-    return key === 'size' ? chars.length : (chars.at(first ? 0 : -1) ?? '');
+    if (key === 'size') return codePoints(object);
+    return first
+      ? object.slice(0, isPair(object, 0) ? 2 : 1)
+      : object.slice(isPair(object, object.length - 2) ? -2 : -1);
   }
   if (Array.isArray(object)) {
     return key === 'size'
       ? object.length
       : resolve(object.at(first ? 0 : -1), object);
+  }
+  if (object instanceof Range) {
+    return key === 'size' ? object.length : first ? object.from : object.to;
   }
   if (isHash(object)) {
     if (key === 'size') {

@@ -11,7 +11,9 @@ export interface Options {
   escape?: boolean;
   /**
    * Custom filters by name, used instead of a built-in of the same name.
-   * escape, escape_once, h and raw can't be overridden.
+   * escape, escape_once, h and raw can't be overridden. With escaping on, a
+   * custom filter given a safe value receives its HTML, with string arguments
+   * escaped to match.
    */
   filters?: Readonly<Record<string, Filter>>;
   /** Limits not given keep their defaults. */

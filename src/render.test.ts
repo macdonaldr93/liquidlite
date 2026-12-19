@@ -764,13 +764,19 @@ describe('render()', () => {
       }
     });
 
-    it('gives other filters the text of a safe value', () => {
+    it('keeps a safe value safe through other filters', () => {
       const s = safe('<b>');
-      expect(escaped('{{ s | append: s }}', { s })).toBe('&lt;b&gt;&lt;b&gt;');
-      expect(run('{{ s | append: "!" }}', { s })).toBe('<b>!');
+      expect(escaped('{{ s | append: s }}', { s })).toBe('<b><b>');
+      expect(escaped('{{ s | append: "<" }}', { s })).toBe('<b>&lt;');
       expect(escaped('{{ s | newline_to_br }}', { s: safe('<b>\n') })).toBe(
-        '&lt;b&gt;&lt;br /&gt;\n'
+        '<b><br />\n'
       );
+    });
+
+    it('gives filters the text of a safe value with escaping off', () => {
+      const s = safe('<b>');
+      expect(run('{{ s | append: "<" }}', { s })).toBe('<b><');
+      expect(run('{{ s | append: s }}', { s })).toBe('<b><b>');
     });
 
     it('turns off only default escaping with escape: false', () => {
