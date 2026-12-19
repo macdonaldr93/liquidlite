@@ -1,4 +1,4 @@
-import * as library from '../src/index.ts';
+import * as library from '@bloombug/liquidlite';
 import {
   compile,
   render,
@@ -9,7 +9,7 @@ import {
   type Options,
   type SafeHtml,
   type Template,
-} from '../src/index.ts';
+} from '@bloombug/liquidlite';
 
 interface Card {
   name: string;

@@ -53,7 +53,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:types": "vitest run --typecheck.only",
-    "test:dist": "npm run build && node scripts/check-dist.mjs && vitest run --mode dist test/",
+    "test:dist": "npm run build && node scripts/check-dist.mjs && vitest run --mode dist test/ && tsc -p test/tsconfig.dist.json",
     "lint": "eslint . && knip && prettier --check --no-error-on-unmatched-pattern src test scripts bench .github \"docs/*.md\" \"*.{json,jsonc,md,mjs,ts}\"",
     "format": "prettier --write --no-error-on-unmatched-pattern src test scripts bench .github \"docs/*.md\" \"*.{json,jsonc,md,mjs,ts}\"",
     "typecheck": "tsc",

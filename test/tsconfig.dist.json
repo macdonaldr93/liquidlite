@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["types.test-d.ts"],
+  "compilerOptions": {
+    "paths": { "@bloombug/liquidlite": ["../dist/index.d.ts"] }
+  }
+}
