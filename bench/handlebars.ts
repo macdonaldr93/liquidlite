@@ -14,6 +14,17 @@ function num(value: unknown): number {
   return Number(value);
 }
 
+/** Repeats until nothing changes, so `<<b>b>` can't leave a tag behind. */
+function stripTags(html: string): string {
+  let previous;
+  let result = html;
+  do {
+    previous = result;
+    result = result.replace(/<[^>]*>/g, '');
+  } while (result !== previous);
+  return result;
+}
+
 interface Line {
   price: number;
   quantity: number;
@@ -91,7 +102,7 @@ handlebars.registerHelper({
       ? text(value)
       : `${words.slice(0, num(count)).join(' ')}...`;
   },
-  strip_html: (value: unknown) => text(value).replace(/<[^>]*>/g, ''),
+  strip_html: (value: unknown) => stripTags(text(value)),
   first_word: (value: unknown) => text(value).split(' ')[0],
   order_totals: orderTotals,
 });
