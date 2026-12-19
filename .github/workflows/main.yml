@@ -30,7 +30,7 @@ jobs:
       - run: npm run test:types
       - run: npm test -- --coverage
       - run: npm run build
-      - run: node scripts/check-dist.mjs
+      - run: npm run test:dist
       - run: npm run check:package
       - run: npm run size
   # Ruby floats within 3.3.x on purpose, to pick up security patches for a
