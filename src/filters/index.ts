@@ -84,7 +84,7 @@ function table<T>(entries: Record<string, T>): Partial<Record<string, T>> {
 
 // A built-in's required parameters, `length` less the input, are the fewest
 // positional arguments a call may pass.
-export const filters = table<Filter>({
+export const filters = /* @__PURE__ */ table<Filter>({
   abs,
   append,
   at_least: atLeast,
@@ -152,7 +152,7 @@ export const filters = table<Filter>({
  * The most positional arguments a filter with optional parameters takes.
  * Every other filter takes exactly its required ones.
  */
-export const MAX_ARGS = table<number>({
+export const MAX_ARGS = /* @__PURE__ */ table<number>({
   compact: 1,
   default: 2,
   find: 2,

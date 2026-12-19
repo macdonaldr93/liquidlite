@@ -649,23 +649,27 @@ function badTagMessage(name: string): string {
   return `Unexpected tag ${tag}, ${expected}`;
 }
 
-const BRANCHES = table({ elsif: addBranch, else: addElse });
-const BLOCKS = table<Block>({
+const BRANCHES = /* @__PURE__ */ table({ elsif: addBranch, else: addElse });
+const BLOCKS = /* @__PURE__ */ table<Block>({
   if: { open: openIf, clauses: BRANCHES },
   unless: { open: openIf, clauses: BRANCHES },
   for: {
     open: openFor,
-    clauses: table({ else: addLoopElse }),
+    clauses: /* @__PURE__ */ table({ else: addLoopElse }),
     close: leaveLoop,
   },
   case: {
     open: openCase,
-    clauses: table({ when: addWhen, else: addCaseElse }),
+    clauses: /* @__PURE__ */ table({ when: addWhen, else: addCaseElse }),
   },
-  capture: { open: openCapture, clauses: table({}), close: keepText },
+  capture: {
+    open: openCapture,
+    clauses: /* @__PURE__ */ table({}),
+    close: keepText,
+  },
 });
 
-const STANDALONE = table<TagHandler>({
+const STANDALONE = /* @__PURE__ */ table<TagHandler>({
   assign: appendAssign,
   break: appendInterrupt,
   continue: appendInterrupt,

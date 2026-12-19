@@ -511,7 +511,7 @@ function output(): Output {
  * template. Throws LiquidSyntaxError, positioned in `within`. `names` are the
  * variables enclosing loops set, whose paths become locals.
  */
-export const parseOutput = parser(output);
+export const parseOutput = /* @__PURE__ */ parser(output);
 
 /** The name an assign or capture sets. */
 function target(): string {
@@ -531,7 +531,7 @@ export interface AssignMarkup extends Output {
 }
 
 /** Parses the markup of an assign tag. Same arguments as parseOutput. */
-export const parseAssign = parser((): AssignMarkup => {
+export const parseAssign = /* @__PURE__ */ parser((): AssignMarkup => {
   const name = target();
   // A lone = isn't a token, so it's read here rather than lexed.
   pos = skipSpace(template, pos, markupEnd);
@@ -545,7 +545,7 @@ export const parseAssign = parser((): AssignMarkup => {
 });
 
 /** Parses the markup of a capture tag: the name it sets. */
-export const parseCapture = parser(() => {
+export const parseCapture = /* @__PURE__ */ parser(() => {
   const name = target();
   lex();
   return name;
@@ -555,10 +555,10 @@ export const parseCapture = parser(() => {
  * Parses the markup of a case tag: one expression, where empty and blank are
  * ''. Same arguments as parseOutput.
  */
-export const parseCase = parser(expression);
+export const parseCase = /* @__PURE__ */ parser(expression);
 
 /** Parses markup that must be empty, such as a case's else. */
-export const parseNothing = parser(() => undefined);
+export const parseNothing = /* @__PURE__ */ parser(() => undefined);
 
 /** The markup of a for tag: `variable in collection reversed limit: n`. */
 export interface ForMarkup {
@@ -609,7 +609,7 @@ function offsetValue(): Expr | 'continue' {
 }
 
 /** Parses the markup of a for tag. Same arguments as parseOutput. */
-export const parseFor = parser((): ForMarkup => {
+export const parseFor = /* @__PURE__ */ parser((): ForMarkup => {
   if (type !== -2 /* name */) {
     throw new LiquidSyntaxError(
       expected('a variable name'),
@@ -673,7 +673,7 @@ function comparison(): Expr {
  * Parses the markup of a when tag: values separated by commas or `or`. Same
  * arguments as parseOutput.
  */
-export const parseWhen = parser(() => {
+export const parseWhen = /* @__PURE__ */ parser(() => {
   const values = [operand()];
   while (type === 0x2c /* , */ || (type === -2 /* name */ && text() === 'or')) {
     lex();
@@ -686,7 +686,7 @@ export const parseWhen = parser(() => {
  * Parses an if condition: comparisons joined by and/or, folded from the right
  * without recursion. Same arguments as parseOutput.
  */
-export const parseCondition = parser(() => {
+export const parseCondition = /* @__PURE__ */ parser(() => {
   let node = comparison();
   // The innermost logic node, whose right side the next operator takes over.
   let tail: Logic | undefined;

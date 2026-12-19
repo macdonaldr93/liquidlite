@@ -99,7 +99,7 @@ function settingsKey({ escape, limits: l }: Settings): string {
   return `${escape}|${l.depth}|${l.iterations}|${l.length}|${l.work}`;
 }
 
-const DEFAULT_KEY = settingsKey(DEFAULT_SETTINGS);
+const DEFAULT_KEY = /* @__PURE__ */ settingsKey(DEFAULT_SETTINGS);
 
 /** The most settings one template is kept compiled under. */
 const VARIANTS = 8;
@@ -108,7 +108,7 @@ const VARIANTS = 8;
  * rendered with. Keyed by the template itself, never a string built from it,
  * because a new string must be hashed in full on every lookup.
  */
-const templates = newCache();
+const templates = /* @__PURE__ */ newCache();
 /** Keyed by filters object, so inline ones can still be collected. */
 const filterCaches = new WeakMap<object, FilterCache>();
 

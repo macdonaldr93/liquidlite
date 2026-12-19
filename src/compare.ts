@@ -126,15 +126,15 @@ function wrapHostErrors<A extends unknown[]>(fn: (...args: A) => boolean) {
  * Comparisons that share `walk` read no more items together than the
  * length limit.
  */
-export const equals = wrapHostErrors(
+export const equals = /* @__PURE__ */ wrapHostErrors(
   (left: unknown, right: unknown, walk?: Walk) => same(left, right, walk)
 );
 
 /** Matches '', [] and {}. */
-export const isEmpty = wrapHostErrors(empty);
+export const isEmpty = /* @__PURE__ */ wrapHostErrors(empty);
 
 /** Matches nil, false, whitespace-only strings, [] and {}. */
-export const isBlank = wrapHostErrors(blank);
+export const isBlank = /* @__PURE__ */ wrapHostErrors(blank);
 
 function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
   if (op === '==') return same(left, right);
