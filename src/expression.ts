@@ -1,6 +1,6 @@
 import { describeSource, LiquidSyntaxError } from './errors.ts';
 import { toFloat } from './numbers.ts';
-import { isSpace, isWord, lineColumn } from './tokenize.ts';
+import { isWord, lineColumn, skipSpace } from './tokenize.ts';
 
 export type Expr =
   | {
@@ -139,7 +139,7 @@ const expected = (what: string) =>
 function lex(): number {
   const previous = type;
   last = pos;
-  pos = skipSpace(pos);
+  pos = skipSpace(template, pos, markupEnd);
   start = pos;
   if (pos >= markupEnd) return (type = -1 /* end */);
   const code = char(pos++);
@@ -161,12 +161,6 @@ function lex(): number {
     type = lexPunctuation(code);
   }
   return type;
-}
-
-/** The first offset from `at` that isn't a space. */
-function skipSpace(at: number): number {
-  while (isSpace(char(at))) at++;
-  return at;
 }
 
 function skipDigits(): void {
@@ -457,7 +451,10 @@ function filterCall(): FilterCall {
  * keywords. A name followed by a colon is a keyword.
  */
 function filterArgument(call: FilterCall): void {
-  if (type === -2 /* name */ && char(skipSpace(pos)) === 0x3a /* : */) {
+  if (
+    type === -2 /* name */ &&
+    char(skipSpace(template, pos, markupEnd)) === 0x3a /* : */
+  ) {
     const name = text();
     lex();
     lex();
@@ -519,7 +516,7 @@ export interface AssignMarkup extends Output {
 export const parseAssign = parser((): AssignMarkup => {
   const name = target();
   // A lone = isn't a token, so it's read here rather than lexed.
-  pos = skipSpace(pos);
+  pos = skipSpace(template, pos, markupEnd);
   if (char(pos) !== 0x3d /* = */) {
     lex();
     throw new LiquidSyntaxError(expected('"="'), lineColumn(template, start));

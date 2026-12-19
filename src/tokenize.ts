@@ -36,6 +36,12 @@ export function isWord(code: number): boolean {
   );
 }
 
+/** The first offset in [from, to) of `text` that isn't a space, or `to`. */
+export function skipSpace(text: string, from: number, to: number): number {
+  while (from < to && isSpace(text.charCodeAt(from))) from++;
+  return from;
+}
+
 /**
  * The 1-based line and column of `offset`. Only errors need it, so it's
  * computed then rather than tracked for every token. Lines end at \n, so
@@ -128,10 +134,9 @@ export function tokenize(template: string): Token[] {
 
   /** Where a tag's name starts: after `{%`, an optional `-` and spaces. */
   function nameStart(open: number): number {
-    let at = open + 2;
-    if (template.charCodeAt(at) === 0x2d /* - */) at++;
-    while (isSpace(template.charCodeAt(at))) at++;
-    return at;
+    const at =
+      template.charCodeAt(open + 2) === 0x2d /* - */ ? open + 3 : open + 2;
+    return skipSpace(template, at, length);
   }
 
   function isName(start: number, end: number, name: string): boolean {
@@ -242,12 +247,6 @@ export function tokenize(template: string): Token[] {
     tokens.push(token);
   }
 
-  /** The first offset in [from, to) that isn't a space, or `to`. */
-  function skip(from: number, to: number): number {
-    while (from < to && isSpace(template.charCodeAt(from))) from++;
-    return from;
-  }
-
   /** `to`, moved back past spaces but not before `from`. */
   function trimEnd(from: number, to: number): number {
     while (to > from && isSpace(template.charCodeAt(to - 1))) to--;
@@ -281,7 +280,7 @@ export function tokenize(template: string): Token[] {
 
   function pushOutput(open: number, from: number, to: number): void {
     const markupEnd = Math.max(from, to);
-    const offset = skip(from, markupEnd);
+    const offset = skipSpace(template, from, markupEnd);
     tokens.push({
       type: 'output',
       start: open,
@@ -327,7 +326,7 @@ export function tokenize(template: string): Token[] {
   }
 
   function pushTag(start: number, nameEnd: number, markupEnd: number): void {
-    const offset = skip(nameEnd, markupEnd);
+    const offset = skipSpace(template, nameEnd, markupEnd);
     tokens.push({
       type: 'tag',
       name: template.slice(start, nameEnd),
@@ -344,7 +343,7 @@ export function tokenize(template: string): Token[] {
     markupEnd: number,
     close: number
   ): number {
-    if (skip(end, markupEnd) !== markupEnd) {
+    if (skipSpace(template, end, markupEnd) !== markupEnd) {
       throw new LiquidSyntaxError(
         'Tag "raw" takes no arguments',
         lineColumn(template, start)
