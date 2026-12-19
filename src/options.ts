@@ -10,7 +10,7 @@ export interface Options {
    * are, and so does an output whose last escape, escape_once, h or raw
    * filter comes after any decoding or custom filter.
    */
-  escape?: boolean;
+  escape?: boolean | undefined;
   /**
    * Custom filters by name, used instead of a built-in of the same name.
    * escape, escape_once, h and raw can't be overridden. A filter's result is
@@ -18,9 +18,9 @@ export interface Options {
    * template keeps the filters it was compiled with, and render() reads a
    * filters object only the first time it sees it.
    */
-  filters?: Readonly<Record<string, Filter>>;
+  filters?: Readonly<Record<string, Filter>> | undefined;
   /** Limits not given keep their defaults. */
-  limits?: Partial<Limits>;
+  limits?: { [Name in keyof Limits]?: Limits[Name] | undefined } | undefined;
 }
 
 /**

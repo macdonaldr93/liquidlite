@@ -36,8 +36,8 @@ interface At {
 
 /** One if, elsif or else of an if or unless, or one value of a when. */
 export interface Branch extends At {
-  /** Absent for else. */
-  test?: Expr;
+  /** Undefined for else. */
+  test: Expr | undefined;
   /** True for the first branch of an unless. */
   negate: boolean;
   body: Node[];
@@ -48,8 +48,8 @@ export interface Call {
   name: string;
   fn: Filter;
   args: Expr[];
-  /** In source order; absent when there are none. */
-  keywords?: [string, Expr][];
+  /** In source order; undefined when there are none. */
+  keywords: [string, Expr][] | undefined;
   /** Whether fn came from the filters option. */
   custom: boolean;
   /** Whether it is one of ESCAPING. */
@@ -299,7 +299,7 @@ export function parse(
   {
     escape = true,
     filters: custom,
-  }: { escape?: boolean; filters?: FilterTable } = {}
+  }: { escape?: boolean; filters?: FilterTable | undefined } = {}
 ): Node[] {
   const root: Node[] = [];
   // Open blocks live here rather than on the call stack, so parsing never

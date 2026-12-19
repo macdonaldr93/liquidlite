@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * @typedef {{ id: string, template: string, variables?: Record<string, unknown> }} RubyCase
+ * @typedef {{ id: string, template: string, variables?: Record<string, unknown> | undefined }} RubyCase
  * @typedef {{ output: string } | { error: string } | { invalid_utf8: string }} RubyResult
  */
 

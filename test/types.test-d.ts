@@ -83,6 +83,18 @@ describe('compile<V>', () => {
     // @ts-expect-error steps isn't a limit.
     expectTypeOf(compile).toBeCallableWith('', { limits: { steps: 5 } });
   });
+
+  // Type tests run with exactOptionalPropertyTypes on, as a consumer may.
+  it('takes undefined for any option or limit, as if it were absent', () => {
+    expectTypeOf(compile).toBeCallableWith('', { escape: undefined });
+    expectTypeOf(compile).toBeCallableWith('', {
+      filters: undefined,
+      limits: undefined,
+    });
+    expectTypeOf(compile).toBeCallableWith('', {
+      limits: { depth: undefined, work: undefined },
+    });
+  });
 });
 
 describe('render<V>', () => {
@@ -150,7 +162,7 @@ describe('the other exports', () => {
     }>();
     expectTypeOf<LiquidLimitError['limit']>().toEqualTypeOf<keyof Limits>();
     expectTypeOf<Options['limits']>().toEqualTypeOf<
-      Partial<Limits> | undefined
+      { [Name in keyof Limits]?: Limits[Name] | undefined } | undefined
     >();
   });
 
@@ -163,7 +175,7 @@ describe('the other exports', () => {
       [message: string, at: At]
     >();
     expectTypeOf(library.LiquidRenderError).constructorParameters.toEqualTypeOf<
-      [message: string, at: At, options?: { cause?: unknown }]
+      [message: string, at: At, options?: { cause?: unknown } | undefined]
     >();
     expectTypeOf(library.LiquidLimitError).constructorParameters.toEqualTypeOf<
       [limit: keyof Limits, max: number, at: At]
