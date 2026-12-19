@@ -1,6 +1,3 @@
-// Value semantics for rendering: lookups, truthiness, comparisons and the
-// text a value prints as. Template-supplied names are checked with
-// Object.hasOwn, so no lookup reaches a prototype.
 import {
   describeSource,
   LiquidError,
@@ -157,51 +154,78 @@ function codePoints(text: string): number {
   return count;
 }
 
-function find(object: unknown, key: unknown, command: boolean): unknown {
+const MISSING = Symbol();
+
+/**
+ * What `key` holds in `object` itself, or MISSING. Object keys are checked
+ * with Object.hasOwn, so no template-supplied name reaches a prototype.
+ */
+function ownEntry(object: unknown, key: unknown): unknown {
   if (isObject(object)) {
-    if (typeof key === 'string' && Object.hasOwn(object, key)) {
-      return resolve(object[key], object);
-    }
-  } else if (Array.isArray(object)) {
-    if (Number.isInteger(key)) return resolve(object.at(key as number), object);
-  } else if (object instanceof Map && object.has(key)) {
-    return resolve(object.get(key), object);
-  }
-  const first = key === 'first';
-  if (!command || (!first && key !== 'last' && key !== 'size')) {
-    return undefined;
-  }
-  // A safe value's first, last and size are its text's.
-  object = plain(object);
-  if (typeof object === 'string') {
-    if (key === 'size') return codePoints(object);
-    return first
-      ? object.slice(0, isPair(object, 0) ? 2 : 1)
-      : object.slice(isPair(object, object.length - 2) ? -2 : -1);
+    return typeof key === 'string' && Object.hasOwn(object, key)
+      ? resolve(object[key], object)
+      : MISSING;
   }
   if (Array.isArray(object)) {
+    return Number.isInteger(key)
+      ? resolve(object.at(key as number), object)
+      : MISSING;
+  }
+  return object instanceof Map && object.has(key)
+    ? resolve(object.get(key), object)
+    : MISSING;
+}
+
+type CommandName = Command['command'];
+
+function find(object: unknown, key: unknown, command: boolean): unknown {
+  const found = ownEntry(object, key);
+  if (found !== MISSING) return found;
+  return command && (key === 'first' || key === 'last' || key === 'size')
+    ? applyCommand(object, key)
+    : undefined;
+}
+
+/** A safe value's first, last and size are its text's. */
+function applyCommand(object: unknown, key: CommandName): unknown {
+  const value = plain(object);
+  if (typeof value === 'string') return textCommand(value, key);
+  if (Array.isArray(value)) return listCommand(value, key);
+  if (value instanceof Range) {
     return key === 'size'
-      ? object.length
-      : resolve(object.at(first ? 0 : -1), object);
+      ? value.length
+      : key === 'first'
+        ? value.from
+        : value.to;
   }
-  if (object instanceof Range) {
-    return key === 'size' ? object.length : first ? object.from : object.to;
-  }
-  if (isHash(object)) {
+  if (isHash(value)) {
     if (key === 'size') {
-      return object instanceof Map ? object.size : Object.keys(object).length;
+      return value instanceof Map ? value.size : Object.keys(value).length;
     }
-    return first ? entries(object)[0] : undefined;
+    return key === 'first' ? entries(value)[0] : undefined;
   }
-  // An integer's size is its byte count, at least 8.
-  if (key === 'size') {
-    if (Number.isSafeInteger(object)) return 8;
-    if (typeof object === 'bigint') {
-      const hex = (object < 0 ? -object : object).toString(16);
-      return Math.max(8, Math.ceil(hex.length / 2));
-    }
-  }
-  return undefined;
+  return key === 'size' ? numberSize(value) : undefined;
+}
+
+function textCommand(text: string, key: CommandName): string | number {
+  if (key === 'size') return codePoints(text);
+  return key === 'first'
+    ? text.slice(0, isPair(text, 0) ? 2 : 1)
+    : text.slice(isPair(text, text.length - 2) ? -2 : -1);
+}
+
+function listCommand(list: unknown[], key: CommandName): unknown {
+  return key === 'size'
+    ? list.length
+    : resolve(list.at(key === 'first' ? 0 : -1), list);
+}
+
+/** An integer's size is its byte count, at least 8. */
+function numberSize(value: unknown): number | undefined {
+  if (Number.isSafeInteger(value)) return 8;
+  if (typeof value !== 'bigint') return undefined;
+  const hex = (value < 0 ? -value : value).toString(16);
+  return Math.max(8, Math.ceil(hex.length / 2));
 }
 
 /**
@@ -245,49 +269,54 @@ export function lookupPath<C>(
   for (let i = -1; i < keys.length; i++) {
     const key = i < 0 ? root : keys[i];
     if (typeof key !== 'string') {
-      value =
-        i < 0 || typeof key === 'number'
-          ? lookup(value, key)
-          : 'command' in (key as object)
-            ? lookup(value, (key as Command).command, true)
-            : lookup(value, evaluate(key as Expr, context));
+      value = lookupKey(value, key, i < 0, evaluate, context);
       plain = false;
       continue;
     }
     try {
       if (!plain && !isObject(value)) {
-        value =
-          !Array.isArray(value) && value instanceof Map && value.has(key)
-            ? resolve(value.get(key), value)
-            : undefined;
+        value = mapEntry(value, key);
         continue;
       }
       const object = value as Record<string, unknown>;
-      plain = false;
-      if (!Object.hasOwn(object, key)) {
-        value = undefined;
-        continue;
-      }
-      const found = object[key];
-      if (typeof found === 'function') {
-        value = resolve(found, object);
-      } else if (!Array.isArray(found) && isObject(found)) {
-        value = found;
-        plain = true;
-      } else {
-        value =
-          Array.isArray(found) ||
-          found instanceof Map ||
-          typeof found !== 'object' ||
-          found === null
-            ? found
-            : instance(found);
-      }
+      const found = Object.hasOwn(object, key) ? object[key] : undefined;
+      plain = !Array.isArray(found) && isObject(found);
+      value = plain ? found : classifyFound(found, object);
     } catch (cause) {
       throw renderError('Looking up a variable threw an error', cause);
     }
   }
   return value;
+}
+
+/** Looks up a key that isn't a name: a computed root, an index, a command or a computed key. */
+function lookupKey<C>(
+  value: unknown,
+  key: unknown,
+  isRoot: boolean,
+  evaluate: (expr: Expr, context: C) => unknown,
+  context: C
+): unknown {
+  if (isRoot || typeof key === 'number') return lookup(value, key);
+  return 'command' in (key as object)
+    ? lookup(value, (key as Command).command, true)
+    : lookup(value, evaluate(key as Expr, context));
+}
+
+const mapEntry = (value: unknown, key: string): unknown =>
+  !Array.isArray(value) && value instanceof Map && value.has(key)
+    ? resolve(value.get(key), value)
+    : undefined;
+
+/** As resolve(), for a value found that isn't a plain object. */
+function classifyFound(found: unknown, owner: object): unknown {
+  if (typeof found === 'function') return resolve(found, owner);
+  return Array.isArray(found) ||
+    found instanceof Map ||
+    typeof found !== 'object' ||
+    found === null
+    ? found
+    : instance(found);
 }
 
 /** What a for loop visits, in the order it visits them. */
@@ -315,27 +344,37 @@ export function loopItems(
     if (typeof collection === 'string') {
       return collection === '' ? [] : [collection];
     }
-    const all =
-      Array.isArray(collection) || collection instanceof Range
-        ? collection
-        : isHash(collection)
-          ? entries(collection)
-          : [];
+    const all = collectionOf(collection);
     const length = Math.max(Math.min(end, all.length) - start, 0);
-    if (all instanceof Range) {
-      return {
-        length,
-        at: (index) => all.at(start + (reversed ? length - 1 - index : index)),
-      };
-    }
+    if (all instanceof Range) return rangeItems(all, start, length, reversed);
     const copied = Math.min(length, most);
-    const items: unknown[] = reversed
+    const items = reversed
       ? all.slice(start + length - copied, start + length).reverse()
       : all.slice(start, start + copied);
     return { length, at: (index) => items[index] };
   } catch (cause) {
     throw renderError('Reading a collection threw an error', cause);
   }
+}
+
+/** A hash's items are its [key, value] pairs. */
+const collectionOf = (collection: unknown): unknown[] | Range =>
+  Array.isArray(collection) || collection instanceof Range
+    ? collection
+    : isHash(collection)
+      ? entries(collection)
+      : [];
+
+function rangeItems(
+  range: Range,
+  start: number,
+  length: number,
+  reversed: boolean
+): Items {
+  return {
+    length,
+    at: (index) => range.at(start + (reversed ? length - 1 - index : index)),
+  };
 }
 
 /** Only nil and false are falsy. */
@@ -363,20 +402,21 @@ function same(left: unknown, right: unknown, depth: number): boolean {
     return false;
   }
   if (depth++ >= limits.depth) throw limitError('depth');
-  if (list) {
-    const other = right as unknown[];
-    return (
-      left.length === other.length &&
-      left.every((item, index) => same(item, other[index], depth))
-    );
-  }
-  const pairs = entries(left as object);
+  return list
+    ? sameList(left, right as unknown[], depth)
+    : sameHash(left as object, right as object, depth);
+}
+
+const sameList = (left: unknown[], right: unknown[], depth: number) =>
+  left.length === right.length &&
+  left.every((item, index) => same(item, right[index], depth));
+
+function sameHash(left: object, right: object, depth: number): boolean {
+  const pairs = entries(left);
   return (
-    pairs.length === entries(right as object).length &&
+    pairs.length === entries(right).length &&
     pairs.every(
-      ([key, value]) =>
-        has(right as object, key) &&
-        same(value, get(right as object, key), depth)
+      ([key, value]) => has(right, key) && same(value, get(right, key), depth)
     )
   );
 }
@@ -419,29 +459,39 @@ export const isBlank = guard(blank);
 function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
   if (op === '==') return same(left, right, 0);
   if (op === '!=') return !same(left, right, 0);
-  if (op === 'contains') {
-    if (!truthy(left) || !truthy(right)) return false;
-    if (typeof left === 'string') return left.includes(stringify(right, false));
-    if (Array.isArray(left)) return left.some((item) => same(item, right, 0));
-    if (left instanceof Range) {
-      if (!isNumber(right)) return false;
-      const value = right.valueOf();
-      return left.from <= value && value <= left.to;
-    }
-    return isHash(left) && has(left, right);
+  if (op === 'contains') return contains(left, right);
+  return order(op, left, right);
+}
+
+function contains(left: unknown, right: unknown): boolean {
+  if (!truthy(left) || !truthy(right)) return false;
+  if (typeof left === 'string') return left.includes(stringify(right, false));
+  if (Array.isArray(left)) return left.some((item) => same(item, right, 0));
+  if (left instanceof Range) {
+    if (!isNumber(right)) return false;
+    const value = right.valueOf();
+    return left.from <= value && value <= left.to;
   }
-  const ordered = (value: unknown) =>
-    isNumber(value) || typeof value === 'string';
-  if (!ordered(left) || !ordered(right)) return false;
+  return isHash(left) && has(left, right);
+}
+
+const isOrdered = (value: unknown) =>
+  isNumber(value) || typeof value === 'string';
+
+/** Types only: the values are variable data. */
+const typeName = (value: unknown) =>
+  typeof value === 'string'
+    ? 'String'
+    : Number.isSafeInteger(value) || typeof value === 'bigint'
+      ? 'Integer'
+      : 'Float';
+
+function order(op: CompareOp, left: unknown, right: unknown): boolean {
+  if (!isOrdered(left) || !isOrdered(right)) return false;
   if (isNumber(left) !== isNumber(right)) {
-    // Types only: the values are variable data.
-    const type = (value: unknown) =>
-      typeof value === 'string'
-        ? 'String'
-        : Number.isSafeInteger(value) || typeof value === 'bigint'
-          ? 'Integer'
-          : 'Float';
-    throw renderError(`Comparison of ${type(left)} with ${type(right)} failed`);
+    throw renderError(
+      `Comparison of ${typeName(left)} with ${typeName(right)} failed`
+    );
   }
   const a = left as number;
   const b = right as number;
@@ -479,21 +529,7 @@ const scalarText = (value: unknown): string =>
 function inspect(value: unknown, seen: unknown[]): string {
   value = convert(value);
   if (value == null) return 'nil';
-  if (typeof value === 'string') {
-    // Quotes, controls and line separators get escapes, and #{, #$ and #@
-    // a backslash, so the text can't read as interpolation.
-    if (isTooLong(value)) throw limitError('length');
-    return `"${value.replace(
-      // eslint-disable-next-line no-control-regex -- they are what it escapes
-      /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
-      (c) => {
-        const named = '"\\#\x07\b\t\n\v\f\r\x1b'.indexOf(c);
-        return named < 0
-          ? `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`
-          : `\\${'"\\#abtnvfre'[named]}`;
-      }
-    )}"`;
-  }
+  if (typeof value === 'string') return inspectString(value);
   const list = Array.isArray(value);
   if (!list && !isHash(value)) return scalarText(value);
   if (seen.includes(value)) return list ? '[...]' : '{...}';
@@ -508,49 +544,72 @@ function inspect(value: unknown, seen: unknown[]): string {
 }
 
 /**
- * `flat` spreads arrays into the text; otherwise arrays print in inspect
- * form. `seen` holds the arrays being spread.
+ * Quotes, controls and line separators get escapes, and #{, #$ and #@ a
+ * backslash, so the text can't read as interpolation.
  */
+function inspectString(text: string): string {
+  if (isTooLong(text)) throw limitError('length');
+  return `"${text.replace(
+    // eslint-disable-next-line no-control-regex -- they are what it escapes
+    /["\\\x00-\x1f\x7f-\x9f\u2028\u2029]|#(?=[{$@])/g,
+    (c) => {
+      const named = '"\\#\x07\b\t\n\v\f\r\x1b'.indexOf(c);
+      return named < 0
+        ? `\\u${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`
+        : `\\${'"\\#abtnvfre'[named]}`;
+    }
+  )}"`;
+}
+
 /** Rewrites the text of one item that isn't an array, given the item. */
 type Each = (item: unknown, text: string) => string;
 
+/**
+ * `flat` spreads arrays into the text; otherwise arrays print in inspect
+ * form. `seen` holds the arrays being spread.
+ */
 function stringify(
   value: unknown,
   flat: boolean,
   seen?: unknown[],
   each?: Each
 ): string {
-  const item = value;
   let text: string;
   if (typeof value === 'string') {
     text = value;
   } else {
-    value = convert(value);
-    if (value == null) {
-      text = '';
-    } else if (!Array.isArray(value) && !isHash(value)) {
-      text = scalarText(value);
-    } else if (!flat || !Array.isArray(value)) {
-      text = inspect(value, []);
-    } else {
-      // Shopify overflows the stack here; failing cleanly is deliberate.
-      seen ??= [];
-      if (seen.includes(value)) {
-        throw renderError("Array contains itself and can't be printed");
-      }
-      if (seen.push(value) > limits.depth) throw limitError('depth');
-      text = '';
-      for (const element of value) {
-        text += stringify(element, true, seen, each);
-        // Checked as it grows, so joining fails cleanly before it passes
-        // the longest string the engine can hold.
-        if (isTooLong(text)) throw limitError('length');
-      }
-      seen.pop();
-      return text;
+    const converted = convert(value);
+    if (flat && Array.isArray(converted)) {
+      return spreadArray(converted, seen ?? [], each);
     }
+    text =
+      converted == null
+        ? ''
+        : !Array.isArray(converted) && !isHash(converted)
+          ? scalarText(converted)
+          : inspect(converted, []);
   }
-  return each ? each(item, text) : text;
+  return each ? each(value, text) : text;
+}
+
+/**
+ * An array that holds itself fails cleanly here rather than recursing until
+ * the stack overflows.
+ */
+function spreadArray(list: unknown[], seen: unknown[], each?: Each): string {
+  if (seen.includes(list)) {
+    throw renderError("Array contains itself and can't be printed");
+  }
+  if (seen.push(list) > limits.depth) throw limitError('depth');
+  let text = '';
+  for (const element of list) {
+    text += stringify(element, true, seen, each);
+    // Checked as it grows, so joining fails cleanly before it passes the
+    // longest string the engine can hold.
+    if (isTooLong(text)) throw limitError('length');
+  }
+  seen.pop();
+  return text;
 }
 
 function print(value: unknown, flat: boolean, each?: Each): string {
