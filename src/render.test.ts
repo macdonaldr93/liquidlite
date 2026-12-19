@@ -623,6 +623,12 @@ describe('render()', () => {
       );
     });
 
+    it('names a whole float literal as a Float', () => {
+      expect(renderFailure("{% if 'a' < 1.0 %}{% endif %}").message).toBe(
+        'Comparison of String with Float failed at line 1, column 4'
+      );
+    });
+
     it('positions an error at the output that raised it', () => {
       const error = renderFailure(
         'a\n  {{ x.y }}',

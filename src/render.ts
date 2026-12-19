@@ -163,16 +163,6 @@ const evaluatePlain = (expr: Expr, context: Context): unknown =>
   plain(evaluate(expr, context));
 
 /**
- * The integer `value`, which `expr` gave, stands for, or undefined when it
- * isn't one. Number literals are read from their digits, so a float literal
- * such as 2.0 isn't an integer.
- */
-const integerOf = (expr: Expr, value: unknown): number | bigint | undefined =>
-  toInteger(
-    expr.kind === 'literal' && expr.source !== undefined ? expr.source : value
-  );
-
-/**
  * A range bound. When both bounds are literals, each is cut to the integer
  * it starts with, as `1.5` is 1. A variable's bound must be an integer, a
  * string, which is cut the same way, or nil, which is 0.
@@ -188,7 +178,7 @@ function rangeBound(
   const value = evaluatePlain(expr, context);
   return value == null || typeof value === 'string'
     ? leadingInteger(value ?? '')
-    : integerOf(expr, value);
+    : toInteger(value);
 }
 
 function range({ from, to }: RangeExpr, context: Context): Range {
@@ -385,7 +375,7 @@ function loopAttribute(
   if (expr === undefined) return undefined;
   const value = evaluatePlain(expr, context);
   if (value == null) return undefined;
-  const whole = integerOf(expr, value);
+  const whole = toInteger(value);
   if (whole === undefined) throw renderError(`${name} must be an integer`);
   return whole;
 }

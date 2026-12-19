@@ -7,6 +7,7 @@ import {
   type Expr,
   type FilterCall,
 } from './expression.ts';
+import { WholeFloat } from './numbers.ts';
 
 /** Parses `source` as the whole template, so offsets are columns - 1. */
 const output = (source: string) => parseOutput(source, 0, source.length);
@@ -57,7 +58,7 @@ describe('parseOutput()', () => {
       expect(Object.is((expr('-0') as { value: number }).value, 0)).toBe(true);
     });
 
-    it('keeps the source of floats and unsafe integers', () => {
+    it('reads floats, marking whole ones, and keeps their source', () => {
       expect(expr('1.5')).toEqual({
         kind: 'literal',
         value: 1.5,
@@ -68,15 +69,23 @@ describe('parseOutput()', () => {
         value: -0.5,
         source: '-0.5',
       });
-      expect(expr('1.0')).toEqual({ kind: 'literal', value: 1, source: '1.0' });
-      expect(expr('12345678901234567890')).toMatchObject({
+      expect(expr('1.0')).toEqual({
         kind: 'literal',
+        value: new WholeFloat(1),
+        source: '1.0',
+      });
+    });
+
+    it('reads unsafe integers as BigInts, and keeps their source', () => {
+      expect(expr('12345678901234567890')).toEqual({
+        kind: 'literal',
+        value: 12345678901234567890n,
         source: '12345678901234567890',
       });
       expect(expr('9007199254740991')).toEqual(lit(9007199254740991));
       expect(expr('-9007199254740992')).toEqual({
         kind: 'literal',
-        value: -9007199254740992,
+        value: -9007199254740992n,
         source: '-9007199254740992',
       });
     });

@@ -5,17 +5,17 @@
 // module variables: parsing is synchronous and never re-enters itself, and
 // plain functions minify far smaller than methods.
 import { describeSource, LiquidSyntaxError } from './errors.ts';
+import { toFloat } from './numbers.ts';
 import { isSpace, isWord, lineColumn } from './tokenize.ts';
 
 export type Expr =
   | {
       kind: 'literal';
-      /** null, boolean, string or number. */
+      /** null, a boolean, a string, or a number as numbers.ts reads them. */
       value: unknown;
       /**
-       * Set on number literals only: it marks a float, which must print as
-       * one (`1.0`), and holds the digits of an integer past
-       * Number.MAX_SAFE_INTEGER. Otherwise printing uses `value`.
+       * The digits of a float or of an integer past Number.MAX_SAFE_INTEGER,
+       * which range bounds cut to the integer they start with.
        */
       source?: string;
     }
@@ -309,10 +309,14 @@ function expression(): Expr {
   if (token === -3 /* number */) {
     lex();
     const number = Number(value);
+    const float = value.includes('.');
     // + 0 turns -0 into 0: integers have no negative zero.
-    return value.includes('.') || !Number.isSafeInteger(number)
-      ? { kind: 'literal', value: number, source: value }
-      : literal(number + 0);
+    if (!float && Number.isSafeInteger(number)) return literal(number + 0);
+    return {
+      kind: 'literal',
+      value: float ? toFloat(number) : BigInt(value),
+      source: value,
+    };
   }
   if (token === 0x28 /* ( */) {
     enter();

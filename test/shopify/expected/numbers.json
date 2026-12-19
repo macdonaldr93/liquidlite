@@ -1,0 +1,107 @@
+{
+  "numbers.float-literals": {
+    "output": "3.0|-0.0|0.0|1.5|-1.0|100.0|0.0001|1.0e-05|1.5e-05",
+    "escape": {
+      "output": "3.0|-0.0|0.0|1.5|-1.0|100.0|0.0001|1.0e-05|1.5e-05"
+    }
+  },
+  "numbers.float-exponent-boundary": {
+    "output": "100000000000000.0|999999999999999.0|1.0e+15|9.999999999999998e+15|1234567890123456.8|1.0e+16",
+    "escape": {
+      "output": "100000000000000.0|999999999999999.0|1.0e+15|9.999999999999998e+15|1234567890123456.8|1.0e+16"
+    }
+  },
+  "numbers.float-literal-big": {
+    "output": "1.2345678901234568e+29|Infinity",
+    "escape": {
+      "output": "1.2345678901234568e+29|Infinity"
+    }
+  },
+  "numbers.float-variables": {
+    "output": "3.5|1.0e-07|1.5e-05|1234567890123456.8",
+    "escape": {
+      "output": "3.5|1.0e-07|1.5e-05|1234567890123456.8"
+    }
+  },
+  "numbers.float-variable-whole": {
+    "output": "3.0|1.0e+21",
+    "escape": {
+      "output": "3.0|1.0e+21"
+    }
+  },
+  "numbers.float-inspect": {
+    "output": "{\"a\"=>1.5, \"b\"=>1.0e-05}",
+    "escape": {
+      "output": "{&quot;a&quot;=&gt;1.5, &quot;b&quot;=&gt;1.0e-05}"
+    }
+  },
+  "numbers.float-assign": {
+    "output": "1.0||"
+  },
+  "numbers.float-append": {
+    "output": "2.01.0|1.0",
+    "escape": {
+      "output": "2.01.0|1.0"
+    }
+  },
+  "numbers.float-index": {
+    "output": "|2|",
+    "escape": {
+      "output": "|2|"
+    }
+  },
+  "numbers.float-equals": {
+    "output": "yyynyy"
+  },
+  "numbers.float-order": {
+    "output": "yyyn"
+  },
+  "numbers.float-truthy": {
+    "output": "t"
+  },
+  "numbers.contains-float": {
+    "output": "nyyy"
+  },
+  "numbers.compare-string-float": {
+    "error": "Liquid::ArgumentError"
+  },
+  "numbers.compare-float-string": {
+    "error": "Liquid::ArgumentError"
+  },
+  "numbers.float-range-bound": {
+    "error": "Liquid::ArgumentError"
+  },
+  "numbers.float-limit": {
+    "error": "Liquid::ArgumentError"
+  },
+  "numbers.big-literals": {
+    "output": "12345678901234567890|-12345678901234567890|9007199254740993",
+    "escape": {
+      "output": "12345678901234567890|-12345678901234567890|9007199254740993"
+    }
+  },
+  "numbers.big-literal-compare": {
+    "output": "ynnyy"
+  },
+  "numbers.big-literal-contains": {
+    "output": "yy"
+  },
+  "numbers.bigint-variables": {
+    "output": "-12345678901234567890|-12345678901234567890|n",
+    "escape": {
+      "output": "-12345678901234567890|-12345678901234567890|n"
+    }
+  },
+  "numbers.big-literal-range": {
+    "output": "9007199254740993..9007199254740995|9007199254740993,9007199254740994,9007199254740995,",
+    "escape": {
+      "output": "9007199254740993..9007199254740995|9007199254740993,9007199254740994,9007199254740995,"
+    }
+  },
+  "numbers.unsafe-range-bounds": {
+    "output": "9007199254740992,9007199254740993,9007199254740994,9007199254740995,9007199254740996,",
+    "escape": {
+      "output": "9007199254740992,9007199254740993,9007199254740994,9007199254740995,9007199254740996,"
+    }
+  }
+}

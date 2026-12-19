@@ -17,13 +17,11 @@
   },
   {
     "id": "expression.numbers",
-    "template": "{{ 1 }}|{{ -1 }}|{{ 1.5 }}|{{ -0.5 }}|{{ 01 }}|{{ 1.0 }}",
-    "todo": "needs number formatting"
+    "template": "{{ 1 }}|{{ -1 }}|{{ 1.5 }}|{{ -0.5 }}|{{ 01 }}|{{ 1.0 }}"
   },
   {
     "id": "expression.number-big",
-    "template": "{{ 12345678901234567890 }}",
-    "todo": "needs number formatting"
+    "template": "{{ 12345678901234567890 }}"
   },
   {
     "id": "expression.number-trailing-dot",

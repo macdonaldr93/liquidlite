@@ -10,6 +10,7 @@ import {
 import { plain } from './escape.ts';
 import type { Command, CompareOp, Expr, Key } from './expression.ts';
 import { limits, type Limits } from './limits.ts';
+import { numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
@@ -336,13 +337,17 @@ export function loopItems(
 export const truthy = (value: unknown): boolean =>
   value != null && value !== false;
 
-const isNumber = (value: unknown): value is number | bigint =>
-  typeof value === 'number' || typeof value === 'bigint';
+const isNumber = (value: unknown): value is number | bigint | WholeFloat =>
+  typeof value === 'number' ||
+  typeof value === 'bigint' ||
+  value instanceof WholeFloat;
 
 function same(left: unknown, right: unknown, depth: number): boolean {
   if (left === right || (isNil(left) && isNil(right))) return true;
   // Loose == compares a bigint with a number by value.
-  if (isNumber(left) && isNumber(right)) return left == right;
+  if (isNumber(left) && isNumber(right)) {
+    return left.valueOf() == right.valueOf();
+  }
   if (left instanceof Range) {
     return (
       right instanceof Range && left.from == right.from && left.to == right.to
@@ -414,7 +419,9 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
     if (typeof left === 'string') return left.includes(stringify(right, false));
     if (Array.isArray(left)) return left.some((item) => same(item, right, 0));
     if (left instanceof Range) {
-      return isNumber(right) && left.from <= right && right <= left.to;
+      if (!isNumber(right)) return false;
+      const value = right.valueOf();
+      return left.from <= value && value <= left.to;
     }
     return isHash(left) && has(left, right);
   }
@@ -461,6 +468,9 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   }
 }
 
+const scalarText = (value: unknown): string =>
+  typeof value === 'number' ? numberText(value) : String(value);
+
 function inspect(value: unknown, seen: unknown[]): string {
   value = convert(value);
   if (value == null) return 'nil';
@@ -480,8 +490,7 @@ function inspect(value: unknown, seen: unknown[]): string {
     )}"`;
   }
   const list = Array.isArray(value);
-  // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
-  if (!list && !isHash(value)) return String(value);
+  if (!list && !isHash(value)) return scalarText(value);
   if (seen.includes(value)) return list ? '[...]' : '{...}';
   if (seen.push(value) > limits.depth) throw limitError('depth');
   const text = list
@@ -515,8 +524,7 @@ function stringify(
     if (value == null) {
       text = '';
     } else if (!Array.isArray(value) && !isHash(value)) {
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- an instance prints its toString
-      text = String(value);
+      text = scalarText(value);
     } else if (!flat || !Array.isArray(value)) {
       text = inspect(value, []);
     } else {

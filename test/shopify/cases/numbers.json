@@ -1,0 +1,160 @@
+[
+  {
+    "id": "numbers.float-literals",
+    "template": "{{ 3.0 }}|{{ -0.0 }}|{{ 0.0 }}|{{ 1.50 }}|{{ -1.0 }}|{{ 100.0 }}|{{ 0.0001 }}|{{ 0.00001 }}|{{ 0.000015 }}"
+  },
+  {
+    "id": "numbers.float-exponent-boundary",
+    "template": "{{ 100000000000000.0 }}|{{ 999999999999999.0 }}|{{ 1000000000000000.0 }}|{{ 9999999999999998.0 }}|{{ 1234567890123456.8 }}|{{ 10000000000000000.0 }}"
+  },
+  {
+    "id": "numbers.float-literal-big",
+    "template": "{{ 123456789012345678901234567890.0 }}|{{ 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.0 }}"
+  },
+  {
+    "id": "numbers.float-variables",
+    "template": "{{ a }}|{{ b }}|{{ c }}|{{ d }}",
+    "variables": {
+      "a": {
+        "$float": "3.5"
+      },
+      "b": {
+        "$float": "0.0000001"
+      },
+      "c": {
+        "$float": "0.000015"
+      },
+      "d": {
+        "$float": "1234567890123456.8"
+      }
+    }
+  },
+  {
+    "id": "numbers.float-variable-whole",
+    "template": "{{ a }}|{{ b }}",
+    "variables": {
+      "a": {
+        "$float": "3.0"
+      },
+      "b": 1e21
+    },
+    "deviation": 4,
+    "deviationOutput": "3|1000000000000000000000",
+    "note": "A whole JS number is an integer, so 3.0 and 1e21 print as integers."
+  },
+  {
+    "id": "numbers.float-inspect",
+    "template": "{{ h }}",
+    "variables": {
+      "h": {
+        "a": {
+          "$float": "1.5"
+        },
+        "b": {
+          "$float": "0.00001"
+        }
+      }
+    }
+  },
+  {
+    "id": "numbers.float-assign",
+    "template": "{% assign f = 1.0 %}{{ f }}|{{ f.size }}|{{ f.first }}",
+    "escape": false
+  },
+  {
+    "id": "numbers.float-append",
+    "template": "{{ 2.0 | append: 1.0 }}|{{ 1.0 | escape }}"
+  },
+  {
+    "id": "numbers.float-index",
+    "template": "{{ a[1.0] }}|{{ a[1] }}|{{ a[x] }}",
+    "variables": {
+      "a": [1, 2, 3],
+      "x": {
+        "$float": "1.5"
+      }
+    }
+  },
+  {
+    "id": "numbers.float-equals",
+    "template": "{% if 1.0 == 1.0 %}y{% else %}n{% endif %}{% if 1.0 == 1 %}y{% else %}n{% endif %}{% if -0.0 == 0 %}y{% else %}n{% endif %}{% if \"1.0\" == 1.0 %}y{% else %}n{% endif %}{% case 1.0 %}{% when 1 %}y{% endcase %}{% case 1 %}{% when 1.0 %}y{% endcase %}"
+  },
+  {
+    "id": "numbers.float-order",
+    "template": "{% if 1.0 < 1.5 %}y{% else %}n{% endif %}{% if 2.0 > 1 %}y{% else %}n{% endif %}{% if 2.0 <= 2 %}y{% else %}n{% endif %}{% if 1.0 > 12345678901234567890 %}y{% else %}n{% endif %}"
+  },
+  {
+    "id": "numbers.float-truthy",
+    "template": "{% if 0.0 %}t{% endif %}{% if 1.0 == empty %}e{% endif %}{% if 1.0 == blank %}b{% endif %}"
+  },
+  {
+    "id": "numbers.contains-float",
+    "template": "{% if \"a1\" contains 1.0 %}y{% else %}n{% endif %}{% if \"a1.0\" contains 1.0 %}y{% else %}n{% endif %}{% if a contains 1.0 %}y{% else %}n{% endif %}{% if (1..3) contains 2.0 %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": [1, 2]
+    }
+  },
+  {
+    "id": "numbers.compare-string-float",
+    "template": "{% if \"a\" < 1.0 %}y{% endif %}"
+  },
+  {
+    "id": "numbers.compare-float-string",
+    "template": "{% if 1.0 < \"a\" %}y{% endif %}"
+  },
+  {
+    "id": "numbers.float-range-bound",
+    "template": "{% assign x = 2.0 %}{% for i in (1..x) %}{{ i }}{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "numbers.float-limit",
+    "template": "{% assign x = 2.0 %}{% for i in (1..3) limit: x %}{{ i }}{% endfor %}",
+    "escape": false
+  },
+  {
+    "id": "numbers.big-literals",
+    "template": "{{ 12345678901234567890 }}|{{ -12345678901234567890 }}|{{ 9007199254740993 }}"
+  },
+  {
+    "id": "numbers.big-literal-compare",
+    "template": "{% if 12345678901234567891 > 12345678901234567890 %}y{% else %}n{% endif %}{% if 9007199254740993 == 9007199254740992 %}y{% else %}n{% endif %}{% if 12345678901234567890 == 12345678901234567890.0 %}y{% else %}n{% endif %}{% if 9007199254740993 == n %}y{% else %}n{% endif %}{% if 12345678901234567890 > 1.0 %}y{% else %}n{% endif %}",
+    "variables": {
+      "n": {
+        "$bigint": "9007199254740993"
+      }
+    }
+  },
+  {
+    "id": "numbers.big-literal-contains",
+    "template": "{% if \"x12345678901234567890\" contains 12345678901234567890 %}y{% else %}n{% endif %}{% if a contains 12345678901234567890 %}y{% else %}n{% endif %}",
+    "variables": {
+      "a": [
+        {
+          "$bigint": "12345678901234567890"
+        }
+      ]
+    }
+  },
+  {
+    "id": "numbers.bigint-variables",
+    "template": "{{ n }}|{{ n | append: \"\" }}|{% if n > 9007199254740992 %}y{% else %}n{% endif %}",
+    "variables": {
+      "n": {
+        "$bigint": "-12345678901234567890"
+      }
+    }
+  },
+  {
+    "id": "numbers.big-literal-range",
+    "template": "{{ (9007199254740993..9007199254740995) }}|{% for i in (9007199254740993..9007199254740995) %}{{ i }},{% endfor %}"
+  },
+  {
+    "id": "numbers.unsafe-range-bounds",
+    "template": "{% for i in (x..y) %}{{ i }},{% endfor %}",
+    "variables": {
+      "x": 9007199254740992,
+      "y": 9007199254740996
+    }
+  }
+]
