@@ -1,0 +1,111 @@
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  # Runs every gate and packs the tarball. Holds no publish credentials, so
+  # nothing installed from the lockfile ever sees an OIDC token.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          # No cache: this job builds the tarball that gets published.
+          package-manager-cache: false
+      - name: Check the tag is on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Check the tag matches package.json
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json $version"
+            exit 1
+          fi
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:types
+      - run: npm test
+      - run: npm run build
+      - run: node scripts/check-dist.mjs
+      - run: npm run test:dist
+      - run: npm run check:package
+      - run: npm run size
+      - run: mkdir release && npm pack --ignore-scripts --pack-destination release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: release/*.tgz
+          if-no-files-found: error
+          retention-days: 1
+
+  # Checks the output against Shopify's own Liquid, which needs Ruby. A job
+  # of its own so the gems never run where the tarball is built.
+  shopify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          bundler-cache: true
+          working-directory: scripts/shopify
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run shopify:golden -- --check
+
+  # Stages the tarball from the build job. No checkout and no install, so
+  # the only code running with id-token is npm itself.
+  publish:
+    needs: [build, shopify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: release
+      - name: Check npm supports staged publishing
+        run: |
+          npm --version
+          npm stage --help > /dev/null
+      # Goes live only once approved with 2FA (npm stage approve).
+      - name: Stage the release
+        run: |
+          set -- release/*.tgz
+          if [ "$#" -ne 1 ]; then
+            echo "Expected one tarball, found $#"
+            exit 1
+          fi
+          tag=latest
+          case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
+          npm stage publish "./$1" --provenance --access public --ignore-scripts --tag "$tag"
