@@ -693,17 +693,21 @@ export function liquidCase(
 
 /** Each tag and output of `template`, and the text between them. */
 function piecesOf(template: string): string[] {
-  return template.split(/({%.*?%}|{{.*?}})/s).filter((piece) => piece !== '');
+  return template
+    .split(/(\{%.*?%\}|\{\{.*?\}\})/s)
+    .filter((piece) => piece !== '');
 }
 
 /** An output's parts: its opening, expression, filters and closing. */
-const OUTPUT = /^({{-?\s*)(.*?)((?:\s*\|[^|]*?)*)(\s*-?}})$/s;
+// eslint-disable-next-line regexp/no-super-linear-backtracking -- only reads short generated cases
+const OUTPUT = /^(\{\{-?\s*)(.*?)((?:\s*\|[^|]*?)*)(\s*-?\}\})$/s;
 
 /** `output` with each of its filters left out in turn. */
 function withoutEachFilter(output: string): string[] {
   const parts = OUTPUT.exec(output);
   if (!parts) return [];
   const [, open, expr, chain, close] = parts;
+  // eslint-disable-next-line regexp/no-super-linear-backtracking -- as OUTPUT
   const calls = chain.match(/\s*\|[^|]*?(?=\s*\||$)/g) ?? [];
   return calls.map(
     (_, at) => open + expr + join(calls.toSpliced(at, 1)) + close

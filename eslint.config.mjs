@@ -3,6 +3,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
+import regexp from 'eslint-plugin-regexp';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
@@ -13,6 +14,7 @@ export default defineConfig(
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
+  regexp.configs.recommended,
   {
     languageOptions: {
       parserOptions: {
@@ -28,6 +30,11 @@ export default defineConfig(
       ],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       'func-style': ['error', 'declaration'],
+      // [\t-\r ] is ASCII whitespace, and shorter than listing it.
+      'regexp/no-obscure-range': [
+        'error',
+        { allowed: ['alphanumeric', '\t-\r'] },
+      ],
       '@typescript-eslint/strict-boolean-expressions': [
         'error',
         {

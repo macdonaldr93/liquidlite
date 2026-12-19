@@ -44,7 +44,7 @@ function tagMarkupAt(template, offset) {
     : template.slice(start + 2, end === -1 ? undefined : end);
 }
 
-const LOOSE_TAG = /^-?\s*(case|when|assign|capture)\b/;
+const LOOSE_TAG = /^-?\s*(?:case|when|assign|capture)\b/;
 
 /**
  * How many more `open` than `close` `text` holds.
@@ -81,7 +81,7 @@ function looksBroken(markup) {
  */
 function interruptsCase(template) {
   let openCases = 0;
-  for (const [, name] of template.matchAll(/{%-?\s*(\w+)/g)) {
+  for (const [, name] of template.matchAll(/\{%-?\s*(\w+)/g)) {
     if (name === 'case') openCases++;
     else if (name === 'endcase') openCases = Math.max(0, openCases - 1);
     else if ((name === 'break' || name === 'continue') && openCases > 0) {

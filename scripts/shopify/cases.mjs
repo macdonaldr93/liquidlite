@@ -187,7 +187,7 @@ export function escapeVariant(template) {
  * @param {string} template
  */
 export function storesSafeValue(template) {
-  return /{%-?\s*(assign|capture)\b/.test(template);
+  return /\{%-?\s*(?:assign|capture)\b/.test(template);
 }
 
 /**

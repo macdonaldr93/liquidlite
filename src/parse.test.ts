@@ -433,7 +433,7 @@ describe('parse()', () => {
     it('marks paths to the variables of enclosing loop bodies as locals', () => {
       function kinds(template: string) {
         return JSON.stringify(parse(template, { escape: false }))
-          .match(/"kind":"(path|local)","root":"\w+"/g)
+          .match(/"kind":"(?:path|local)","root":"\w+"/g)
           ?.map((match) =>
             match.replace(/"kind":"(\w+)","root":"(\w+)"/, '$2:$1')
           );

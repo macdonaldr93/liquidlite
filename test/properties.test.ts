@@ -54,7 +54,7 @@ const escaping = fc.boolean().map((escape) => ({ escape }));
 
 /** Each tag's and output's markup, braces included. */
 function markupOf(template: string): string[] {
-  return template.match(/{{[\s\S]*?}}|{%[\s\S]*?%}/g) ?? [];
+  return template.match(/\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}/g) ?? [];
 }
 
 const LITERAL = /"[^"]*"|'[^']*'/g;
@@ -106,7 +106,7 @@ function vouchesFor(template: string): boolean {
         /[&<>"']/.test(literal.slice(1, -1))
       )
     ) &&
-    !/(?:{{-?|\bassign\s+\w+\s*=|\bin)\s*['"]|forloop\.name/.test(template) &&
+    !/(?:\{\{-?|\bassign\s+\w+\s*=|\bin)\s*['"]|forloop\.name/.test(template) &&
     !/\.(?:first|last)\b/.test(template) &&
     !/\|\s*(?:split|sort|sort_natural|where|map|concat|compact|uniq|reverse|first|last|join|find|find_index|has|reject|sum)\b|\.\./.test(
       template

@@ -73,7 +73,7 @@ function showsArray(output: string): boolean {
  */
 function mayLoopOverText({ template, variables }: Mismatch): boolean {
   for (const [, path] of template.matchAll(
-    /{%-?\s*for\s+\w+\s+in\s+([\w.]+)/g
+    /\{%-?\s*for\s+\w+\s+in\s+([\w.]+)/g
   )) {
     const [root, ...keys] = path.split('.');
     if (!(root in variables)) {
@@ -96,7 +96,7 @@ function replacesEmptyPattern({ template, variables }: Mismatch): boolean {
     ...template.matchAll(/\|\s*(?:replace|remove)\w*:\s*([^,|}]+)/g),
   ].map((match) => match[1].trim());
   return patterns.some((text) => {
-    if (/^(''|"")$/.test(text)) return true;
+    if (/^(?:''|"")$/.test(text)) return true;
     if (/^['"\d-]/.test(text)) return false;
     const value = variables[text.split(/[.[]/)[0]];
     return value === undefined || value === null || value === '';
@@ -147,7 +147,7 @@ export const KNOWN: readonly KnownDifference[] = [
     description:
       'liquidjs reads first, last, size and indexes of strings, numbers and hashes its own way',
     golden: 'lookup.string',
-    matches: ({ template }) => /\.(first|last|size)\b|\w\[/.test(template),
+    matches: ({ template }) => /\.(?:first|last|size)\b|\w\[/.test(template),
   },
   {
     id: 'size-of-number',
@@ -164,7 +164,7 @@ export const KNOWN: readonly KnownDifference[] = [
       'liquidjs restarts offset: continue for each pass of an enclosing loop',
     golden: 'for.offset-continue-nested',
     matches: ({ template }) =>
-      /{%-?\s*for\b[^%]*%}.*{%-?\s*for\b[^%]*offset:\s*continue/s.test(
+      /\{%-?\s*for\b[^%]*%\}.*\{%-?\s*for\b[^%]+offset:\s*continue/s.test(
         template
       ),
   },
@@ -172,7 +172,7 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'case-nil',
     description: 'liquidjs never matches case nil with a missing value',
     golden: 'variables.case-nil-when-missing',
-    matches: ({ template }) => /{%-?\s*case\s+nil\b/.test(template),
+    matches: ({ template }) => /\{%-?\s*case\s+nil\b/.test(template),
   },
   {
     id: 'utf16-size',
@@ -231,7 +231,7 @@ export const KNOWN: readonly KnownDifference[] = [
     description:
       'liquidjs keeps the whitespace of a block that holds only whitespace and comments',
     golden: 'control.blank-with-comment',
-    matches: ({ template }) => /{%-?\s*(comment|#)/.test(template),
+    matches: ({ template }) => /\{%-?\s*(?:comment|#)/.test(template),
   },
   {
     id: 'truncate-lengths',
@@ -255,14 +255,14 @@ export const KNOWN: readonly KnownDifference[] = [
     golden: 'compare.array-order',
     matches: (mismatch) =>
       bothPrint(mismatch) &&
-      /{%-?\s*(if|elsif|unless)\b[^%]*[<>]/.test(mismatch.template),
+      /\{%-?\s*(?:if|elsif|unless)\b[^%]*[<>]/.test(mismatch.template),
   },
   {
     id: 'when-matches-twice',
     description:
       'liquidjs renders a when once; Shopify renders it once for each value that matches',
     golden: 'variables.case-value-listed-twice',
-    matches: ({ template }) => /{%-?\s*when\b[^%]*(,|\bor\b)/.test(template),
+    matches: ({ template }) => /\{%-?\s*when\b[^%]*(?:,|\bor\b)/.test(template),
   },
   {
     id: 'for-over-text',
@@ -287,7 +287,7 @@ export const KNOWN: readonly KnownDifference[] = [
     description: 'liquidjs rejects an output with no expression',
     golden: 'escape.empty-output',
     matches: (mismatch) =>
-      liquidjsThrows(mismatch) && /{{-?\s*-?}}/.test(mismatch.template),
+      liquidjsThrows(mismatch) && /\{\{-?\s*-?\}\}/.test(mismatch.template),
   },
   {
     id: 'repeated-else',
@@ -295,7 +295,7 @@ export const KNOWN: readonly KnownDifference[] = [
       'liquidjs rejects or skips a second else; Shopify renders each else',
     golden: 'variables.case-else-twice',
     matches: ({ template }) =>
-      (template.match(/{%-?\s*else\b/g) ?? []).length > 1,
+      (template.match(/\{%-?\s*else\b/g) ?? []).length > 1,
   },
   {
     id: 'end-tag-markup',
@@ -303,14 +303,14 @@ export const KNOWN: readonly KnownDifference[] = [
     golden: 'for.else-arguments-ignored',
     matches: (mismatch) =>
       liquidjsThrows(mismatch) &&
-      /{%-?\s*(else|end\w+)\b(?!\s*-?%})/.test(mismatch.template),
+      /\{%-?\s*(?:else|end\w+)\b(?!\s*-?%\})/.test(mismatch.template),
   },
   {
     id: 'comment-markup',
     description: 'liquidjs rejects broken tags inside a comment',
     golden: 'tokenize.comment-invalid-tags-inside',
     matches: (mismatch) =>
-      liquidjsThrows(mismatch) && /{%-?\s*comment\b/.test(mismatch.template),
+      liquidjsThrows(mismatch) && /\{%-?\s*comment\b/.test(mismatch.template),
   },
   {
     id: 'lenient-syntax',

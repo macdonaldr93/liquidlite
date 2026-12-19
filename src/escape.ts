@@ -6,8 +6,8 @@ import { toText } from './values.ts';
 // lastIndex from one test() call to the next.
 const SPECIAL = /[&<>"']/;
 const SPECIAL_ALL = /[&<>"']/g;
-const UNESCAPED = /["'<>]|&(?![a-zA-Z]+;|#\d+;)/;
-const UNESCAPED_ALL = /["'<>]|&(?![a-zA-Z]+;|#\d+;)/g;
+const UNESCAPED = /["'<>]|&(?![a-z]+;|#\d+;)/i;
+const UNESCAPED_ALL = /["'<>]|&(?![a-z]+;|#\d+;)/gi;
 const ENTITIES = ['&amp;', '&lt;', '&gt;', '&quot;', '&#39;'];
 function entity(c: string) {
   return ENTITIES['&<>"\''.indexOf(c)];

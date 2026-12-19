@@ -92,7 +92,7 @@ export function toInteger(value: unknown): number | bigint | undefined {
   }
   if (typeof value !== 'string') return undefined;
   const match =
-    /^[\t-\r ]*([+-]?)(0x[\da-f]+(?:_[\da-f]+)*|(?:0[bod]|0_?(?=\d))?\d+(?:_\d+)*)[\t-\r ]*$/i.exec(
+    /^[\t-\r ]*([+-]?)(0x[\da-f]+(?:_[\da-f]+)*|(?:0[bod]|0_?)?\d+(?:_\d+)*)[\t-\r ]*$/i.exec(
       value
     );
   if (!match) return undefined;
