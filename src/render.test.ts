@@ -808,6 +808,21 @@ describe('render()', () => {
       );
     });
 
+    it('keeps a safe value safe with a float or range argument', () => {
+      const s = safe('<b>');
+      expect(
+        escaped('{{ s | append: 2.0 }}|{{ s | default: 0.0 }}', { s })
+      ).toBe('<b>2.0|<b>');
+      expect(escaped('{{ s | append: (1..2) }}', { s })).toBe('<b>1..2');
+    });
+
+    it('escapes a safe value given a hash argument, which may hold HTML', () => {
+      const s = safe('<b>');
+      expect(escaped('{{ s | append: h }}', { s, h: { k: '<' } })).toBe(
+        '&lt;b&gt;{&quot;k&quot;=&gt;&quot;&lt;&quot;}'
+      );
+    });
+
     it('gives filters the text of a safe value with escaping off', () => {
       const s = safe('<b>');
       expect(run('{{ s | append: "<" }}', { s })).toBe('<b><');

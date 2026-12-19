@@ -8,7 +8,7 @@ import { escapeHtml, isSafe, plain, safe } from './escape.ts';
 import type { Expr, Key } from './expression.ts';
 import { join } from './filters/array.ts';
 import { limits, meter } from './limits.ts';
-import { calculate, leadingInteger, toInteger } from './numbers.ts';
+import { calculate, leadingInteger, toInteger, WholeFloat } from './numbers.ts';
 import type {
   AssignNode,
   Call,
@@ -362,7 +362,8 @@ function filter(call: Call, input: unknown, context: Context): unknown {
 }
 
 function filterSafe(call: Call, input: unknown, context: Context): unknown {
-  // Arrays and hashes may hold strings that weren't escaped.
+  // Arrays, hashes and host objects may hold text that wasn't escaped. A
+  // whole float or a range prints only digits.
   let data = 0;
   const result = apply(
     call,
@@ -371,7 +372,14 @@ function filterSafe(call: Call, input: unknown, context: Context): unknown {
       const value = evaluate(expr, context);
       if (isSafe(value)) return value.html;
       if (typeof value === 'string') return escapeHtml(value);
-      if (typeof value === 'object' && value !== null) data++;
+      if (
+        typeof value === 'object' &&
+        value !== null &&
+        !(value instanceof WholeFloat) &&
+        !(value instanceof Range)
+      ) {
+        data++;
+      }
       return value;
     },
     context
