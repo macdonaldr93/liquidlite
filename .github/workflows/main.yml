@@ -29,7 +29,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:types
       - run: npm test -- --coverage
-      - run: npm run build
       - run: npm run test:dist
       - run: npm run check:package
       - run: npm run size
@@ -52,4 +51,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run shopify:golden -- --check
+      # A fixed seed, so a pull request fails only for its own changes. The
+      # weekly fuzz workflow tries new seeds.
       - run: npm run shopify:fuzz
+        env:
+          FUZZ_SEED: 20261219

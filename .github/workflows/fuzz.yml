@@ -10,6 +10,7 @@ jobs:
   shopify:
     name: Fuzz against Shopify with a random seed
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -23,10 +24,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      # The seed is printed first, so a failure can be replayed locally with
-      # FUZZ_SEED and FUZZ_RUNS.
-      - name: npm run shopify:fuzz
-        run: |
-          FUZZ_SEED=$(( (RANDOM << 15 | RANDOM) ))
-          echo "FUZZ_SEED=$FUZZ_SEED"
-          FUZZ_SEED=$FUZZ_SEED FUZZ_RUNS=20000 npm run shopify:fuzz
+      # Picks a random seed and prints it, so a failure can be replayed
+      # locally with FUZZ_SEED and FUZZ_RUNS.
+      - run: npm run shopify:fuzz
+        env:
+          FUZZ_RUNS: 20000
