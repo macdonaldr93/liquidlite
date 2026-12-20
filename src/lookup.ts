@@ -297,7 +297,7 @@ export function itemsOf(input: unknown): unknown[] {
     if (input.length > limits.length) {
       throw new LiquidLimitError('length', limits.length, position);
     }
-    return Array.from({ length: input.length }, (_, index) => input.at(index));
+    return rangeList(input);
   }
   if (!Array.isArray(input)) return [input];
   const items: unknown[] = [];
@@ -319,10 +319,24 @@ function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
 
 /** Counted before it is built, so a huge range fails rather than hangs. */
 function rangeArray(range: Range): unknown[] {
-  const { length } = range;
-  if (addItems(length)) {
+  if (addItems(range.length)) {
     throw new LiquidLimitError('length', limits.length, position);
   }
+  return rangeList(range);
+}
+
+/**
+ * A range's integers, charged for first at one unit per 64-bit word of each,
+ * since every one is a new BigInt as long as the bounds and enough of them
+ * fill the heap, which no error can recover from.
+ */
+function rangeList(range: Range): unknown[] {
+  const { length, from, to } = range;
+  spend(
+    typeof from === 'bigint'
+      ? length * ((Math.max(bitLength(from), bitLength(to)) >> 6) + 1)
+      : length
+  );
   return Array.from({ length }, (_, index) => range.at(index));
 }
 

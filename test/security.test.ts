@@ -287,6 +287,33 @@ describe('the work limit', () => {
     expect(error).toMatchObject({ limit: 'work', max: 1_000_000 });
   });
 
+  describe('a range with long bounds made into an array', () => {
+    // 10,000 integers of 1,000 digits, 52 words each: about 4 MB, and 520,000
+    // units of work.
+    const variables = { a: 10n ** 999n, b: 10n ** 999n + 9999n };
+    const limits = { work: 400_000 };
+
+    it.each([
+      ['an array filter', '{% assign x = (a..b) | reverse %}'],
+      ['a custom filter', '{{ (a..b) | f }}'],
+    ])('is charged for every word before %s gets it', (_, template) => {
+      const f = vi.fn();
+      const error = limitFailure(() =>
+        renderTemplate(template, variables, { limits, filters: { f } })
+      );
+      expect(error).toMatchObject({ limit: 'work', max: 400_000 });
+      expect(f).not.toHaveBeenCalled();
+    });
+
+    it('fits a budget that covers its words', () => {
+      expect(
+        renderTemplate('{{ (a..b) | reverse | size }}', variables, {
+          limits: { work: 600_000 },
+        })
+      ).toBe('10000');
+    });
+  });
+
   it('lets outputs spend exactly the limit', () => {
     const limits = { work: 3 };
     const outputs = '{{ nil }}'.repeat(3);
