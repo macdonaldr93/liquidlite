@@ -101,7 +101,7 @@ published.
   `all`. A filter from it passed in `filters` works as a built-in, under any
   name.
 - Under `/core`, the error for an unknown filter says the built-in filters come
-  from `@bloombug/liquidlite/filters`, unless some were passed in.
+  from `@bloombug/liquidlite/filters`, unless a built-in filter was passed in.
 
 ### Removed
 
