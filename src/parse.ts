@@ -20,7 +20,7 @@ import {
 } from './expression.ts';
 import { HTML } from './filters/html.ts';
 import {
-  builtinArity,
+  arityOf,
   ESCAPING,
   isDecoder,
   type Filter,
@@ -223,15 +223,14 @@ export function arityMessage(
  * `fn`, or a failing filter when `call` passes it the wrong number of
  * arguments, so the error comes only if the output renders.
  */
-function checkArity(call: FilterCall, fn: Filter): Filter {
+function checkArity(
+  call: FilterCall,
+  fn: Filter,
+  [min, max]: readonly [number, number]
+): Filter {
   const { name, args, keywords } = call;
-  const min = fn.length - 1;
-  const message = arityMessage(
-    name,
-    args.length + (keywords ? 1 : 0),
-    min,
-    builtinArity(fn) ?? min
-  );
+  const given = args.length + (keywords ? 1 : 0);
+  const message = arityMessage(name, given, min, max);
   if (message === undefined) return fn;
   return () => {
     throw new LiquidRenderError(message, position);
@@ -245,9 +244,7 @@ function checkArity(call: FilterCall, fn: Filter): Filter {
 function bindFilter(call: FilterCall): Call {
   const { name, args, keywords, start } = call;
   // The tables have no prototype, so only names they were given are found.
-  const given = customFilters?.[name];
-  const custom = given !== undefined && builtinArity(given) === undefined;
-  const fn = given ?? builtins[name];
+  const fn = customFilters?.[name] ?? builtins[name];
   if (!fn) {
     // Only the core entry has no more than the HTML filters built in.
     const hint =
@@ -259,11 +256,14 @@ function bindFilter(call: FilterCall): Call {
       lineColumn(template, start)
     );
   }
+  // Every filter in a built-in table is marked.
+  const arity = arityOf(fn);
+  const custom = arity === undefined;
   const escapes = ESCAPING.includes(name);
   const decoding = isDecoder(fn);
   return {
     name,
-    fn: custom ? fn : checkArity(call, fn),
+    fn: custom ? fn : checkArity(call, fn, arity),
     args,
     keywords,
     custom,

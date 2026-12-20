@@ -1,6 +1,7 @@
 import { all } from './entry.ts';
 import { HTML } from './html.ts';
-import { builtinArity, ESCAPING, isDecoder, type Filter } from './index.ts';
+import { render } from '../index.ts';
+import { arityOf, ESCAPING, isDecoder, type Filter } from './index.ts';
 
 /** The most positional arguments of each filter that has optional ones. */
 const OPTIONAL: Record<string, number> = {
@@ -29,13 +30,26 @@ const builtIns = Object.entries<Filter>({ ...HTML, ...all } as Record<
   Filter
 >);
 
+/** Whether `name` given `count` positional arguments fails its arity check. */
+function failsArity(name: string, count: number): boolean {
+  const args = count > 0 ? `: ${Array(count).fill('1').join(', ')}` : '';
+  try {
+    render(`{{ "a" | ${name}${args} }}`);
+  } catch (error) {
+    return / takes [\d.]+ arguments?, not \d+/.test((error as Error).message);
+  }
+  return false;
+}
+
 describe('built-in filters', () => {
-  it('are each marked with their most positional arguments', () => {
+  it('each take from their fewest to their most positional arguments', () => {
     for (const [name, fn] of builtIns) {
-      expect([name, builtinArity(fn)]).toEqual([
-        name,
-        OPTIONAL[name] ?? fn.length - 1,
-      ]);
+      const min = fn.length - 1;
+      const max = OPTIONAL[name] ?? min;
+      expect([name, failsArity(name, min - 1)]).toEqual([name, min > 0]);
+      expect([name, failsArity(name, min)]).toEqual([name, false]);
+      expect([name, failsArity(name, max)]).toEqual([name, false]);
+      expect([name, failsArity(name, max + 1)]).toEqual([name, true]);
     }
   });
 
@@ -49,7 +63,7 @@ describe('built-in filters', () => {
   });
 
   it('leave any other function unmarked', () => {
-    expect(builtinArity(() => 'x')).toBeUndefined();
+    expect(arityOf(() => 'x')).toBeUndefined();
     expect(isDecoder(() => 'x')).toBe(false);
   });
 

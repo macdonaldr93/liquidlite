@@ -206,6 +206,22 @@ describe('a built-in passed in the filters option', () => {
     );
   });
 
+  it('keeps its arity check when its length is redefined', () => {
+    const { replace } = filters;
+    const { length } = replace;
+    Object.defineProperty(replace, 'length', { value: 0 });
+    try {
+      expect(() => library.render('{{ "a" | replace }}')).toThrow(
+        /^Filter "replace" takes 1..2 arguments, not 0/
+      );
+      expect(() => show('{{ "a" | swap }}', {}, { swap: replace })).toThrow(
+        /^Filter "swap" takes 1..2 arguments, not 0/
+      );
+    } finally {
+      Object.defineProperty(replace, 'length', { value: length });
+    }
+  });
+
   it('stays a decoder under a new name', () => {
     const given = { dec: filters.url_decode };
     const variables = { x: '%3Cb%3E', html: core.safe('%3Cb%3E') };

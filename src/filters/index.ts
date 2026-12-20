@@ -27,17 +27,18 @@ export function table<T>(
   );
 }
 
-/** Each built-in filter's most positional arguments, by function. */
-const arities = new WeakMap<Filter, number>();
+/** Each built-in filter's fewest and most positional arguments. */
+const arities = new WeakMap<Filter, readonly [number, number]>();
 const decoders = new WeakSet<Filter>();
 
 /**
  * Marks `fn` as a built-in filter, which takes from `fn.length - 1` to
- * `arity` positional arguments. A marked filter keeps built-in semantics under
+ * `max` positional arguments. A marked filter keeps built-in semantics under
  * any name it is given, so the mark is by function, not by name.
  */
-export function builtin<F extends Filter>(fn: F, arity = fn.length - 1): F {
-  arities.set(fn, arity);
+export function builtin<F extends Filter>(fn: F, max = fn.length - 1): F {
+  // Read now, since host code can redefine a function's length.
+  arities.set(fn, [fn.length - 1, max]);
   return fn;
 }
 
@@ -53,8 +54,11 @@ export function decoder<F extends Filter>(fn: F): F {
   return builtin(fn);
 }
 
-/** The most positional arguments `fn` takes, or undefined for a custom one. */
-export function builtinArity(fn: Filter): number | undefined {
+/**
+ * The fewest and most positional arguments `fn` takes, or undefined for a
+ * custom filter.
+ */
+export function arityOf(fn: Filter): readonly [number, number] | undefined {
   return arities.get(fn);
 }
 
