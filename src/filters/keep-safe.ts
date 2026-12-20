@@ -26,17 +26,15 @@ function keepSafe(value: unknown): unknown {
 }
 
 /**
- * Whether printing `value` could give HTML that no one escaped: text, or an
- * array, hash or host object, which can hold text. A whole float or a range
- * prints only digits.
+ * Whether `value` is an array, hash or host object, which may hold text no
+ * one escaped. A whole float or a range prints only digits.
  */
 function mayHoldHtml(value: unknown): boolean {
   return (
-    typeof value === 'string' ||
-    (typeof value === 'object' &&
-      value !== null &&
-      !(value instanceof WholeFloat) &&
-      !(value instanceof Range))
+    typeof value === 'object' &&
+    value !== null &&
+    !(value instanceof WholeFloat) &&
+    !(value instanceof Range)
   );
 }
 
@@ -62,7 +60,7 @@ const DATA = 2;
  */
 function htmlFlags(value: unknown): number {
   if (isSafe(value)) return SAFE;
-  return typeof value !== 'string' && mayHoldHtml(value) ? DATA : 0;
+  return mayHoldHtml(value) ? DATA : 0;
 }
 
 function flagsOf(values: readonly unknown[]): number {
