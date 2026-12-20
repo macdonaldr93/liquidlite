@@ -1,4 +1,4 @@
-import { bestTime, thrown } from '../test/helpers.ts';
+import { growthRatio, thrown } from '../test/helpers.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import {
   parseCondition,
@@ -555,9 +555,12 @@ describe('parseFor()', () => {
 });
 
 describe('scaling', () => {
-  // Relative timing: 10× the input must take well under 20× the time.
-  function time(fn: () => unknown) {
-    return bestTime(fn, 1);
+  // Load can slow either side of one ratio, so the median of several is
+  // bounded instead. Linear parsing gives about 10; quadratic about 100.
+  function medianGrowth(setup: (n: number) => () => unknown, n: number) {
+    setup(n)();
+    const ratios = Array.from({ length: 5 }, () => growthRatio(setup, n));
+    return ratios.sort((a, b) => a - b)[2];
   }
 
   it.each([
@@ -566,17 +569,15 @@ describe('scaling', () => {
     ['an unclosed string', (n: number) => `"${'a '.repeat(n)}`],
   ])('parses %s in linear time', (_, make) => {
     function parse(n: number) {
+      const source = make(n);
       return () => {
         try {
-          output(make(n));
+          output(source);
         } catch {
           // An error is a result too; only the time matters.
         }
       };
     }
-    parse(2000)();
-    const small = time(parse(2000));
-    const large = time(parse(20_000));
-    expect(large).toBeLessThan(small * 20 + 20);
+    expect(medianGrowth(parse, 2000)).toBeLessThan(30);
   });
 });
