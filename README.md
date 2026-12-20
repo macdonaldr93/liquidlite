@@ -36,8 +36,8 @@ TypeScript types. Upgrading from 1.x? Read the
 ## Quick start
 
 `render()` takes a template and its variables and returns a string. It keeps
-up to 256 templates compiled, so calling it again with the same template
-doesn't parse it again. When the cache is full, it empties and fills again.
+the 256 most recently used templates compiled, so calling it again with the
+same template doesn't parse it again.
 
 ```js
 import { render } from '@bloombug/liquidlite';

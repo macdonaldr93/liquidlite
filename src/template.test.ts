@@ -66,21 +66,32 @@ describe('the template cache', () => {
   it.each([
     ['without options', undefined],
     ['with options', { escape: false }],
-  ])('holds 256 templates %s, then starts over', (_, options) => {
-    const renderFresh = emptyCache();
-    const templates = Array.from({ length: 257 }, () => fresh('{{ x }}'));
-    for (const template of templates.slice(0, 256)) {
-      renderFresh(template, { x: 1 }, options);
+  ])(
+    'holds 256 templates %s, dropping the least recently used first',
+    (_, options) => {
+      const renderFresh = emptyCache();
+      const templates = Array.from({ length: 257 }, () => fresh('{{ x }}'));
+      for (const template of templates.slice(0, 256)) {
+        renderFresh(template, { x: 1 }, options);
+      }
+      renderFresh(templates[0], { x: 1 }, options);
+      expect(parses()).toBe(256);
+      renderFresh(templates[256], { x: 1 }, options);
+      expect(renderFresh(templates[0], { x: 2 }, options)).toMatch(/^2/);
+      expect(parses()).toBe(257);
+      expect(renderFresh(templates[1], { x: 3 }, options)).toMatch(/^3/);
+      expect(parses()).toBe(258);
     }
-    renderFresh(templates[0], { x: 1 }, options);
-    expect(parses()).toBe(256);
-    renderFresh(templates[256], { x: 1 }, options);
-    expect(parses()).toBe(257);
-    renderFresh(templates[256], { x: 1 }, options);
-    expect(parses()).toBe(257);
-    expect(renderFresh(templates[0], { x: 2 }, options)).toMatch(/^2/);
-    expect(renderFresh(templates[1], { x: 3 }, options)).toMatch(/^3/);
-    expect(parses()).toBe(259);
+  );
+
+  it('keeps the templates in use while many others pass through', () => {
+    const renderFresh = emptyCache();
+    const hot = Array.from({ length: 200 }, () => fresh('{{ x }}'));
+    for (let round = 0; round < 5; round++) {
+      for (const template of hot) renderFresh(template, { x: round });
+      for (let i = 0; i < 50; i++) renderFresh(fresh('{{ x }}'));
+    }
+    expect(parses()).toBe(200 + 5 * 50);
   });
 
   it('caches options without filters by value, checking them each call', () => {
@@ -106,9 +117,9 @@ describe('the template cache', () => {
     render(template, {}, under(1));
     expect(parses()).toBe(8);
     render(template, {}, under(9));
-    render(template, {}, under(9));
-    expect(parses()).toBe(9);
     render(template, {}, under(1));
+    expect(parses()).toBe(9);
+    render(template, {}, under(2));
     expect(parses()).toBe(10);
   });
 
@@ -127,7 +138,7 @@ describe('the template cache', () => {
     expect(parses()).toBe(3);
   });
 
-  it('keeps at most 4,000,000 characters of source, then starts over', () => {
+  it('keeps at most 4,000,000 characters of source, dropping the least recently used', () => {
     const renderFresh = emptyCache();
     const templates = Array.from({ length: 17 }, () =>
       fresh('x'.repeat(249_000))
@@ -136,9 +147,9 @@ describe('the template cache', () => {
     renderFresh(templates[0]);
     expect(parses()).toBe(16);
     renderFresh(templates[16]);
-    renderFresh(templates[16]);
-    expect(parses()).toBe(17);
     renderFresh(templates[0]);
+    expect(parses()).toBe(17);
+    renderFresh(templates[1]);
     expect(parses()).toBe(18);
   });
 
@@ -155,10 +166,22 @@ describe('the template cache', () => {
     renderBoth(templates[0]);
     expect(parses()).toBe(16);
     renderFresh(templates[8]);
-    renderFresh(templates[8]);
+    renderBoth(templates[0]);
     expect(parses()).toBe(17);
-    renderFresh(templates[0]);
+    renderFresh(templates[1]);
     expect(parses()).toBe(18);
+  });
+
+  it('counts a template under more settings than it keeps only once each', () => {
+    const renderFresh = emptyCache();
+    const kept = fresh('x'.repeat(210_000));
+    const rotated = fresh('x'.repeat(200_000));
+    for (let i = 0; i < 40; i++) {
+      renderFresh(rotated, {}, { limits: { work: 1000 + (i % 9) } });
+      renderFresh(kept);
+    }
+    const parsed = vi.mocked(parse).mock.calls.map(([source]) => source);
+    expect(parsed.filter((source) => source === kept)).toHaveLength(1);
   });
 
   it('reads inline options afresh on each call', () => {

@@ -8,7 +8,7 @@ v2 rewrites the library as a Liquid engine whose output matches Shopify's, check
 
 ### Added
 
-- `render(template, variables, options)` renders in one call and keeps up to 256 templates compiled, so rendering the same source again doesn't parse it again. When the cache is full, it empties and fills again.
+- `render(template, variables, options)` renders in one call and keeps the 256 most recently used templates compiled, so rendering the same source again doesn't parse it again.
 - Tags: `if`, `elsif`, `else`, `unless`, `case` and `when`, `for` with `else`, `limit`, `offset`, `reversed`, ranges, `forloop`, `break` and `continue`, `assign`, `capture`, `comment`, `raw` and inline `#` comments. Tags that aren't supported, such as `render` and `include`, throw a `LiquidSyntaxError`.
 - Operators: `and`, `or`, `contains`, and comparisons against `nil`, `empty` and `blank`.
 - Whitespace control with `{{-`, `-}}`, `{%-` and `-%}`.

@@ -135,8 +135,12 @@ function cachedBySettings(
   let compiled = variants.get(key);
   if (!compiled) {
     compiled = makeTemplate(template, settings, builtins);
+    const { size } = variants;
     variants.set(key, compiled);
-    cache.set(template, variants, template.length);
+    // A variant that took the place of another leaves the weight as it was.
+    if (variants.size > size) {
+      cache.set(template, variants, template.length * variants.size);
+    }
   }
   return compiled;
 }

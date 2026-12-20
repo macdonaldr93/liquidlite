@@ -9,41 +9,58 @@ describe('Cache', () => {
     expect(cache.get('b')).toBeUndefined();
   });
 
-  it('empties itself when a new key would pass max entries', () => {
-    const cache = new Cache<string, number>(3);
-    for (const key of ['a', 'b', 'c']) cache.set(key, 0);
-    cache.get('a');
-    cache.set('d', 1);
-    expect([...cache.keys()]).toEqual(['d']);
+  it('holds at most max entries, dropping the least recently used', () => {
+    const cache = new Cache<number, number>(3);
+    for (let i = 0; i < 100; i++) {
+      cache.set(i, i);
+      expect(cache.size).toBe(Math.min(i + 1, 3));
+    }
+    expect(cache.get(96)).toBeUndefined();
+    expect([97, 98, 99].map((key) => cache.get(key))).toEqual([97, 98, 99]);
   });
 
-  it('keeps its entries when a key it holds is set again', () => {
+  it('keeps an entry that is used while others pass through', () => {
+    const cache = new Cache<string, number>(2);
+    cache.set('hot', 0);
+    for (let i = 0; i < 50; i++) {
+      cache.set(`cold${i}`, i);
+      expect(cache.get('hot')).toBe(0);
+    }
+  });
+
+  it('counts a set as a use', () => {
     const cache = new Cache<string, number>(2);
     cache.set('a', 1);
     cache.set('b', 2);
     cache.set('a', 3);
-    expect([...cache]).toEqual([
-      ['a', 3],
-      ['b', 2],
-    ]);
-  });
-
-  it('empties itself when an entry would pass maxWeight', () => {
-    const cache = new Cache<string, number>(10, 5);
-    cache.set('a', 1, 2);
-    cache.set('b', 2, 2);
-    cache.set('c', 3, 3);
-    expect([...cache.keys()]).toEqual(['c']);
-  });
-
-  it('adds the weight each time a key is set', () => {
-    const cache = new Cache<string, number>(10, 5);
-    cache.set('a', 1, 1);
-    cache.set('b', 2, 2);
-    cache.set('a', 1, 2);
     expect(cache.size).toBe(2);
+    cache.set('c', 4);
+    expect(cache.get('a')).toBe(3);
+    expect(cache.get('b')).toBeUndefined();
+  });
+
+  it('holds entries weighing at most maxWeight, dropping the least recently used', () => {
+    const cache = new Cache<string, number>(10, 5);
+    cache.set('a', 1, 2);
+    cache.set('b', 2, 2);
+    cache.get('a');
+    cache.set('c', 3, 3);
+    expect(cache.get('b')).toBeUndefined();
+    expect(cache.get('a')).toBe(1);
+    expect(cache.get('c')).toBe(3);
+    cache.set('c', 4, 3);
+    expect(cache.size).toBe(2);
+  });
+
+  it('replaces the weight of an entry set again', () => {
+    const cache = new Cache<string, number>(10, 5);
     cache.set('a', 1, 1);
-    expect([...cache.keys()]).toEqual(['a']);
+    cache.set('b', 2, 1);
+    cache.set('a', 1, 4);
+    expect(cache.get('b')).toBe(2);
+    cache.set('a', 1, 5);
+    expect(cache.get('b')).toBeUndefined();
+    expect(cache.get('a')).toBe(1);
   });
 
   it('never holds more than max entries, and keeps the one just set', () => {
