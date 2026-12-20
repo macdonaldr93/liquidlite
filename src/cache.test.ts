@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { seed } from '../test/helpers.ts';
 import { Cache } from './cache.ts';
 
 describe('Cache', () => {
@@ -76,7 +77,8 @@ describe('Cache', () => {
           expect(cache.size).toBeLessThanOrEqual(4);
           expect(cache.get(key)).toBe(-key);
         }
-      })
+      }),
+      { seed }
     );
   });
 });

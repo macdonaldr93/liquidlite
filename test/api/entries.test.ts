@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import * as core from '../../src/core.ts';
 import * as library from '../../src/index.ts';
 import * as filters from '../../src/filters/entry.ts';
-import { decodeValue, thrown } from '../helpers.ts';
+import { decodeValue, seed, thrown } from '../helpers.ts';
 import { liquidCase, type FuzzCase } from '../arbitraries.ts';
 
 const { all, arrays, math, strings } = filters;
@@ -150,7 +150,7 @@ describe('the core entry', () => {
           )
         ).toBe(outcome(() => library.render(template, variables, { escape })));
       }),
-      { seed: 20_261_219, numRuns: 2000 }
+      { seed, numRuns: 2000 }
     );
   });
 });

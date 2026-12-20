@@ -7,11 +7,10 @@ import {
   decodeValue,
   goldenAreas,
   loadGolden,
+  seed,
   type GoldenResult,
 } from './helpers.ts';
 import { KNOWN, type Mismatch, type Outcome } from './liquidjs-known.ts';
-
-const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
 
 // As close to Shopify as liquidjs goes. Missing variables print nothing, as
 // in Shopify. Strict filters stay off because liquidjs lacks Shopify's

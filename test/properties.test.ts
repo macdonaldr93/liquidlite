@@ -15,9 +15,7 @@ import {
   type FuzzCase,
 } from './arbitraries.ts';
 import { escapeVariant, storesSafeValue } from '../scripts/shopify/cases.mjs';
-import { decodeValue, thrown } from './helpers.ts';
-
-const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
+import { decodeValue, seed, thrown } from './helpers.ts';
 function runs(numRuns: number) {
   return { seed, numRuns };
 }

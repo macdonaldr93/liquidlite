@@ -3,6 +3,7 @@ import {
   limitFailure,
   renderFailure,
   renderTemplate,
+  seed,
   thrown,
   withLength,
 } from '../../test/helpers.ts';
@@ -185,7 +186,7 @@ describe('replace filters', () => {
             : `${text.slice(0, at)}-${text.slice(at + pattern.length)}`
         );
       }),
-      { numRuns: 2000 }
+      { seed, numRuns: 2000 }
     );
   });
 

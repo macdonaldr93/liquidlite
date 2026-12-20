@@ -151,6 +151,12 @@ export function renderError(fn: () => unknown): LiquidRenderError {
 }
 
 /**
+ * The seed for property tests. fast-check prints it with a failure, and
+ * FUZZ_SEED=n reruns that failure or tries other cases.
+ */
+export const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
+
+/**
  * Milliseconds for the fastest of `runs` runs of `fn`. Timing tests compare
  * these with each other, never with a fixed time.
  */
