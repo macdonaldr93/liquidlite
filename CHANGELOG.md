@@ -94,7 +94,7 @@ published.
 - ESM and CommonJS builds with their own type declarations, and no runtime
   dependencies.
 - `@bloombug/liquidlite/core`, the same API with only `escape`, `escape_once`,
-  `h` and `raw` built in: 11.8 kB minified and brotlied, against 16.7 kB for the
+  `h` and `raw` built in: 12.0 kB minified and brotlied, against 16.9 kB for the
   default import.
 - `@bloombug/liquidlite/filters`, with every other filter under its Liquid name
   (`default` as `defaultTo`), and the groups `strings`, `arrays`, `math` and
