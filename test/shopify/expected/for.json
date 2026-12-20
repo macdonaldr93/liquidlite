@@ -356,6 +356,12 @@
       "output": "1234|12"
     }
   },
+  "for.attribute-underscore-groups": {
+    "output": "12|1234|cd",
+    "escape": {
+      "output": "12|1234|cd"
+    }
+  },
   "for.attribute-not-integer": {
     "error": "Liquid::ArgumentError",
     "escape": {

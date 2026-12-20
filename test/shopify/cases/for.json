@@ -480,6 +480,15 @@
     "note": "A leading 0 is octal and 0x is hex: 010 is 8, 0x2 is 2."
   },
   {
+    "id": "for.attribute-underscore-groups",
+    "template": "{% for x in a limit: p %}{{ x }}{% endfor %}|{% for x in a limit: q %}{{ x }}{% endfor %}|{{ \"abcd\" | slice: p, q }}",
+    "variables": {
+      "a": [1, 2, 3, 4],
+      "p": "0x0_02",
+      "q": "1_00"
+    }
+  },
+  {
     "id": "for.attribute-not-integer",
     "template": "{% for x in a limit: n %}{{ x }}{% endfor %}",
     "variables": {
