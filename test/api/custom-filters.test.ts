@@ -162,6 +162,16 @@ describe('custom filters', () => {
       expect(variables.list[0]).toBe(h);
     });
 
+    it("as copies that keep the hash's prototype", () => {
+      const h = safe('<b>');
+      const { calls } = probe('{{ x | probe: plain, nullProto }}', {
+        plain: { h },
+        nullProto: bare({ h }),
+      });
+      expect(Object.getPrototypeOf(calls[0][2])).toBe(Object.prototype);
+      expect(Object.getPrototypeOf(calls[0][3])).toBeNull();
+    });
+
     it('as they are when nothing inside needs to change', () => {
       const list = [1, ['a']];
       const hash = { a: list };

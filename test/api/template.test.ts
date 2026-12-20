@@ -203,15 +203,20 @@ describe('guards', () => {
     typeError(() => render(template));
   });
 
-  it.each([[5], ['name'], [true], [[]], [new String('x')], [Object(1n)]])(
-    'reject variables of %o',
-    (variables) => {
-      const message = 'Variables must be an object';
-      const value = variables as unknown as object;
-      expect(typeError(() => render('', value)).message).toBe(message);
-      expect(typeError(() => compile('')(value)).message).toBe(message);
-    }
-  );
+  it.each([
+    [5],
+    ['name'],
+    [true],
+    [[]],
+    [new String('x')],
+    [Object(1n)],
+    [() => ({})],
+  ])('reject variables of %o', (variables) => {
+    const message = 'Variables must be an object';
+    const value = variables as unknown as object;
+    expect(typeError(() => render('', value)).message).toBe(message);
+    expect(typeError(() => compile('')(value)).message).toBe(message);
+  });
 
   it('reject variables that cannot be inspected with their own TypeError', () => {
     const { proxy, revoke } = Proxy.revocable({}, {});
