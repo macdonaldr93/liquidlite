@@ -7,7 +7,7 @@ that are easy to get wrong.
 
 ## How it's checked
 
-- **Golden files.** 1,117 cases in `test/shopify/cases` were rendered once
+- **Golden files.** 1,147 cases in `test/shopify/cases` were rendered once
   by the gem, and the tests check that liquidlite prints the same output or
   throws the matching error. CI renders them with the gem again to check the
   recordings are current.
@@ -150,10 +150,11 @@ template writes itself. With templates you trust, its only job is to let
 
 ### After `escape`, the rest of the output is yours
 
-An output whose last `escape`, `escape_once`, `h` or `raw` comes after any
-custom filter prints exactly what its filters return. The author has taken
-charge of escaping, so later filter arguments print raw. This is deliberate,
-and it's a trap: `escape | append: y` leaves `y` unescaped.
+An output whose last `escape`, `escape_once`, `h` or `raw` has no custom or
+decoding filter (`url_decode`, `base64_decode`, `base64_url_safe_decode`)
+after it prints exactly what its filters return. The author has taken charge
+of escaping, so later filter arguments print raw. This is deliberate, and
+it's a trap: `escape | append: y` leaves `y` unescaped.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -166,6 +167,19 @@ render('{{ x | append: y | escape }}', variables); // => 'a&lt;b&gt;'
 ```
 
 Put `escape` last, or leave it out and let the engine escape.
+
+The same rule makes filters that write HTML work. `newline_to_br` on its own
+is escaped like any output, `<br />` included. Put `escape` before it, and
+only the input is escaped:
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+const note = 'a < b\nc';
+
+render('{{ note | newline_to_br }}', { note }); // => 'a &lt; b&lt;br /&gt;\nc'
+render('{{ note | escape | newline_to_br }}', { note }); // => 'a &lt; b<br />\nc'
+```
 
 ### `raw` and `h`
 
@@ -338,4 +352,6 @@ gets ESM loads two copies, and so do two installed versions. Copies don't
 share their state: a `safe()` value from one is escaped by the other, and
 `instanceof LiquidError` is false for the other's errors. A built-in filter
 from one copy passed to the other throws `TypeError`, since that copy can't
-apply its limits or escaping. Load the library the same way everywhere.
+apply its limits or escaping. A render started in a filter with the other
+copy gets limits of its own, not what the outer render has left. Load the
+library the same way everywhere.

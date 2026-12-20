@@ -44,11 +44,11 @@ grows past its cap.
 
 | Import                                    | Size    |
 | ----------------------------------------- | ------- |
-| `@bloombug/liquidlite`, ESM               | 16.5 kB |
-| `@bloombug/liquidlite`, CommonJS          | 17.1 kB |
-| `@bloombug/liquidlite/core`               | 11.7 kB |
-| `/core` with `upcase`, `truncate`, `join` | 12.4 kB |
-| `/core` with `strings`                    | 14.4 kB |
+| `@bloombug/liquidlite`, ESM               | 16.7 kB |
+| `@bloombug/liquidlite`, CommonJS          | 17.2 kB |
+| `@bloombug/liquidlite/core`               | 11.8 kB |
+| `/core` with `upcase`, `truncate`, `join` | 12.5 kB |
+| `/core` with `strings`                    | 14.5 kB |
 
 ## Method
 

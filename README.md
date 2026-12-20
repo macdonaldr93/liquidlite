@@ -10,7 +10,7 @@ the core of Shopify's Liquid (outputs, filters, `if`, `unless`, `case`,
 `for`, `assign` and `capture`) the way Shopify's liquid 5.14.1 does in strict
 mode, and HTML-escapes every output by default. Templates never run code, and
 limits stop a template from using too much time or memory. It has no
-dependencies and is about 16.5 kB minified and brotlied.
+dependencies and is about 16.7 kB minified and brotlied.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -28,7 +28,7 @@ npm install @bloombug/liquidlite
 yarn add @bloombug/liquidlite
 ```
 
-Works in Node 22.12+ and any browser with ES2022. Ships ESM, CommonJS and
+Works in Node 22.13+ and any browser with ES2022. Ships ESM, CommonJS and
 TypeScript types. Upgrading from 1.x? Read the
 [migration guide](./docs/MIGRATING-v2.md).
 
@@ -204,10 +204,10 @@ Sizes, minified and brotlied, from `npm run size`:
 
 | Import                                    | Size    |
 | ----------------------------------------- | ------- |
-| `@bloombug/liquidlite`                    | 16.5 kB |
-| `@bloombug/liquidlite/core`               | 11.7 kB |
-| `/core` with `upcase`, `truncate`, `join` | 12.4 kB |
-| `/core` with `strings`                    | 14.4 kB |
+| `@bloombug/liquidlite`                    | 16.7 kB |
+| `@bloombug/liquidlite/core`               | 11.8 kB |
+| `/core` with `upcase`, `truncate`, `join` | 12.5 kB |
+| `/core` with `strings`                    | 14.5 kB |
 
 ## Limits
 
@@ -215,12 +215,12 @@ Templates can come from people you don't trust. Liquid can't run code, but a
 template can still loop or build strings for a long time. Each render has
 limits, and going past one throws `LiquidLimitError`:
 
-| Limit        | Default     | What it counts                                                                               |
-| ------------ | ----------- | -------------------------------------------------------------------------------------------- |
-| `depth`      | 100         | Block nesting when parsing; data nesting when printing or comparing                          |
-| `iterations` | 100,000     | Loop passes per render                                                                       |
-| `length`     | 10,000,000  | The length of the template, the output and any value made, and the items filters make        |
-| `work`       | 100,000,000 | Outputs, conditions, loop passes and filter calls, plus the text and items they read or make |
+| Limit        | Default     | What it counts                                                                                |
+| ------------ | ----------- | --------------------------------------------------------------------------------------------- |
+| `depth`      | 100         | Block nesting when parsing; data nesting when printing or comparing                           |
+| `iterations` | 100,000     | Loop passes per render                                                                        |
+| `length`     | 10,000,000  | Characters in the template, the output or any one string; array items filters make per render |
+| `work`       | 100,000,000 | Outputs, conditions, loop passes and filter calls, plus the text and items they read or make  |
 
 ```js
 import { render } from '@bloombug/liquidlite';
