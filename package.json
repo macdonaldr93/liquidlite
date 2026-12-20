@@ -86,7 +86,7 @@
   },
   "scripts": {
     "build": "tsup",
-    "test": "vitest run && vitest run --mode core",
+    "test": "vitest run --mode core && vitest run",
     "test:watch": "vitest",
     "test:types": "vitest run --typecheck.only",
     "test:dist": "npm run build && node scripts/check-dist.mjs && vitest run --mode dist test/ && vitest run --mode dist-core && tsc -p test/tsconfig.dist.json",
