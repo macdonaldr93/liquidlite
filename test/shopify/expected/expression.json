@@ -125,6 +125,12 @@
   "expression.range-of-range": {
     "error": "Liquid::SyntaxError"
   },
+  "expression.range-of-dynamic-range": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
   "expression.range-lookup": {
     "error": "Liquid::SyntaxError"
   },

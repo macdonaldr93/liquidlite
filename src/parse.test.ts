@@ -310,6 +310,15 @@ describe('parse()', () => {
       );
     });
 
+    it('rejects when outside a case', () => {
+      expect(failure('{% when 1 %}').message).toBe(
+        'Unexpected tag "when", no block is open'
+      );
+      expect(failure('{% if a %}{% when 1 %}{% endif %}').message).toBe(
+        'Unexpected tag "when", expected {% endif %}'
+      );
+    });
+
     it('positions an unclosed block at its opening tag', () => {
       expect(failure('x\n{%\n  if a %}{% if b %}{% endif %}y')).toEqual({
         message: 'Unclosed tag "if"',

@@ -312,6 +312,9 @@ describe('parseOutput()', () => {
       ['@', 1, 'Unexpected "@"'],
       ['é', 1, 'Unexpected "é"'],
       ['😀', 1, 'Unexpected "😀"'],
+      ['a 𐀀', 3, 'Unexpected "𐀀"'],
+      ['a \udc00b', 3, 'Unexpected "\\udc00"'],
+      ['x @ y', 3, 'Unexpected "@"'],
       ['!', 1, 'Unexpected "!"'],
       ['-a', 1, 'Expected expression but found "-"'],
       ['?', 1, 'Expected expression but found "?"'],
@@ -358,6 +361,11 @@ describe('parseOutput()', () => {
         expect(syntaxError(() => output(ranges(101))).column).toBe(401);
       });
 
+      it('does not count ranges side by side as nesting', () => {
+        const args = Array.from({ length: 101 }, () => '(1..2)').join(', ');
+        expect(() => output(`x | f: ${args}`)).not.toThrow();
+      });
+
       it('starts each parse at depth 0', () => {
         expect(
           syntaxError(() => output(`${'a['.repeat(99)}@`)).message
@@ -376,6 +384,11 @@ describe('parseOutput()', () => {
           );
         }
       });
+    });
+
+    it('quotes a high surrogate that ends the markup alone', () => {
+      const error = syntaxError(() => parseOutput('{{ a \ud83d}}', 3, 6));
+      expect(error.message).toMatch(/^Unexpected "\\ud83d" at /);
     });
 
     it('reports positions in the template', () => {
@@ -535,6 +548,7 @@ describe('parseFor()', () => {
 
   it('names the loop by its markup without spaces', () => {
     expect(forMarkup("x in a[ 'b c' ] . d").name).toBe("x-a['b c'].d");
+    expect(forMarkup('x in a[ "b c" ]').name).toBe('x-a["b c"]');
     expect(forMarkup('i in ( 1 .. n )').name).toBe('i-(1..n)');
   });
 
