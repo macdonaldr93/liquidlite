@@ -1,4 +1,9 @@
-import { ESCAPING, type Filter, type FilterTable } from './filters/index.ts';
+import {
+  ESCAPING,
+  isForeign,
+  type Filter,
+  type FilterTable,
+} from './filters/index.ts';
 import { DEFAULT_LIMITS, MAX_LENGTH, type Limits } from './limits.ts';
 import { isPlainObject } from './values.ts';
 
@@ -101,6 +106,11 @@ function toFilter(name: string, fn: unknown): Filter {
   }
   if (ESCAPING.includes(name)) {
     throw new TypeError("Can't override escaping filters");
+  }
+  if (isForeign(fn as Filter)) {
+    throw new TypeError(
+      `Filter "${name}" comes from another copy of liquidlite`
+    );
   }
   return fn as Filter;
 }

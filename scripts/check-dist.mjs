@@ -85,6 +85,12 @@ if (missing.length > 0) {
       'require() should load the CommonJS build'
     );
     console.log('require() falls back to the CommonJS build');
+    assert.throws(
+      () =>
+        cjs.core.render('', {}, { filters: { upcase: esm.filters.upcase } }),
+      new TypeError('Filter "upcase" comes from another copy of liquidlite')
+    );
+    console.log('A built-in from the other copy throws');
   }
 }
 

@@ -302,3 +302,13 @@ with the inner error as `cause`. <!-- verify -->
 A template's error messages are short. They say what failed, quote the tag,
 filter or token at fault when there is one, cut to a short length, and end
 with its line and column. <!-- verify -->
+
+### Load one copy of the library
+
+`import` and `require()` load the same copy of the library, and every entry
+shares it. A tool that sends `require()` to the CommonJS build while `import`
+gets ESM loads two copies, and so do two installed versions. Copies don't
+share their state: a `safe()` value from one is escaped by the other, and
+`instanceof LiquidError` is false for the other's errors. A built-in filter
+from one copy passed to the other throws `TypeError`, since that copy can't
+apply its limits or escaping. Load the library the same way everywhere.

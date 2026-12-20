@@ -229,6 +229,22 @@ describe('a built-in passed in the filters option', () => {
     expect(show('{{ html | dec }}', variables, given)).toBe('&lt;b&gt;');
   });
 
+  it('throws when it comes from another copy of liquidlite', () => {
+    const foreign = Object.defineProperty(
+      (input: unknown) => input,
+      Symbol.for('@bloombug/liquidlite.builtin'),
+      { value: true }
+    );
+    for (const render of [core.render, library.render]) {
+      expect(() =>
+        render('{{ x }}', {}, { filters: { upcase: foreign } })
+      ).toThrow(
+        new TypeError('Filter "upcase" comes from another copy of liquidlite')
+      );
+    }
+    expect(Object.keys(upcase)).toEqual([]);
+  });
+
   it('is custom once wrapped', () => {
     const given = {
       shout: (x: unknown) => upcase(x),

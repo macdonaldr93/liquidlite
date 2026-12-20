@@ -29,6 +29,12 @@ export function table<T>(
 
 /** Each built-in filter's fewest and most positional arguments. */
 const arities = new WeakMap<Filter, readonly [number, number]>();
+/**
+ * Every copy of the library brands its built-ins alike, so one copy can tell
+ * a built-in from another copy, whose limits and escaping it can't apply,
+ * from a custom filter.
+ */
+const BRAND = Symbol.for('@bloombug/liquidlite.builtin');
 const decoders = new WeakSet<Filter>();
 
 /**
@@ -39,7 +45,7 @@ const decoders = new WeakSet<Filter>();
 export function builtin<F extends Filter>(fn: F, max = fn.length - 1): F {
   // Read now, since host code can redefine a function's length.
   arities.set(fn, [fn.length - 1, max]);
-  return fn;
+  return Object.defineProperty(fn, BRAND, { value: true });
 }
 
 /**
@@ -60,6 +66,11 @@ export function decoder<F extends Filter>(fn: F): F {
  */
 export function arityOf(fn: Filter): readonly [number, number] | undefined {
   return arities.get(fn);
+}
+
+/** Whether `fn` is a built-in of another copy of the library. */
+export function isForeign(fn: Filter): boolean {
+  return BRAND in fn && !arities.has(fn);
 }
 
 /** Whether `fn` is a decoder: see decoder(). */

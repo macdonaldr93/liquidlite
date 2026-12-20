@@ -9,9 +9,10 @@ const made = new WeakSet<object>();
  * mistakes throw native errors instead:
  * - TypeError: a template that isn't a string, variables that aren't an
  *   object, a filter that isn't a function or has a name no template can
- *   call, overriding escape, escape_once, h or raw, an unknown or mistyped
- *   option, such as variables passed to compile(), or passing safe()
- *   something other than a string or TrustedHTML.
+ *   call, overriding escape, escape_once, h or raw, a built-in filter from
+ *   another copy of this library, an unknown or mistyped option, such as
+ *   variables passed to compile(), or passing safe() something other than
+ *   a string or TrustedHTML.
  * - RangeError: a limit out of range.
  */
 export class LiquidError extends Error {
