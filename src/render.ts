@@ -250,7 +250,7 @@ function escapeItem(item: unknown, text: string): string {
 type Argument = (expr: Expr, context: Context) => unknown;
 
 /** Applies a built-in filter call to its input. */
-export type Apply = (call: Call, input: unknown, context: Context) => unknown;
+type Apply = (call: Call, input: unknown, context: Context) => unknown;
 
 /** Where `call`'s name is, worked out only for an error. */
 function callAt({ template, start }: Call) {

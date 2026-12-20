@@ -28,7 +28,7 @@ export function table<T>(
 }
 
 /** Each built-in filter's most positional arguments, by function. */
-const builtins = new WeakMap<Filter, number>();
+const arities = new WeakMap<Filter, number>();
 const decoders = new WeakSet<Filter>();
 
 /**
@@ -37,7 +37,7 @@ const decoders = new WeakSet<Filter>();
  * any name it is given, so the mark is by function, not by name.
  */
 export function builtin<F extends Filter>(fn: F, arity = fn.length - 1): F {
-  builtins.set(fn, arity);
+  arities.set(fn, arity);
   return fn;
 }
 
@@ -55,7 +55,7 @@ export function decoder<F extends Filter>(fn: F): F {
 
 /** The most positional arguments `fn` takes, or undefined for a custom one. */
 export function builtinArity(fn: Filter): number | undefined {
-  return builtins.get(fn);
+  return arities.get(fn);
 }
 
 /** Whether `fn` is a decoder: see decoder(). */

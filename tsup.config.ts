@@ -80,6 +80,9 @@ const ENTRIES = {
   filters: 'src/filters/entry.ts',
 };
 
+/** The CommonJS bundle every CommonJS entry loads: see CJS_ENTRIES. */
+const CJS_BUNDLE = 'liquidlite';
+
 const shared = {
   target: 'es2022',
   treeshake: true,
@@ -100,7 +103,7 @@ const CJS_ENTRIES = Object.keys(ENTRIES).map(
   (name) =>
     [
       `dist/${name}.cjs`,
-      `'use strict';\nmodule.exports = require('./liquidlite.cjs').${name};\n`,
+      `'use strict';\nmodule.exports = require('./${CJS_BUNDLE}.cjs').${name};\n`,
     ] as const
 );
 
@@ -117,7 +120,7 @@ export default defineConfig([
   },
   {
     ...shared,
-    entry: { liquidlite: 'src/cjs.ts' },
+    entry: { [CJS_BUNDLE]: 'src/cjs.ts' },
     format: 'cjs',
     sourcemap: true,
     async onSuccess() {
@@ -127,7 +130,6 @@ export default defineConfig([
     },
   },
   {
-    ...shared,
     entry: ENTRIES,
     format: 'cjs',
     dts: { only: true, compilerOptions: { stripInternal: true } },

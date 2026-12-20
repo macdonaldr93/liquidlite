@@ -337,8 +337,8 @@ let column: number;
  */
 export function parse(
   source: string,
-  options: { escape?: boolean; filters?: FilterTable | undefined } = {},
-  builtInTable: FilterTable = HTML
+  options: { escape?: boolean; filters?: FilterTable | undefined },
+  builtInTable: FilterTable
 ): Node[] {
   begin(source, options.escape ?? true, options.filters, builtInTable);
   for (const token of tokenize(source)) {

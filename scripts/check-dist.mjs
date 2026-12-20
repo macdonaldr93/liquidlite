@@ -17,7 +17,9 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const pkg = /** @type {{ name: string, exports: Record<string, Entry> }} */ (
   JSON.parse(readFileSync(`${root}package.json`, 'utf8'))
 );
-const SUBPATHS = /** @type {const} */ (['.', './core', './filters']);
+const SUBPATHS = Object.keys(pkg.exports).filter(
+  (subpath) => subpath !== './package.json'
+);
 const builds = SUBPATHS.flatMap((subpath) => {
   const { import: esm, require: cjs } = pkg.exports[subpath];
   return [esm.default, cjs.default];
