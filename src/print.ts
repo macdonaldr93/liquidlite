@@ -20,11 +20,27 @@ function inspect(value: unknown, walk: Walk): string {
   const items = walkInto(walk, value);
   if (!items) return list ? '[...]' : '{...}';
   const text = list
-    ? `[${items.map((item) => inspect(item, walk)).join(', ')}]`
-    : `{${(items as [unknown, unknown][])
-        .map(([key, item]) => `${inspect(key, walk)}=>${inspect(item, walk)}`)
-        .join(', ')}}`;
+    ? `[${joinInspected(items, (item) => inspect(item, walk))}]`
+    : `{${joinInspected(
+        items as [unknown, unknown][],
+        ([key, item]) => `${inspect(key, walk)}=>${inspect(item, walk)}`
+      )}}`;
   walk.seen.pop();
+  return text;
+}
+
+/**
+ * Checked as it grows: short strings repeated many times would otherwise
+ * build text far past the limit before anything measured it.
+ */
+function joinInspected<T>(items: T[], inspectItem: (item: T) => string) {
+  let text = '';
+  for (const [index, item] of items.entries()) {
+    text += (index === 0 ? '' : ', ') + inspectItem(item);
+    if (isTooLong(text)) {
+      throw new LiquidLimitError('length', limits.length, position);
+    }
+  }
   return text;
 }
 

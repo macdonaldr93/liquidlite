@@ -198,8 +198,8 @@ describe('toText()', () => {
 });
 
 describe('the length limit on inspected strings', () => {
-  it('inspects a string as long as the limit', () => {
-    withLength(4, () => {
+  it('inspects text as long as the limit', () => {
+    withLength(9, () => {
       expect(toText(['ab"c'])).toBe('["ab\\"c"]');
     });
   });
@@ -210,6 +210,17 @@ describe('the length limit on inspected strings', () => {
       expect(() => toText([long])).toThrow(LiquidLimitError);
       expect(() => toOutput({ k: long })).toThrow(LiquidLimitError);
       expect(() => compare('contains', 'x', { k: long })).toThrow(
+        LiquidLimitError
+      );
+    });
+  });
+
+  it('rejects inspect form that grows past the limit from short strings', () => {
+    withLength(10, () => {
+      const short = ['abcd', 'abcd', 'abcd'];
+      expect(() => toText(short)).toThrow(LiquidLimitError);
+      expect(() => toOutput({ k: short })).toThrow(LiquidLimitError);
+      expect(() => toOutput({ a: 'abcd', b: 'abcd' })).toThrow(
         LiquidLimitError
       );
     });
