@@ -139,6 +139,14 @@ function smoke({ library, core, filters }) {
   const options = { filters: { ...filters.all, shout: filters.upcase } };
   assert.equal(core.render('{{ x | shout }}', { x: html }, options), '<B>');
   assert.equal(
+    render(
+      '{{ x | shout }}',
+      { x: html },
+      { filters: { shout: filters.upcase } }
+    ),
+    '<B>'
+  );
+  assert.equal(
     core.render(
       '{{ x | join: "-" | upcase }}',
       { x: ['a', 'b'] },

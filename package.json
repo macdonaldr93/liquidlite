@@ -143,7 +143,7 @@
     {
       "name": "CommonJS",
       "path": "dist/index.cjs",
-      "limit": "18.8 kB"
+      "limit": "18 kB"
     },
     {
       "name": "Core ESM",
