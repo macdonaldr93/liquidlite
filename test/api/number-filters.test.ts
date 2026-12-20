@@ -53,6 +53,21 @@ describe('number filters', () => {
     expect(error).toMatchObject({ limit: 'length', max: 41 });
   });
 
+  it.each([Infinity, 2 ** 28])(
+    'makes BigInt results under a length limit of %d',
+    (length) => {
+      expect(
+        renderTemplate(
+          '{{ n | plus: 1 }}',
+          { n: 10n ** 30n },
+          {
+            limits: { length },
+          }
+        )
+      ).toBe(`1${'0'.repeat(29)}1`);
+    }
+  );
+
   // BigInts this long must never be converted to decimal text, which takes
   // far longer than arithmetic on them.
   describe('on BigInts near the length limit', () => {

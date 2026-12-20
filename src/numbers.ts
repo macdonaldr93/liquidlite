@@ -219,6 +219,8 @@ export function hasMoreDigits(value: bigint, count: number): boolean {
   const magnitude = value < 0n ? -value : value;
   if (bounds.digits !== count) {
     const bits = count * LOG2_10;
+    // No BigInt holds 2^30 bits, nor can its bounds be built.
+    if (bits >= 2 ** 30) return false;
     bounds = {
       digits: count,
       below: 1n << BigInt(Math.max(Math.floor(bits - MARGIN), 0)),
