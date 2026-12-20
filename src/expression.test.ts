@@ -180,7 +180,7 @@ describe('parseOutput()', () => {
     it('forgets the last token of a failed parse', () => {
       syntaxError(() => output('1.'));
       expect(syntaxError(() => output('contains')).message).toMatch(
-        /^Expected an expression but found "contains"/
+        /^Expected expression but found "contains"/
       );
     });
 
@@ -213,7 +213,7 @@ describe('parseOutput()', () => {
       const error = syntaxError(() => output('(true..1)'));
       expect(error.column).toBe(2);
       expect(error.message).toBe(
-        'Range bound "true" is not a number in "(true..1)" at line 1, column 2'
+        'Range bound "true" is not a number at line 1, column 2'
       );
       const end = syntaxError(() => output('( 1 .. (1..2) )'));
       expect(end.column).toBe(8);
@@ -295,50 +295,42 @@ describe('parseOutput()', () => {
 
   describe('errors', () => {
     it.each([
-      ['x |', 4, 'Expected a filter name but found the end in "x |"'],
-      ['x y', 3, 'Unexpected "y" in "x y"'],
-      ['x == 1', 3, 'Unexpected "==" in "x == 1"'],
-      ['x | 1', 5, 'Expected a filter name but found "1" in "x | 1"'],
-      ['x | f:', 7, 'Expected an expression but found the end in "x | f:"'],
-      [
-        'x | f: 1,',
-        10,
-        'Expected an expression but found the end in "x | f: 1,"',
-      ],
-      ['x | f, 1', 6, 'Unexpected "," in "x | f, 1"'],
-      ['x | f: 1 2', 10, 'Unexpected "2" in "x | f: 1 2"'],
-      ['x | f: "a": 1', 11, 'Unexpected ":" in "x | f: \\"a\\": 1"'],
-      ['"abc', 1, 'String "\\"abc" was not closed in "\\"abc"'],
-      ['a "b', 3, 'String "\\"b" was not closed in "a \\"b"'],
-      ['a\u0000', 2, 'Unexpected "\\u0000" in "a\\u0000"'],
-      ['a\u0001', 2, 'Unexpected "\\u0001" in "a\\u0001"'],
-      ['a. 1', 4, 'Expected a name but found "1" in "a. 1"'],
-      ['@', 1, 'Unexpected "@" in "@"'],
-      ['é', 1, 'Unexpected "é" in "é"'],
-      ['😀', 1, 'Unexpected "😀" in "😀"'],
-      ['!', 1, 'Unexpected "!" in "!"'],
-      ['-a', 1, 'Expected an expression but found "-" in "-a"'],
-      ['?', 1, 'Expected an expression but found "?" in "?"'],
-      ['a ?', 3, 'Unexpected "?" in "a ?"'],
-      ['1.', 2, 'Unexpected "." in "1."'],
-      ['1.5.3', 4, 'Unexpected "." in "1.5.3"'],
-      ['1-2', 2, 'Unexpected "-2" in "1-2"'],
-      ['a.1', 3, 'Expected a name but found "1" in "a.1"'],
-      ['a.', 3, 'Expected a name but found the end in "a."'],
-      ['a[]', 3, 'Expected an expression but found "]" in "a[]"'],
-      ['a[', 3, 'Expected an expression but found the end in "a["'],
-      ['a[0', 4, 'Expected "]" but found the end in "a[0"'],
-      ['a[0]]', 5, 'Unexpected "]" in "a[0]]"'],
-      ['(1..3', 6, 'Expected ")" but found the end in "(1..3"'],
-      ['(1...3)', 5, 'Expected an expression but found "." in "(1...3)"'],
-      ['(1)', 3, 'Expected ".." but found ")" in "(1)"'],
-      ['(1..3).first', 7, 'Unexpected "." in "(1..3).first"'],
-      [
-        'contains',
-        1,
-        'Expected an expression but found "contains" in "contains"',
-      ],
-      ['a ? b', 3, 'Unexpected "?" in "a ? b"'],
+      ['x |', 4, 'Expected filter name but found the end'],
+      ['x y', 3, 'Unexpected "y"'],
+      ['x == 1', 3, 'Unexpected "=="'],
+      ['x | 1', 5, 'Expected filter name but found "1"'],
+      ['x | f:', 7, 'Expected expression but found the end'],
+      ['x | f: 1,', 10, 'Expected expression but found the end'],
+      ['x | f, 1', 6, 'Unexpected ","'],
+      ['x | f: 1 2', 10, 'Unexpected "2"'],
+      ['x | f: "a": 1', 11, 'Unexpected ":"'],
+      ['"abc', 1, 'Unclosed string'],
+      ['a "b', 3, 'Unclosed string'],
+      ['a\u0000', 2, 'Unexpected "\\u0000"'],
+      ['a\u0001', 2, 'Unexpected "\\u0001"'],
+      ['a. 1', 4, 'Expected name but found "1"'],
+      ['@', 1, 'Unexpected "@"'],
+      ['é', 1, 'Unexpected "é"'],
+      ['😀', 1, 'Unexpected "😀"'],
+      ['!', 1, 'Unexpected "!"'],
+      ['-a', 1, 'Expected expression but found "-"'],
+      ['?', 1, 'Expected expression but found "?"'],
+      ['a ?', 3, 'Unexpected "?"'],
+      ['1.', 2, 'Unexpected "."'],
+      ['1.5.3', 4, 'Unexpected "."'],
+      ['1-2', 2, 'Unexpected "-2"'],
+      ['a.1', 3, 'Expected name but found "1"'],
+      ['a.', 3, 'Expected name but found the end'],
+      ['a[]', 3, 'Expected expression but found "]"'],
+      ['a[', 3, 'Expected expression but found the end'],
+      ['a[0', 4, 'Expected "]" but found the end'],
+      ['a[0]]', 5, 'Unexpected "]"'],
+      ['(1..3', 6, 'Expected ")" but found the end'],
+      ['(1...3)', 5, 'Expected expression but found "."'],
+      ['(1)', 3, 'Expected ".." but found ")"'],
+      ['(1..3).first', 7, 'Unexpected "."'],
+      ['contains', 1, 'Expected expression but found "contains"'],
+      ['a ? b', 3, 'Unexpected "?"'],
     ])('rejects %j at column %i', (source, column, message) => {
       const error = syntaxError(() => output(source));
       expect(error.line).toBe(1);
@@ -362,7 +354,7 @@ describe('parseOutput()', () => {
       it('rejects level 101 at its opening bracket', () => {
         const error = syntaxError(() => output(brackets(101)));
         expect(error.column).toBe(202);
-        expect(error.message).toMatch(/^Expression is nested too deeply in /);
+        expect(error.message).toMatch(/^Expression nested too deeply at /);
         expect(syntaxError(() => output(ranges(101))).column).toBe(401);
       });
 
@@ -379,7 +371,9 @@ describe('parseOutput()', () => {
           () => output('['.repeat(100_000)),
           () => condition(ranges(100_000)),
         ]) {
-          expect(syntaxError(fn).message).toMatch(/^Expression is nested/);
+          expect(syntaxError(fn).message).toMatch(
+            /^Expression nested too deeply/
+          );
         }
       });
     });
@@ -390,8 +384,8 @@ describe('parseOutput()', () => {
       expect([error.line, error.column]).toEqual([2, 7]);
     });
 
-    it('quotes a long source briefly', () => {
-      const source = `${'a'.repeat(100)} b`;
+    it('quotes a long token briefly', () => {
+      const source = `a ${'b'.repeat(100)}`;
       expect(syntaxError(() => output(source)).message).toContain('…"');
     });
   });
@@ -456,14 +450,14 @@ describe('parseCondition()', () => {
   });
 
   it.each([
-    ['x ==', 5, 'Expected an expression but found the end in "x =="'],
-    ['not x', 5, 'Unexpected "x" in "not x"'],
-    ['x === 1', 5, 'Unexpected "=" in "x === 1"'],
-    ['1 => 2', 3, 'Unexpected "=" in "1 => 2"'],
-    ['x and', 6, 'Expected an expression but found the end in "x and"'],
-    ['1 == 1 == 1', 8, 'Unexpected "==" in "1 == 1 == 1"'],
-    ['', 1, 'Expected an expression but found the end in ""'],
-    ['x | f', 3, 'Unexpected "|" in "x | f"'],
+    ['x ==', 5, 'Expected expression but found the end'],
+    ['not x', 5, 'Unexpected "x"'],
+    ['x === 1', 5, 'Unexpected "="'],
+    ['1 => 2', 3, 'Unexpected "="'],
+    ['x and', 6, 'Expected expression but found the end'],
+    ['1 == 1 == 1', 8, 'Unexpected "=="'],
+    ['', 1, 'Expected expression but found the end'],
+    ['x | f', 3, 'Unexpected "|"'],
   ])('rejects %j at column %i', (source, column, message) => {
     const error = syntaxError(() => condition(source));
     expect(error.column).toBe(column);
@@ -545,21 +539,15 @@ describe('parseFor()', () => {
   });
 
   it.each([
-    ['', 'Expected a variable name but found the end in ""'],
-    ['1 in a', 'Expected a variable name but found "1" in "1 in a"'],
-    ['x a', 'Expected "in" but found "a" in "x a"'],
-    ['x.y in a', 'Expected "in" but found "." in "x.y in a"'],
-    ['x in', 'Expected an expression but found the end in "x in"'],
-    [
-      'x in a junk',
-      'Expected "limit" or "offset" but found "junk" in "x in a junk"',
-    ],
-    ['x in a limit', 'Expected ":" but found the end in "x in a limit"'],
-    [
-      'x in a limit: 1,',
-      'Expected "limit" or "offset" but found the end in "x in a limit: 1,"',
-    ],
-    ['x in a | f', 'Unexpected "|" in "x in a | f"'],
+    ['', 'Expected variable name but found the end'],
+    ['1 in a', 'Expected variable name but found "1"'],
+    ['x a', 'Expected "in" but found "a"'],
+    ['x.y in a', 'Expected "in" but found "."'],
+    ['x in', 'Expected expression but found the end'],
+    ['x in a junk', 'Expected "limit" or "offset" but found "junk"'],
+    ['x in a limit', 'Expected ":" but found the end'],
+    ['x in a limit: 1,', 'Expected "limit" or "offset" but found the end'],
+    ['x in a | f', 'Unexpected "|"'],
   ])('rejects %j', (source, message) => {
     const error = syntaxError(() => forMarkup(source));
     expect(error.message.replace(/ at line 1, column \d+$/, '')).toBe(message);

@@ -138,18 +138,18 @@
       "name": "ESM",
       "path": "dist/index.js",
       "import": "*",
-      "limit": "17.5 kB"
+      "limit": "17.1 kB"
     },
     {
       "name": "CommonJS",
       "path": "dist/index.cjs",
-      "limit": "18 kB"
+      "limit": "17.7 kB"
     },
     {
       "name": "Core ESM",
       "path": "dist/core.js",
       "import": "*",
-      "limit": "12.4 kB"
+      "limit": "12 kB"
     },
     {
       "name": "Core with upcase, truncate and join",
@@ -161,7 +161,7 @@
         "dist/core.js": "*",
         "dist/filters.js": "{ upcase, truncate, join }"
       },
-      "limit": "13.1 kB"
+      "limit": "12.8 kB"
     },
     {
       "name": "Core with strings",
@@ -173,13 +173,13 @@
         "dist/core.js": "*",
         "dist/filters.js": "{ strings }"
       },
-      "limit": "15.2 kB"
+      "limit": "14.8 kB"
     },
     {
       "name": "compile() alone",
       "path": "dist/index.js",
       "import": "{ compile }",
-      "limit": "17 kB"
+      "limit": "16.6 kB"
     }
   ],
   "publishConfig": {

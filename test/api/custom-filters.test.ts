@@ -368,7 +368,7 @@ describe('custom filters', () => {
       for (const name of Object.keys(filters)) {
         const error = renderFailure(`\n {{ x | ${name} }}`, {}, { filters });
         expect(error.message).toBe(
-          `Filter "${name}" returned a promise; filters must be synchronous at line 2, column 9`
+          `Filter "${name}" returned a promise at line 2, column 9`
         );
       }
       expect(then).not.toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe('custom filters', () => {
           },
         };
         const error = renderFailure('{{ x | boom }}', {}, { filters });
-        expect(error.message).toMatch(/^Filter "boom" threw an error/);
+        expect(error.message).toMatch(/^Filter "boom" failed/);
         expect(error.cause).toBe(forgery);
       }
     });
@@ -417,9 +417,7 @@ describe('custom filters', () => {
           filters,
         }
       );
-      expect(error.message).toBe(
-        'Filter "boom" threw an error at line 2, column 19'
-      );
+      expect(error.message).toBe('Filter "boom" failed at line 2, column 19');
       expect(error.cause).toBe(cause);
     });
 
@@ -443,9 +441,7 @@ describe('custom filters', () => {
         },
       };
       const error = renderFailure('\n{{ x | boom }}', {}, { filters });
-      expect(error.message).toBe(
-        'Filter "boom" threw an error at line 2, column 8'
-      );
+      expect(error.message).toBe('Filter "boom" failed at line 2, column 8');
       expect(error.cause).toBe(forged);
     });
 
@@ -467,9 +463,7 @@ describe('custom filters', () => {
       const inner = compile('{{ x | divided_by: 0 }}');
       const filters = { nest: () => inner({ x: 1 }) };
       const error = renderFailure('\n\n{{ x | nest }}', {}, { filters });
-      expect(error.message).toBe(
-        'Filter "nest" threw an error at line 3, column 8'
-      );
+      expect(error.message).toBe('Filter "nest" failed at line 3, column 8');
       expect(error.cause).toBeInstanceOf(LiquidRenderError);
       expect(error.cause).toMatchObject({ line: 1, column: 1 });
     });
@@ -477,7 +471,7 @@ describe('custom filters', () => {
     it('wrap its syntax error at the outer filter', () => {
       const filters = { nest: () => compile('\n{% if %}')({}) };
       const error = renderFailure('{{ x | nest }}', {}, { filters });
-      expect(error.message).toMatch(/^Filter "nest" threw an error at line 1/);
+      expect(error.message).toMatch(/^Filter "nest" failed at line 1/);
       expect(error.cause).toHaveProperty('name', 'LiquidSyntaxError');
     });
 
@@ -573,7 +567,7 @@ describe('custom filters', () => {
         }
       );
       expect(after.message).toMatch(
-        /^Filter "failThenThrow" threw an error at line 3, column 31/
+        /^Filter "failThenThrow" failed at line 3, column 31/
       );
     });
 

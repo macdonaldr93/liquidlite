@@ -58,9 +58,7 @@ function toLimit(name: keyof Limits, value: unknown): number {
   }
   if (name === 'depth') {
     if (!(Number.isInteger(value) && value >= 1 && value <= MAX_DEPTH)) {
-      throw new RangeError(
-        `Limit depth must be an integer from 1 to ${MAX_DEPTH}`
-      );
+      throw new RangeError(`Limit depth must be 1 to ${MAX_DEPTH}`);
     }
   } else if (!(value > 0 && (Number.isInteger(value) || value === Infinity))) {
     throw new RangeError(
@@ -76,9 +74,7 @@ function toLimits(value: unknown): Readonly<Limits> {
     throw new TypeError('Option limits must be a plain object');
   }
   if (hasUnknownKey(value, LIMITS)) {
-    throw new TypeError(
-      'Unknown limit; expected depth, iterations, length or work'
-    );
+    throw new TypeError('Unknown limit');
   }
   const limits = { ...DEFAULT_LIMITS };
   for (const name of LIMITS) {
@@ -95,18 +91,16 @@ const FILTER_NAME = /^[a-z_][\w-]*\??$/i;
 
 function toFilter(name: string, fn: unknown): Filter {
   if (typeof fn !== 'function') {
-    throw new TypeError('Option filters must hold only functions');
+    throw new TypeError('Option filters must be functions');
   }
   if (!FILTER_NAME.test(name)) {
-    throw new TypeError('Option filters must have names a template can call');
+    throw new TypeError('Invalid filter name');
   }
   if (name === 'contains') {
-    throw new TypeError("Filter names can't be contains; it is an operator");
+    throw new TypeError('Invalid filter name');
   }
   if (ESCAPING.includes(name)) {
-    throw new TypeError(
-      "Filters escape, escape_once, h and raw can't be overridden"
-    );
+    throw new TypeError("Can't override escaping filters");
   }
   return fn as Filter;
 }
@@ -139,7 +133,7 @@ export function toSettings(
   if (hasUnknownKey(options, OPTIONS)) {
     // Also what compile(template, variables) gets, hence the hint.
     throw new TypeError(
-      'Unknown option; expected escape, filters or limits. To pass variables, use render(template, variables) or compile(template)(variables)'
+      'Unknown option. To pass variables, use render(template, variables) or compile(template)(variables)'
     );
   }
   const escape = own(options, 'escape');

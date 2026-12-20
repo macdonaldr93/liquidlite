@@ -237,7 +237,7 @@ describe('guards', () => {
   it('point compile(template, variables) at render', () => {
     const variables = { name: 'Ryan' } as unknown as object;
     expect(typeError(() => compile('{{ name }}', variables)).message).toMatch(
-      /^Unknown option; .* use render\(template, variables\)/
+      /^Unknown option\. .* use render\(template, variables\)/
     );
   });
 });

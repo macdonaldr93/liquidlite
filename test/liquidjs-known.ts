@@ -323,7 +323,7 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'concat-non-array',
     description: 'liquidjs concatenates a value that is not an array',
     golden: 'array.concat-string',
-    matches: raisesOnly(/^Concat filter requires an array argument$/),
+    matches: raisesOnly(/^Filter "concat" needs an array$/),
   },
   {
     id: 'property-of-non-hash',
@@ -359,12 +359,12 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'round-places-range',
     description: 'liquidjs rounds to places that do not fit a C int',
     golden: 'math.round-places-too-big',
-    matches: raisesOnly(/^Decimal places must be/),
+    matches: raisesOnly(/^Decimal places out of range$/),
   },
   {
     id: 'sort-incompatible',
     description: 'liquidjs sorts values that Shopify cannot compare',
     golden: 'array.sort-property-mixed',
-    matches: raisesOnly(/^Can't sort values/),
+    matches: raisesOnly(/^Can't sort mixed types$/),
   },
 ];

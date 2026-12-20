@@ -110,11 +110,7 @@ export function lookup(
   } catch (cause) {
     throw isOwnError(cause)
       ? cause
-      : new LiquidRenderError(
-          'Looking up a variable threw an error',
-          position,
-          { cause }
-        );
+      : new LiquidRenderError('Lookup failed', position, { cause });
   }
 }
 
@@ -159,11 +155,7 @@ export function lookupPath<C>(
     } catch (cause) {
       throw isOwnError(cause)
         ? cause
-        : new LiquidRenderError(
-            'Looking up a variable threw an error',
-            position,
-            { cause }
-          );
+        : new LiquidRenderError('Lookup failed', position, { cause });
     }
   }
   return value;
@@ -239,7 +231,7 @@ export function loopItems(
   } catch (cause) {
     throw isOwnError(cause)
       ? cause
-      : new LiquidRenderError('Reading a collection threw an error', position, {
+      : new LiquidRenderError('Reading a collection failed', position, {
           cause,
         });
   }
@@ -309,10 +301,7 @@ export function itemsOf(input: unknown): unknown[] {
 
 function spreadItems(list: unknown[], items: unknown[], walk: Walk): void {
   if (!walkInto(walk, list)) {
-    throw new LiquidRenderError(
-      "Array contains itself and can't be flattened",
-      position
-    );
+    throw new LiquidRenderError('Array contains itself', position);
   }
   for (const element of list) {
     const item = resolve(element, list);

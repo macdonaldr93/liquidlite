@@ -1,9 +1,4 @@
-import {
-  describeSource,
-  isOwnError,
-  LiquidLimitError,
-  LiquidRenderError,
-} from './errors.ts';
+import { isOwnError, LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { isSafe, unwrapSafe } from './escape.ts';
 import type { CompareOp } from './expression.ts';
 import { addWork, meter, position } from './limits.ts';
@@ -114,7 +109,7 @@ function wrapHostErrors<A extends unknown[]>(fn: (...args: A) => boolean) {
     } catch (cause) {
       throw isOwnError(cause)
         ? cause
-        : new LiquidRenderError('Comparing values threw an error', position, {
+        : new LiquidRenderError('Comparison failed', position, {
             cause,
           });
     }
@@ -217,11 +212,7 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   } catch (cause) {
     throw isOwnError(cause)
       ? cause
-      : new LiquidRenderError(
-          `Comparison with ${describeSource(op)} threw an error`,
-          position,
-          { cause }
-        );
+      : new LiquidRenderError('Comparison failed', position, { cause });
   }
   if (meter.workSpent > meter.workCeiling) {
     throw new LiquidLimitError('work', meter.workLimit, position);
@@ -294,8 +285,5 @@ export function sortOrder(left: unknown, right: unknown, walk: Walk): number {
   if (order !== undefined) return order;
   if (isNil(left)) return 1;
   if (isNil(right)) return -1;
-  throw new LiquidRenderError(
-    "Can't sort values of incompatible types",
-    position
-  );
+  throw new LiquidRenderError("Can't sort mixed types", position);
 }

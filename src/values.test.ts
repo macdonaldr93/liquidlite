@@ -317,9 +317,7 @@ describe('lookup()', () => {
       expect(error.cause).toBe(boom);
       expect(error.line).toBe(3);
       expect(error.column).toBe(7);
-      expect(error.message).toBe(
-        'Looking up a variable threw an error at line 3, column 7'
-      );
+      expect(error.message).toBe('Lookup failed at line 3, column 7');
     }
   });
 
@@ -544,9 +542,7 @@ describe('compare()', () => {
     ]) {
       const error = renderError(fn);
       expect(error.cause).toBe(boom);
-      expect(error.message).toMatch(
-        /^Comparison with "(==|contains)" threw an error/
-      );
+      expect(error.message).toMatch(/^Comparison failed/);
     }
   });
 
@@ -651,7 +647,7 @@ describe('toOutput()', () => {
     const list: unknown[] = [1];
     list.push([list]);
     expect(renderError(() => toOutput(list)).message).toMatch(
-      /^Array contains itself and can't be printed/
+      /^Array contains itself/
     );
   });
 

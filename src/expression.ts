@@ -101,10 +101,9 @@ const COMMANDS = new Map<string, Command>(
 
 // Parser state lives in module variables: parsing is synchronous and never
 // re-enters itself, and plain functions minify far smaller than methods. The
-// markup being parsed is [offset, markupEnd) in template, and every position
-// is an offset into template.
+// markup being parsed ends at markupEnd in template, and every position is an
+// offset into template.
 let template = '';
-let offset = 0;
 let markupEnd = 0;
 // The current token: its type and [start, pos).
 let type = -1; // end
@@ -131,21 +130,16 @@ function char(at: number) {
   return at < markupEnd ? template.charCodeAt(at) : -1;
 }
 
-/** Ends every message, so an error quotes the markup it is about. */
-function inMarkup() {
-  return ` in ${describeSource(template.slice(offset, markupEnd))}`;
-}
-
 function found(): string {
   return type === -1 /* end */ ? 'the end' : describeSource(text());
 }
 
 function unexpected() {
-  return `Unexpected ${found()}${inMarkup()}`;
+  return `Unexpected ${found()}`;
 }
 
 function expected(what: string) {
-  return `Expected ${what} but found ${found()}${inMarkup()}`;
+  return `Expected ${what} but found ${found()}`;
 }
 
 /** Moves to the next token and returns its type. */
@@ -194,10 +188,7 @@ function lexNumber(): number {
 function lexString(): number {
   const close = template.indexOf(template[start], pos);
   if (close === -1 || close >= markupEnd) {
-    throw new LiquidSyntaxError(
-      `String ${describeSource(template.slice(start, markupEnd))} was not closed${inMarkup()}`,
-      lineColumn(template, start)
-    );
+    throw new LiquidSyntaxError('Unclosed string', lineColumn(template, start));
   }
   pos = close + 1;
   return -4; /* string */
@@ -254,7 +245,7 @@ function begin(
 ): void {
   template = within;
   locals = names;
-  pos = offset = from;
+  pos = from;
   markupEnd = to;
   depth = 0;
   type = -1; /* end */
@@ -294,7 +285,7 @@ function dynamic(expr: Expr): boolean {
 function enter(): void {
   if (++depth > 100) {
     throw new LiquidSyntaxError(
-      `Expression is nested too deeply${inMarkup()}`,
+      'Expression nested too deeply',
       lineColumn(template, start)
     );
   }
@@ -326,7 +317,7 @@ function expression(): Expr {
       break;
   }
   throw new LiquidSyntaxError(
-    expected('an expression'),
+    expected('expression'),
     lineColumn(template, start)
   );
 }
@@ -376,10 +367,7 @@ function bracketRoot(): string | Expr {
 /** The name after a dot, or the command it spells. */
 function dotKey(): Key {
   if (lex() !== -2 /* name */) {
-    throw new LiquidSyntaxError(
-      expected('a name'),
-      lineColumn(template, start)
-    );
+    throw new LiquidSyntaxError(expected('name'), lineColumn(template, start));
   }
   const name = text();
   lex();
@@ -429,7 +417,7 @@ function range(): Expr {
     // Names the first bound that isn't a number.
     const [at, end] = isIntegerBound(from) ? [toAt, toEnd] : [fromAt, fromEnd];
     throw new LiquidSyntaxError(
-      `Range bound ${describeSource(template.slice(at, end))} is not a number${inMarkup()}`,
+      `Range bound ${describeSource(template.slice(at, end))} is not a number`,
       lineColumn(template, at)
     );
   }
@@ -450,7 +438,7 @@ function filters(): FilterCall[] {
 function filterCall(): FilterCall {
   if (lex() !== -2 /* name */) {
     throw new LiquidSyntaxError(
-      expected('a filter name'),
+      expected('filter name'),
       lineColumn(template, start)
     );
   }
@@ -518,7 +506,7 @@ function target(): string {
   const name = text();
   if (type !== -2 /* name */ || name.endsWith('?')) {
     throw new LiquidSyntaxError(
-      expected('a variable name'),
+      expected('variable name'),
       lineColumn(template, start)
     );
   }
@@ -612,7 +600,7 @@ function offsetValue(): Expr | 'continue' {
 export const parseFor = /* @__PURE__ */ parser((): ForMarkup => {
   if (type !== -2 /* name */) {
     throw new LiquidSyntaxError(
-      expected('a variable name'),
+      expected('variable name'),
       lineColumn(template, start)
     );
   }

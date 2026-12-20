@@ -19,7 +19,7 @@ describe('number filters', () => {
     const infinity = `${'9'.repeat(400)}.0`;
     for (const filter of ['round', 'floor', 'ceil']) {
       expect(renderFailure(`{{ ${infinity} | ${filter} }}`).message).toBe(
-        "Infinity and NaN can't be rounded to an integer at line 1, column 1"
+        "Can't round Infinity or NaN at line 1, column 1"
       );
     }
   });

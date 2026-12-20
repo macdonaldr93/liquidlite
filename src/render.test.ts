@@ -700,9 +700,7 @@ describe('render()', () => {
         { a: 1.5 },
         { escape: false }
       );
-      expect(error.message).toBe(
-        'Range bounds must be integers at line 2, column 2'
-      );
+      expect(error.message).toBe('Non-integer range bound at line 2, column 2');
       renderFailure('{{ (1.5..a) }}', { a: 2 }, { escape: false });
       renderFailure('{{ (1..a) }}', { a: Symbol('a') }, { escape: false });
       renderFailure('{{ (1..a) }}', { a: NaN }, { escape: false });
@@ -964,11 +962,11 @@ describe('render()', () => {
 
   describe('filters', () => {
     it.each([
-      ['{{ x | append }}', 'given 0, expected 1'],
-      ['{{ x | append: 1, 2 }}', 'given 2, expected 1'],
-      ['{{ x | escape: 1 }}', 'given 1, expected 0'],
-      ['{{ x | escape: a: 1 }}', 'given 1, expected 0'],
-      ['{{ x | newline_to_br: 1 }}', 'given 1, expected 0'],
+      ['{{ x | append }}', 'takes 1 arguments, not 0'],
+      ['{{ x | append: 1, 2 }}', 'takes 1 arguments, not 2'],
+      ['{{ x | escape: 1 }}', 'takes 0 arguments, not 1'],
+      ['{{ x | escape: a: 1 }}', 'takes 0 arguments, not 1'],
+      ['{{ x | newline_to_br: 1 }}', 'takes 0 arguments, not 1'],
     ])(
       'rejects %s, with the wrong number of arguments, when rendered',
       (template, counts) => {
@@ -978,9 +976,8 @@ describe('render()', () => {
           { escape: false }
         );
         expect(error.message).toMatch(
-          /^Wrong number of arguments for filter "\w+" \(/
+          new RegExp(`^Filter "\\w+" ${counts} at `)
         );
-        expect(error.message).toContain(`(${counts})`);
         expect(error).toMatchObject({ line: 2, column: 9 });
         expect(run(`{% if false %}${template}{% endif %}ok`)).toBe('ok');
       }
@@ -988,7 +985,7 @@ describe('render()', () => {
 
     it('rejects arguments to newline_to_br with escaping on', () => {
       expect(renderFailure('{{ x | newline_to_br: 1 }}', {}).message).toMatch(
-        /^Wrong number of arguments for filter "newline_to_br" \(given 1, expected 0\)/
+        /^Filter "newline_to_br" takes 0 arguments, not 1/
       );
     });
 
@@ -999,7 +996,7 @@ describe('render()', () => {
         },
       };
       const error = renderFailure('{{ x | grow }}', {}, { filters });
-      expect(error.message).toMatch(/^Filter "grow" threw an error/);
+      expect(error.message).toMatch(/^Filter "grow" failed/);
       expect(error.cause).toBeInstanceOf(RangeError);
     });
 
@@ -1231,7 +1228,7 @@ describe('render()', () => {
         '{% if false %}\n  {% for x in a limit 2 %}{% endfor %}{% endif %}'
       );
       expect(error.message).toBe(
-        'Expected ":" but found "2" in "x in a limit 2" at line 2, column 23'
+        'Expected ":" but found "2" at line 2, column 23'
       );
     });
 
@@ -1240,13 +1237,11 @@ describe('render()', () => {
         a: [1],
         n: '1.5',
       });
-      expect(error.message).toBe(
-        'Limit must be an integer at line 1, column 4'
-      );
+      expect(error.message).toBe('Non-integer limit at line 1, column 4');
       expect(
         renderFailure('{% for x in a offset: 2.0 %}{% endfor %}', { a: [1] })
           .message
-      ).toMatch(/^Offset must be an integer/);
+      ).toMatch(/^Non-integer offset/);
     });
 
     it('takes big integers as limits and offsets', () => {

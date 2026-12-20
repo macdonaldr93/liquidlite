@@ -16,7 +16,7 @@ function rangeError(fn: () => unknown): RangeError {
 }
 
 const UNKNOWN_OPTION =
-  'Unknown option; expected escape, filters or limits. To pass variables, use render(template, variables) or compile(template)(variables)';
+  'Unknown option. To pass variables, use render(template, variables) or compile(template)(variables)';
 
 /** Runs `run` with `key` set on Object.prototype, as a polluted page would. */
 function polluted(key: string, value: unknown, run: () => void): void {
@@ -117,7 +117,7 @@ describe('limits', () => {
   it('rejects an unknown limit and a limits value that is not an object', () => {
     const unknown = { steps: 5 } as unknown as { depth: number };
     expect(typeError(() => toSettings({ limits: unknown })).message).toBe(
-      'Unknown limit; expected depth, iterations, length or work'
+      'Unknown limit'
     );
     const notObject = 5 as unknown as { depth: number };
     expect(typeError(() => toSettings({ limits: notObject })).message).toBe(
@@ -146,7 +146,7 @@ describe('filters', () => {
       typeof shout
     >;
     expect(typeError(() => toSettings({ filters })).message).toBe(
-      'Option filters must hold only functions'
+      'Option filters must be functions'
     );
   });
 
@@ -179,14 +179,14 @@ describe('filters', () => {
     (name) => {
       expect(
         typeError(() => toSettings({ filters: { [name]: shout } })).message
-      ).toBe('Option filters must have names a template can call');
+      ).toBe('Invalid filter name');
     }
   );
 
   it('reject contains, which reads as an operator', () => {
     expect(
       typeError(() => toSettings({ filters: { contains: shout } })).message
-    ).toBe("Filter names can't be contains; it is an operator");
+    ).toBe('Invalid filter name');
   });
 
   it.each(['constructor', '__proto__', 'toString'])(
@@ -215,9 +215,7 @@ describe('filters', () => {
     'can not override %s',
     (name) => {
       const error = typeError(() => toSettings({ filters: { [name]: shout } }));
-      expect(error.message).toBe(
-        "Filters escape, escape_once, h and raw can't be overridden"
-      );
+      expect(error.message).toBe("Can't override escaping filters");
     }
   );
 });

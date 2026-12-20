@@ -46,7 +46,7 @@ function asResult(value: Operand): unknown {
 
 const DIVIDED_BY_ZERO = 'Divided by 0';
 
-const NOT_FINITE = "Infinity and NaN can't be rounded to an integer";
+const NOT_FINITE = "Can't round Infinity or NaN";
 
 /** An operand's size in 64-bit words. */
 function words(value: Operand): number {
@@ -156,10 +156,7 @@ function placesOf(places: unknown): number {
   if (isNonFinite(value)) throw new LiquidRenderError(NOT_FINITE, position);
   const count = Math.trunc(asFloat(value));
   if (count < -MAX_PLACES || count >= MAX_PLACES) {
-    throw new LiquidRenderError(
-      `Decimal places must be from ${-MAX_PLACES} to ${MAX_PLACES - 1}`,
-      position
-    );
+    throw new LiquidRenderError('Decimal places out of range', position);
   }
   return count;
 }

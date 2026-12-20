@@ -216,7 +216,7 @@ export function arityMessage(
 ): string | undefined {
   if (given >= min && given <= max) return undefined;
   const expected = min === max ? `${min}` : `${min}..${max}`;
-  return `Wrong number of arguments for filter ${describeSource(name)} (given ${given}, expected ${expected})`;
+  return `Filter ${describeSource(name)} takes ${expected} arguments, not ${given}`;
 }
 
 /**
@@ -351,10 +351,7 @@ export function parse(
     else parseTag(token);
   }
   if (open) {
-    throw new LiquidSyntaxError(
-      `Tag "${open.name}" was never closed with {% end${open.name} %}`,
-      open
-    );
+    throw new LiquidSyntaxError(`Unclosed tag "${open.name}"`, open);
   }
   return root;
 }
@@ -636,35 +633,15 @@ function appendInterrupt({ name }: TagToken): void {
   if (open) open.blank = false;
 }
 
-/** The clauses a block still takes: a loop's else is its last. */
-function clausesLeft({ block, node }: OpenBlock): string[] {
-  return node.type === 'for' && node.else ? [] : [...block.clauses.keys()];
-}
-
-/**
- * Such as `{% when %}, {% else %} or {% endcase %}` for a misplaced clause,
- * or only the end tag for a mismatched end.
- */
-function expectedTags(block: OpenBlock, end: boolean): string {
-  const tags = [...(end ? [] : clausesLeft(block)), block.end].map(
-    (tag) => `{% ${tag} %}`
-  );
-  const last = tags.pop() ?? '';
-  return tags.length > 0 ? `${tags.join(', ')} or ${last}` : last;
-}
-
 /** Why the tag `name` can't stand here. */
 function badTagMessage(name: string): string {
   const tag = describeSource(name);
-  if (UNSUPPORTED.has(name)) return `Tag ${tag} is not supported`;
+  if (UNSUPPORTED.has(name)) return `Unsupported tag ${tag}`;
   const end = name.startsWith('end');
   if (!end && name !== 'else' && name !== 'elsif' && name !== 'when') {
     return `Unknown tag ${tag}`;
   }
-  const expected = open
-    ? `expected ${expectedTags(open, end)}`
-    : 'no block is open';
-  return `Unexpected tag ${tag}, ${expected}`;
+  return `Unexpected tag ${tag}`;
 }
 
 const BRANCHES = /* @__PURE__ */ table({ elsif: addBranch, else: addElse });

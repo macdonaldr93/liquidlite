@@ -379,18 +379,15 @@ describe('assign and capture', () => {
 
   describe('errors', () => {
     it.each([
-      ['{% assign %}', 'Expected a variable name but found the end in ""'],
-      ['{% assign a %}', 'Expected "=" but found the end in "a"'],
-      ['{% assign a? = 1 %}', 'Expected a variable name but found "a?"'],
-      ['{% capture %}{% endcapture %}', 'Expected a variable name'],
+      ['{% assign %}', 'Expected variable name but found the end'],
+      ['{% assign a %}', 'Expected "=" but found the end'],
+      ['{% assign a? = 1 %}', 'Expected variable name but found "a?"'],
+      ['{% capture %}{% endcapture %}', 'Expected variable name'],
       ['{% capture a b %}{% endcapture %}', 'Unexpected "b"'],
-      ['{% case %}{% endcase %}', 'Expected an expression'],
-      ['{% case 1 %}{% when %}{% endcase %}', 'Expected an expression'],
-      ['{% case 1 %}{% else x %}{% endcase %}', 'Unexpected "x" in "x"'],
-      [
-        '{% case 1 %}{% elsif true %}{% endcase %}',
-        'expected {% when %}, {% else %} or {% endcase %}',
-      ],
+      ['{% case %}{% endcase %}', 'Expected expression'],
+      ['{% case 1 %}{% when %}{% endcase %}', 'Expected expression'],
+      ['{% case 1 %}{% else x %}{% endcase %}', 'Unexpected "x"'],
+      ['{% case 1 %}{% elsif true %}{% endcase %}', 'Unexpected tag "elsif"'],
     ])('rejects %s', (template, message) => {
       expect(compileFailure(template).message).toContain(message);
     });

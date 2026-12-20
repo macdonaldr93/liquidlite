@@ -132,13 +132,13 @@ describe('parse()', () => {
 
     it('describes a count outside it', () => {
       expect(arityMessage('f', 1, 0, 0)).toBe(
-        'Wrong number of arguments for filter "f" (given 1, expected 0)'
+        'Filter "f" takes 0 arguments, not 1'
       );
       expect(arityMessage('f', 3, 1, 2)).toBe(
-        'Wrong number of arguments for filter "f" (given 3, expected 1..2)'
+        'Filter "f" takes 1..2 arguments, not 3'
       );
       expect(arityMessage('f', 0, 1, 2)).toBe(
-        'Wrong number of arguments for filter "f" (given 0, expected 1..2)'
+        'Filter "f" takes 1..2 arguments, not 0'
       );
     });
   });
@@ -290,7 +290,7 @@ describe('parse()', () => {
   describe('errors', () => {
     it('rejects an endif with no if', () => {
       expect(failure('a\n  {% endif %}')).toEqual({
-        message: 'Unexpected tag "endif", no block is open',
+        message: 'Unexpected tag "endif"',
         line: 2,
         column: 6,
       });
@@ -298,18 +298,16 @@ describe('parse()', () => {
 
     it('rejects else and elsif outside an if', () => {
       expect(failure('{% else %}')).toEqual({
-        message: 'Unexpected tag "else", no block is open',
+        message: 'Unexpected tag "else"',
         line: 1,
         column: 4,
       });
-      expect(failure('{%- elsif a %}').message).toBe(
-        'Unexpected tag "elsif", no block is open'
-      );
+      expect(failure('{%- elsif a %}').message).toBe('Unexpected tag "elsif"');
     });
 
     it('positions an unclosed block at its opening tag', () => {
       expect(failure('x\n{%\n  if a %}{% if b %}{% endif %}y')).toEqual({
-        message: 'Tag "if" was never closed with {% endif %}',
+        message: 'Unclosed tag "if"',
         line: 3,
         column: 3,
       });
@@ -317,7 +315,7 @@ describe('parse()', () => {
 
     it('names the innermost unclosed block', () => {
       expect(failure('{% if a %}{% unless b %}')).toEqual({
-        message: 'Tag "unless" was never closed with {% endunless %}',
+        message: 'Unclosed tag "unless"',
         line: 1,
         column: 14,
       });
@@ -325,15 +323,15 @@ describe('parse()', () => {
 
     it('rejects a mismatched end tag', () => {
       expect(failure('{% if a %}\n{% endunless %}')).toEqual({
-        message: 'Unexpected tag "endunless", expected {% endif %}',
+        message: 'Unexpected tag "endunless"',
         line: 2,
         column: 4,
       });
       expect(failure('{% unless a %}{% endif %}').message).toBe(
-        'Unexpected tag "endif", expected {% endunless %}'
+        'Unexpected tag "endif"'
       );
       expect(failure('{% if a %}{% endfoo %}{% endif %}').message).toBe(
-        'Unexpected tag "endfoo", expected {% endif %}'
+        'Unexpected tag "endfoo"'
       );
     });
 
@@ -387,7 +385,7 @@ describe('parse()', () => {
       'doc',
     ])('rejects the %s tag as not supported', (name) => {
       expect(failure(`{% if a %}\n {% ${name} x %}`)).toEqual({
-        message: `Tag "${name}" is not supported`,
+        message: `Unsupported tag "${name}"`,
         line: 2,
         column: 5,
       });
@@ -510,7 +508,7 @@ describe('parse()', () => {
       expect(
         failure('{% for x in a %}{% else %}{% else %}{% endfor %}')
       ).toEqual({
-        message: 'Unexpected tag "endfor", no block is open',
+        message: 'Unexpected tag "endfor"',
         line: 1,
         column: 40,
       });
@@ -518,19 +516,19 @@ describe('parse()', () => {
 
     it('rejects elsif and a mismatched end tag', () => {
       expect(failure('{% for x in a %}{% elsif b %}{% endfor %}').message).toBe(
-        'Unexpected tag "elsif", expected {% else %} or {% endfor %}'
+        'Unexpected tag "elsif"'
       );
       expect(failure('{% for x in a %}{% endif %}').message).toBe(
-        'Unexpected tag "endif", expected {% endfor %}'
+        'Unexpected tag "endif"'
       );
       expect(
         failure('{% for x in a %}{% else %}{% elsif b %}{% endfor %}').message
-      ).toBe('Unexpected tag "elsif", expected {% endfor %}');
+      ).toBe('Unexpected tag "elsif"');
     });
 
     it('positions an unclosed loop at its tag', () => {
       expect(failure('\n {% for x in a %}{% if b %}{% endif %}')).toEqual({
-        message: 'Tag "for" was never closed with {% endfor %}',
+        message: 'Unclosed tag "for"',
         line: 2,
         column: 5,
       });

@@ -215,7 +215,7 @@ function expand(
   return replacement.replace(REPLACEMENT_ESCAPE, (_, escape: string) => {
     if (escape === 'k<') {
       throw new LiquidRenderError(
-        'Replacement refers to a named group, but text patterns have none',
+        'Replacement refers to a named group',
         position
       );
     }

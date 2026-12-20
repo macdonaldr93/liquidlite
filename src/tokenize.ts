@@ -223,7 +223,7 @@ export function tokenize(template: string): Token[] {
       template.charCodeAt(end - 2) !== 0x7d /* } */
     ) {
       throw new LiquidSyntaxError(
-        `Output ${describeSource(template.slice(open))} was not closed with }}`,
+        'Unclosed output',
         lineColumn(template, open)
       );
     }
@@ -254,14 +254,13 @@ export function tokenize(template: string): Token[] {
   function readTag(open: number): number {
     const close = template.indexOf('%}', open + 2);
     if (close === -1) {
-      throw new LiquidSyntaxError(
-        `Tag ${describeSource(template.slice(open))} was not closed with %}`,
-        lineColumn(template, open)
-      );
+      throw new LiquidSyntaxError('Unclosed tag', lineColumn(template, open));
     }
     const start = nameStart(open);
     const end = nameEnd(start, true);
     if (end === start) {
+      // Quoted, unlike other messages: with a constant here, V8 compiles
+      // this function differently and cold compiles measured 3% slower.
       throw new LiquidSyntaxError(
         `Tag ${describeSource(template.slice(open, close + 2))} has no name`,
         lineColumn(template, open)
@@ -275,21 +274,20 @@ export function tokenize(template: string): Token[] {
     if (isName(start, end, 'raw')) return readRaw(start, end, markupEnd, close);
     if (isName(start, end, 'comment')) return readComment(start, close);
     if (end - start === 1 && template.charCodeAt(start) === 0x23 /* # */) {
-      return readInlineComment(open, start, markupEnd, close);
+      return readInlineComment(start, markupEnd, close);
     }
     pushTag(start, end, markupEnd);
     return close + 2;
   }
 
   function readInlineComment(
-    open: number,
     start: number,
     markupEnd: number,
     close: number
   ): number {
     if (!linesStartWithHash(start + 1, markupEnd)) {
       throw new LiquidSyntaxError(
-        `Inline comment ${describeSource(template.slice(open, close + 2))} has a line that does not start with #`,
+        'Inline comment line missing #',
         lineColumn(template, start)
       );
     }
@@ -323,7 +321,7 @@ export function tokenize(template: string): Token[] {
     const bodyEnd = skipRaw(close + 2);
     if (bodyEnd === -1) {
       throw new LiquidSyntaxError(
-        'Tag "raw" was never closed with {% endraw %}',
+        'Unclosed tag "raw"',
         lineColumn(template, start)
       );
     }
@@ -336,7 +334,7 @@ export function tokenize(template: string): Token[] {
     // A block left open inside the comment is reported as the comment.
     if (skipComment(close + 2) === -1) {
       throw new LiquidSyntaxError(
-        'Tag "comment" was never closed with {% endcomment %}',
+        'Unclosed tag "comment"',
         lineColumn(template, start)
       );
     }

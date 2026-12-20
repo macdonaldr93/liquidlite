@@ -237,7 +237,7 @@ function range({ from, to }: RangeExpr, context: Context): Range {
   const start = rangeBound(from, literal, context);
   const end = rangeBound(to, literal, context);
   if (start === undefined || end === undefined) {
-    throw new LiquidRenderError('Range bounds must be integers', position);
+    throw new LiquidRenderError('Non-integer range bound', position);
   }
   return new Range(start, end);
 }
@@ -318,7 +318,7 @@ function applyCustom(call: Call, input: unknown, context: Context): unknown {
     throw isLimitError(cause)
       ? cause
       : new LiquidRenderError(
-          `Filter ${describeSource(name)} threw an error`,
+          `Filter ${describeSource(name)} failed`,
           callAt(call),
           { cause }
         );
@@ -330,7 +330,7 @@ function applyCustom(call: Call, input: unknown, context: Context): unknown {
 function checkedResult(call: Call, result: unknown): unknown {
   if (isThenable(result)) {
     throw new LiquidRenderError(
-      `Filter ${describeSource(call.name)} returned a promise; filters must be synchronous`,
+      `Filter ${describeSource(call.name)} returned a promise`,
       callAt(call)
     );
   }
@@ -368,7 +368,7 @@ function filter(call: Call, input: unknown, context: Context): unknown {
     throw isOwnError(cause)
       ? cause
       : new LiquidRenderError(
-          `Filter ${describeSource(call.name)} threw an error`,
+          `Filter ${describeSource(call.name)} failed`,
           callAt(call),
           { cause }
         );
@@ -525,7 +525,7 @@ function store(
 /** A limit or offset: undefined for nil, else an integer. */
 function loopAttribute(
   expr: Expr | undefined,
-  name: 'Limit' | 'Offset',
+  name: 'limit' | 'offset',
   context: Context
 ): number | bigint | undefined {
   if (expr === undefined) return undefined;
@@ -533,7 +533,7 @@ function loopAttribute(
   if (value == null) return undefined;
   const whole = toInteger(value);
   if (whole === undefined) {
-    throw new LiquidRenderError(`${name} must be an integer`, position);
+    throw new LiquidRenderError(`Non-integer ${name}`, position);
   }
   return whole;
 }
@@ -542,14 +542,14 @@ function loopAttribute(
 function loopOffset(node: ForNode, context: Context): number | bigint {
   return node.offset === 'continue'
     ? (context.resumeAt[node.name] ?? 0)
-    : (loopAttribute(node.offset, 'Offset', context) ?? 0);
+    : (loopAttribute(node.offset, 'offset', context) ?? 0);
 }
 
 function renderFor(node: ForNode, context: Context): string {
   moveTo(node);
   const from = loopOffset(node, context);
   const collection = evaluate(node.collection, context);
-  const limit = loopAttribute(node.limit, 'Limit', context);
+  const limit = loopAttribute(node.limit, 'limit', context);
   // One more item than passes remain, so the pass past the limit throws.
   const items = loopItems(
     collection,

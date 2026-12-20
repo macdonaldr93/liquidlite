@@ -42,7 +42,7 @@ describe('safe()', () => {
 
   it('rejects anything but a string or TrustedHTML', () => {
     expect(() => safe(1 as unknown as string)).toThrow(
-      new TypeError('Value must be a string or TrustedHTML')
+      new TypeError('Expected a string or TrustedHTML')
     );
     expect(() => safe(safe('x') as unknown as string)).toThrow(TypeError);
   });

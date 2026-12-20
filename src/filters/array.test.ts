@@ -240,9 +240,7 @@ describe('sort()', () => {
       [{ a: 1 }, { a: 2 }],
       [1, NaN],
     ]) {
-      expect(() => sort(items)).toThrow(
-        "Can't sort values of incompatible types"
-      );
+      expect(() => sort(items)).toThrow("Can't sort mixed types");
     }
   });
 

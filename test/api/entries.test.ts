@@ -202,7 +202,7 @@ describe('a built-in passed in the filters option', () => {
     );
     expect(error).toBeInstanceOf(core.LiquidRenderError);
     expect((error as Error).message).toMatch(
-      /^Wrong number of arguments for filter "shout" \(given 1, expected 0\)/
+      /^Filter "shout" takes 0 arguments, not 1/
     );
   });
 

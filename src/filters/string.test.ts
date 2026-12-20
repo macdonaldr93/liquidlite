@@ -146,7 +146,7 @@ describe('replace filters', () => {
   it('reject a named group without quoting the replacement', () => {
     const error = renderFailure('{{ "a.b" | replace: ".", "\\k<secret>" }}');
     expect(error.message).toBe(
-      'Replacement refers to a named group, but text patterns have none at line 1, column 1'
+      'Replacement refers to a named group at line 1, column 1'
     );
   });
 

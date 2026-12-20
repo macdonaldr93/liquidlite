@@ -287,9 +287,7 @@ describe('tokenize()', () => {
       const error = syntaxError(template);
 
       expect(error.column).toBe(4);
-      expect(error.message).toContain(
-        'Tag "raw" was never closed with {% endraw %}'
-      );
+      expect(error.message).toContain('Unclosed tag "raw"');
     });
 
     it('throws for arguments', () => {
@@ -362,9 +360,7 @@ describe('tokenize()', () => {
       const error = syntaxError(template);
 
       expect(error.column).toBe(4);
-      expect(error.message).toContain(
-        'Tag "comment" was never closed with {% endcomment %}'
-      );
+      expect(error.message).toContain('Unclosed tag "comment"');
     });
   });
 
@@ -391,9 +387,7 @@ describe('tokenize()', () => {
       const error = syntaxError('{% # a\n b %}');
 
       expect(error.column).toBe(4);
-      expect(error.message).toContain(
-        'Inline comment "{% # a\\n b %}" has a line that does not start with #'
-      );
+      expect(error.message).toContain('Inline comment line missing #');
     });
   });
 
@@ -417,7 +411,7 @@ describe('tokenize()', () => {
       const error = syntaxError('a\n{% comment %}\n{% raw %}\n');
 
       expect(error.line).toBe(2);
-      expect(error.message).toContain('Tag "comment"');
+      expect(error.message).toContain('Unclosed tag "comment"');
     });
 
     it('reports the line of the tag name, not of the {%', () => {
@@ -427,9 +421,9 @@ describe('tokenize()', () => {
       expect(error.column).toBe(1);
     });
 
-    it('quotes the start of the unclosed source in the message', () => {
-      expect(syntaxError(`{{ ${'x'.repeat(100)}`).message).toContain(
-        `"{{ ${'x'.repeat(60)}…"`
+    it('names what was left unclosed', () => {
+      expect(syntaxError(`{{ ${'x'.repeat(100)}`).message).toBe(
+        'Unclosed output at line 1, column 1'
       );
     });
   });

@@ -83,10 +83,7 @@ export function stringify(
 
 function spreadArray(list: unknown[], walk: Walk, each?: Each): string {
   if (!walkInto(walk, list)) {
-    throw new LiquidRenderError(
-      "Array contains itself and can't be printed",
-      position
-    );
+    throw new LiquidRenderError('Array contains itself', position);
   }
   let text = '';
   for (const element of list) {
@@ -108,7 +105,7 @@ function print(value: unknown, flat: boolean, each?: Each): string {
   } catch (cause) {
     throw isOwnError(cause)
       ? cause
-      : new LiquidRenderError('Printing a value threw an error', position, {
+      : new LiquidRenderError('Printing failed', position, {
           cause,
         });
   }

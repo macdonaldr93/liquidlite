@@ -74,7 +74,7 @@ export function safe(html: string | TrustedHTML): SafeHtml {
   let text: string;
   if (typeof html === 'string') text = html;
   else if (isTrustedHtml(html)) text = String(html);
-  else throw new TypeError('Value must be a string or TrustedHTML');
+  else throw new TypeError('Expected a string or TrustedHTML');
   const value = new SafeHtml(text);
   // Frozen, so no filter given one can change the HTML it vouches for.
   made.add(Object.freeze(value));
