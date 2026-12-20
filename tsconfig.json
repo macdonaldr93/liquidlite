@@ -26,6 +26,10 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-    "paths": { "@bloombug/liquidlite": ["./src/index.ts"] }
+    "paths": {
+      "@bloombug/liquidlite": ["./src/index.ts"],
+      "@bloombug/liquidlite/core": ["./src/core.ts"],
+      "@bloombug/liquidlite/filters": ["./src/filters/entry.ts"]
+    }
   }
 }

@@ -1,13 +1,12 @@
 import fc from 'fast-check';
 import {
-  compile,
   LiquidError,
   LiquidLimitError,
-  render,
   safe,
   type Limits,
   type Options,
 } from '../src/index.ts';
+import { compile, render } from './engine.ts';
 import {
   chainCase,
   DATA_LT,

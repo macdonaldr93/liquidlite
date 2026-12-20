@@ -1,4 +1,7 @@
 import * as library from '@bloombug/liquidlite';
+import * as core from '@bloombug/liquidlite/core';
+import * as filters from '@bloombug/liquidlite/filters';
+import { all, strings, upcase, where } from '@bloombug/liquidlite/filters';
 import {
   compile,
   render,
@@ -180,5 +183,38 @@ describe('the other exports', () => {
     expectTypeOf(library.LiquidLimitError).constructorParameters.toEqualTypeOf<
       [limit: keyof Limits, max: number, at: At]
     >();
+  });
+});
+
+describe('the core and filters entries', () => {
+  it('give core the default entry’s API and types', () => {
+    expectTypeOf(core.compile).toEqualTypeOf(compile);
+    expectTypeOf(core.render).toEqualTypeOf(render);
+    expectTypeOf<core.Options>().toEqualTypeOf<Options>();
+    expectTypeOf<core.Template<Card>>().toEqualTypeOf<Template<Card>>();
+    expectTypeOf<core.SafeHtml>().toEqualTypeOf<SafeHtml>();
+    expectTypeOf<core.Filter>().toEqualTypeOf<Filter>();
+    expectTypeOf<core.Limits>().toEqualTypeOf<Limits>();
+  });
+
+  it('type each filter as a Filter, and the groups as readonly records', () => {
+    expectTypeOf(upcase).toEqualTypeOf<Filter>();
+    expectTypeOf(filters.default).toEqualTypeOf<Filter>();
+    expectTypeOf(strings.upcase).toEqualTypeOf<Filter>();
+    expectTypeOf(all.where).toEqualTypeOf<Filter>();
+    expectTypeOf(all).toExtend<Readonly<Record<string, Filter>>>();
+    // @ts-expect-error The groups are readonly.
+    strings.upcase = upcase;
+    // @ts-expect-error A group holds only its own filters.
+    expectTypeOf(strings.where).toEqualTypeOf<Filter>();
+  });
+
+  it('accept the groups, and filters picked from them, as options', () => {
+    expectTypeOf(core.render).toBeCallableWith('{{ x }}', {}, { filters: all });
+    expectTypeOf(core.render).toBeCallableWith(
+      '{{ x }}',
+      {},
+      { filters: { ...strings, where, shout: upcase } }
+    );
   });
 });

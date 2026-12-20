@@ -1,12 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { GoldenCase } from '../scripts/shopify/cases.mjs';
 import {
-  compile,
   LiquidLimitError,
   LiquidRenderError,
   LiquidSyntaxError,
   type Options,
 } from '../src/index.ts';
+import { compile } from './engine.ts';
 
 export { decodeValue } from '../scripts/shopify/cases.mjs';
 export type { GoldenCase } from '../scripts/shopify/cases.mjs';

@@ -2,6 +2,10 @@
   "extends": "../tsconfig.json",
   "include": ["types.test-d.ts"],
   "compilerOptions": {
-    "paths": { "@bloombug/liquidlite": ["../dist/index.d.ts"] }
+    "paths": {
+      "@bloombug/liquidlite": ["../dist/index.d.ts"],
+      "@bloombug/liquidlite/core": ["../dist/core.d.ts"],
+      "@bloombug/liquidlite/filters": ["../dist/filters.d.ts"]
+    }
   }
 }

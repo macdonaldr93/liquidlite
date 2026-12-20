@@ -24,10 +24,33 @@ const useDist = {
       : (builds.get(resolve(dirname(importer), source)) ?? null),
 };
 
+// `--mode core` reruns the golden and property suites through the core entry
+// with every filter passed in, which must give the same results.
+const engine = fileURLToPath(new URL('test/engine.ts', import.meta.url));
+const coreEngine = fileURLToPath(
+  new URL('test/engine-core.ts', import.meta.url)
+);
+
+const useCoreEngine = {
+  name: 'use-core-engine',
+  enforce: 'pre' as const,
+  resolveId: (source: string, importer?: string) =>
+    importer !== undefined && resolve(dirname(importer), source) === engine
+      ? coreEngine
+      : null,
+};
+
+const CORE_SUITES = ['test/shopify/golden.test.ts', 'test/properties.test.ts'];
+
+// Modes: dist, core, and dist-core for both.
 export default defineConfig(({ mode }) => ({
-  plugins: mode === 'dist' ? [useDist] : [],
+  plugins: [
+    ...(mode.includes('dist') ? [useDist] : []),
+    ...(mode.includes('core') ? [useCoreEngine] : []),
+  ],
   test: {
     globals: true,
+    ...(mode.includes('core') ? { include: CORE_SUITES } : {}),
     // Off by default so `npm test` stays fast; `npm run test:types` runs them.
     typecheck: { include: ['test/**/*.test-d.ts'] },
     coverage: {
