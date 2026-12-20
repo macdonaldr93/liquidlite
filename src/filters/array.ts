@@ -1,7 +1,7 @@
 import { equals, sortOrder } from '../compare.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { unwrapSafe } from '../escape.ts';
-import { addItems, limits, meter, position } from '../limits.ts';
+import { addItems, limits, meter, position, spend } from '../limits.ts';
 import { applyCommand, itemsOf, lookup } from '../lookup.ts';
 import { type Integer, narrow, WholeFloat } from '../numbers.ts';
 import { toText } from '../print.ts';
@@ -231,6 +231,9 @@ function firstSeen(): (key: unknown) => boolean {
       primitives.add(primitive);
       return true;
     }
+    // Unequal objects, such as class instances, can compare at no cost, so
+    // each comparison is paid for up front.
+    spend(objects.length);
     if (objects.some((kept) => equals(kept, key, walk))) return false;
     objects.push(key);
     return true;

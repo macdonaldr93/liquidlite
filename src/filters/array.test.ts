@@ -306,6 +306,29 @@ describe('uniq()', () => {
     expect(ratio).toBeLessThan(30);
   });
 
+  it('charges work for every pair of objects it compares', () => {
+    class Item {
+      id: number;
+      constructor(id: number) {
+        this.id = id;
+      }
+    }
+    const items = Array.from({ length: 2000 }, (_, i) => new Item(i));
+    const tags = Array.from({ length: 2000 }, (_, i) => ({
+      tags: Array<number>(i).fill(0),
+    }));
+    const limits = { work: 100_000 };
+    for (const [template, variables] of [
+      ['{{ items | uniq | size }}', { items }],
+      ['{{ items | uniq: "tags" | size }}', { items: tags }],
+    ] as const) {
+      const error = limitFailure(() =>
+        renderTemplate(template, variables, { limits })
+      );
+      expect(error.limit).toBe('work');
+    }
+  });
+
   it('caps the entries its comparisons of hashes visit', () => {
     const items = Array.from({ length: 100 }, (_, i) => ({ i }));
     withLength(10_000, () => {
