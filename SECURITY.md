@@ -26,8 +26,8 @@ Templates are treated as untrusted; the code that renders them is not.
   values or does too much work, with a `LiquidLimitError`. Raising a limit
   gives every template that much more room.
 - **Memory has no limit of its own.** The limits count characters, items and
-  work, not bytes. Lowering `length` caps every string, range and template,
-  and the array items filters make in one render. Lowering `work` caps the
+  work, not bytes. Lowering `length` caps every string and template, and the
+  array items filters make in one render. Lowering `work` caps the
   text a render can make in all. The limits don't count the variables you
   pass in, so size that data yourself. For a hard cap on memory, render in a
   child process started with `--max-old-space-size`: running out ends that
