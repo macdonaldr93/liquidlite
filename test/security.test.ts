@@ -129,7 +129,7 @@ describe('each limit', () => {
           }
         );
     }
-    expect(plus(100_000, 1_300_000)()).toMatch(/^1+2$/);
+    expect(plus(100_000, 2_500_000)()).toMatch(/^1+2$/);
     limitFailure(plus(100_000, 1_000_000));
     expect(limitFailure(plus(1_000_000, 100_000_000))).toMatchObject({
       limit: 'work',
@@ -253,6 +253,38 @@ describe('the work limit', () => {
       )
     );
     expect(error.limit).toBe('work');
+  });
+
+  function repeated(part: string, count: number, join = ' and ') {
+    return Array.from({ length: count }, () => part).join(join);
+  }
+  const digits = '9'.repeat(50_000);
+  const wideHash = wide();
+
+  // Each is one condition or output, which only a check between its operands
+  // can stop before the render ends.
+  it.each([
+    ['ranges', `{% if ${repeated('(s..s)', 20)} %}y{% endif %}`],
+    ['computed keys', `{{ a${repeated('[(s..s)]', 20, '')} }}`],
+    [
+      'keyword arguments',
+      `{{ 1 | default: 2${Array.from({ length: 20 }, (_, i) => `, k${i}: (s..s)`).join('')} }}`,
+    ],
+    ['sizes of text', `{% if ${repeated('t.size', 200)} %}y{% endif %}`],
+    ['sizes of a hash', `{% if ${repeated('h.size', 20)} %}y{% endif %}`],
+    ['blank tests', `{% if ${repeated('w == blank', 200)} %}y{% endif %}`],
+  ])('stops %s chained in one expression', (_, template) => {
+    const variables = {
+      s: digits,
+      t: 'é'.repeat(100_000),
+      w: ' '.repeat(100_000),
+      h: wideHash,
+      a: {},
+    };
+    const error = limitFailure(() =>
+      renderTemplate(template, variables, { limits: { work: 1_000_000 } })
+    );
+    expect(error).toMatchObject({ limit: 'work', max: 1_000_000 });
   });
 
   it('lets outputs spend exactly the limit', () => {

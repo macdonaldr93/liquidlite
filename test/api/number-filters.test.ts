@@ -30,12 +30,14 @@ describe('number filters', () => {
   it('charges subtracting big integers as adding them, not as multiplying', () => {
     const a = 2n ** 640n;
     const limits = { work: 200 };
-    expect(renderTemplate('{{ a | plus: a }}', { a }, { limits })).toBe(
-      String(2n * a)
-    );
-    expect(renderTemplate('{{ a | minus: a }}', { a }, { limits })).toBe('0');
+    // Assigned, so printing a long result costs nothing.
+    for (const op of ['plus', 'minus']) {
+      expect(
+        renderTemplate(`{% assign b = a | ${op}: a %}`, { a }, { limits })
+      ).toBe('');
+    }
     const error = limitFailure(() =>
-      renderTemplate('{{ a | times: a }}', { a }, { limits })
+      renderTemplate('{% assign b = a | times: a %}', { a }, { limits })
     );
     expect(error.limit).toBe('work');
   });

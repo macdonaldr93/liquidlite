@@ -1038,7 +1038,7 @@ describe('render()', () => {
         renderTemplate(
           '{{ x | append: x }}',
           { x: half },
-          { escape: false, limits: { length: Infinity } }
+          { escape: false, limits: { length: Infinity, work: Infinity } }
         )
       );
       expect(error.limit).toBe('length');
@@ -1078,6 +1078,58 @@ describe('render()', () => {
         Array(4).fill('LiquidLimitError')
       );
     }, 30_000);
+  });
+
+  describe('the work limit within one expression', () => {
+    // Its size reads 15,625 units of work and checks none of them.
+    const huge = 1n << 1_000_000n;
+    const limits = { work: 10_000 };
+
+    /** Variables whose `spy` records each read. */
+    function spied() {
+      const reads: string[] = [];
+      const variables = {
+        n: huge,
+        a: {},
+        get spy() {
+          reads.push('spy');
+          return 1;
+        },
+      };
+      return { reads, variables };
+    }
+
+    it.each([
+      ['each operand of and', '{% if n.size and spy %}{% endif %}'],
+      ['each operand of or', '{% if false or n.size or spy %}{% endif %}'],
+      ['each computed key', '{{ a[n.size][spy] }}'],
+      ['each filter argument', '{{ "a" | slice: n.size, spy }}'],
+      ['each keyword argument', '{{ 1 | default: 2, k: n.size, j: spy }}'],
+      ['a predicate comparison', '{% if n.size == blank or spy %}{% endif %}'],
+    ])('checks after %s', (_, template) => {
+      const { reads, variables } = spied();
+      const error = limitFailure(() =>
+        renderTemplate(template, variables, { limits })
+      );
+      expect(error).toMatchObject({ limit: 'work', max: 10_000 });
+      expect(reads).toEqual([]);
+    });
+
+    it.each([
+      ['an output', '{{ n.size | f }}'],
+      ['an assign', '{% assign x = n.size | f %}'],
+      ['a custom filter argument', '{{ 1 | f: n.size, spy }}'],
+    ])("checks %s's expression before a filter runs", (_, template) => {
+      const { reads, variables } = spied();
+      function f() {
+        reads.push('f');
+      }
+      const error = limitFailure(() =>
+        renderTemplate(template, variables, { limits, filters: { f } })
+      );
+      expect(error).toMatchObject({ limit: 'work', max: 10_000 });
+      expect(reads).toEqual([]);
+    });
   });
 
   describe('ranges', () => {

@@ -1,12 +1,7 @@
-import {
-  describeSource,
-  isOwnError,
-  LiquidLimitError,
-  LiquidRenderError,
-} from './errors.ts';
+import { describeSource, isOwnError, LiquidRenderError } from './errors.ts';
 import { isSafe, unwrapSafe } from './escape.ts';
 import type { CompareOp } from './expression.ts';
-import { addWork, meter, position } from './limits.ts';
+import { meter, position, spend } from './limits.ts';
 import { stringify } from './print.ts';
 import {
   descend,
@@ -98,11 +93,16 @@ function empty(value: unknown): boolean {
   );
 }
 
+function spaceOnly(text: string): boolean {
+  spend(text.length);
+  return !/[^ \t\n\v\f\r]/.test(text);
+}
+
 function blank(value: unknown): boolean {
   return (
     isNil(value) ||
     value === false ||
-    (typeof value === 'string' ? !/[^ \t\n\v\f\r]/.test(value) : empty(value))
+    (typeof value === 'string' ? spaceOnly(value) : empty(value))
   );
 }
 
@@ -146,12 +146,7 @@ function compareValues(op: CompareOp, left: unknown, right: unknown): boolean {
 function contains(left: unknown, right: unknown): boolean {
   if (!truthy(left) || !truthy(right)) return false;
   // Checked first, so a sparse array of billions fails before it is scanned.
-  if (
-    (typeof left === 'string' || Array.isArray(left)) &&
-    addWork(left.length)
-  ) {
-    throw new LiquidLimitError('work', meter.workLimit, position);
-  }
+  if (typeof left === 'string' || Array.isArray(left)) spend(left.length);
   if (typeof left === 'string') return left.includes(stringify(right, false));
   if (Array.isArray(left)) {
     const walk = newWalk();
@@ -223,9 +218,7 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
           { cause }
         );
   }
-  if (meter.workSpent > meter.workCeiling) {
-    throw new LiquidLimitError('work', meter.workLimit, position);
-  }
+  spend(0);
   return result;
 }
 

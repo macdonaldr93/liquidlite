@@ -1,4 +1,4 @@
-import { meter } from './limits.ts';
+import { meter, spend } from './limits.ts';
 
 /** A safe integer number, or a BigInt, so large values keep their digits. */
 export type Integer = number | bigint;
@@ -56,11 +56,12 @@ export function numberText(value: number): string {
 }
 
 /**
- * Charges for turning `count` digits into a BigInt or back. Both slow
- * faster than the digits grow, so long numbers cost more than their length.
+ * Charges for turning `count` digits into a BigInt or back, before it starts.
+ * Both slow faster than the digits grow, so long numbers cost more than their
+ * length.
  */
 function chargeDigits(count: number): void {
-  meter.workSpent += count > 1000 ? count + count ** 2 / 10_000 : count;
+  spend(count > 1000 ? count + count ** 2 / 10_000 : count);
 }
 
 /** A BigInt's decimal text, charged for, as it is slow to build. */

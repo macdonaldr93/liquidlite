@@ -10,12 +10,12 @@ import { escapeHtml, isSafe, safe, unwrapSafe } from './escape.ts';
 import type { Expr, Key } from './expression.ts';
 import {
   addItems,
-  addWork,
   hasTooManyDigits,
   isTooLong,
   limits,
   meter,
   position,
+  spend,
   withLimits,
 } from './limits.ts';
 import { type Items, lookupPath, loopItems, toPlainJs } from './lookup.ts';
@@ -181,6 +181,7 @@ function evaluateLogic(expr: LogicExpr, context: Context): unknown {
   let node: Expr = expr;
   while (node.kind === 'logic') {
     const result = truthy(evaluate(node.left, context));
+    spend(0);
     if (result === (node.op === 'or')) return result;
     node = node.right;
   }
@@ -200,6 +201,8 @@ function evaluateCompare(
         ? right
         : undefined;
   if (predicate === undefined) return compare(op, a, b);
+  // compare() checks the work its operands spent; this path skips it.
+  spend(0);
   // A string contains the empty text that empty and blank stand for.
   if (op === 'contains') return predicate === right && typeof a === 'string';
   if (op !== '==' && op !== '!=') return false;
@@ -360,7 +363,7 @@ function filter(call: Call, input: unknown, context: Context): unknown {
     }
     const readCost = textCost(input);
     const madeCost = Array.isArray(value) ? value.length : textCost(value);
-    if (addWork(1 + readCost + madeCost)) {
+    if ((meter.workSpent += 1 + readCost + madeCost) > meter.workCeiling) {
       throw new LiquidLimitError('work', meter.workLimit, filterAt(call));
     }
     return result;
@@ -394,7 +397,7 @@ function apply(
 
 /** An argument's text is read too, so it costs its length. */
 export function chargeRead(value: unknown): unknown {
-  meter.workSpent += textCost(value);
+  spend(textCost(value));
   return value;
 }
 
@@ -455,10 +458,9 @@ function renderNodes(nodes: Node[], context: Context): string {
 /** The value of an output or assign: its expression through its filters. */
 function filtered(node: OutputNode | AssignNode, context: Context): unknown {
   moveTo(node);
-  if (++meter.workSpent > meter.workCeiling) {
-    throw new LiquidLimitError('work', meter.workLimit, position);
-  }
   let value = evaluate(node.expr, context);
+  // Checked after the expression, whose reads only add to the work.
+  spend(1);
   for (const call of node.filters) value = filter(call, value, context);
   return value;
 }
@@ -492,10 +494,9 @@ function renderBranches(node: IfNode | CaseNode, context: Context): string {
   for (const branch of node.branches) {
     if (branch.test) {
       moveTo(branch);
-      if (++meter.workSpent > meter.workCeiling) {
-        throw new LiquidLimitError('work', meter.workLimit, position);
-      }
-      if (truthy(evaluate(branch.test, context)) === branch.negate) continue;
+      const passed = truthy(evaluate(branch.test, context));
+      spend(1);
+      if (passed === branch.negate) continue;
       matched = true;
     } else if (matched) {
       continue;
@@ -561,9 +562,7 @@ function renderFor(node: ForNode, context: Context): string {
     meter.passCeiling - meter.passes + 1
   );
   // Reading the bounds and items costs, as can the passes of loops before.
-  if (meter.workSpent > meter.workCeiling) {
-    throw new LiquidLimitError('work', meter.workLimit, node);
-  }
+  spend(0);
   // A range too long for a float has Infinity items, which no BigInt holds.
   const count = Math.min(items.length, Number.MAX_VALUE);
   context.resumeAt[node.name] = calculate(from, count, '+');

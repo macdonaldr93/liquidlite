@@ -1,7 +1,7 @@
 import { isOwnError, LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { isSafe, unwrapSafe } from './escape.ts';
 import type { Command, Expr, Key } from './expression.ts';
-import { addItems, limits, meter, position } from './limits.ts';
+import { addItems, limits, meter, position, spend } from './limits.ts';
 import { bitLength, WholeFloat } from './numbers.ts';
 import { codePoints, isPair } from './text.ts';
 import {
@@ -71,7 +71,10 @@ export function applyCommand(object: unknown, key: CommandName): unknown {
 }
 
 function textCommand(text: string, key: CommandName): string | number {
-  if (key === 'size') return codePoints(text);
+  if (key === 'size') {
+    spend(text.length);
+    return codePoints(text);
+  }
   return key === 'first'
     ? text.slice(0, isPair(text, 0) ? 2 : 1)
     : text.slice(isPair(text, text.length - 2) ? -2 : -1);
@@ -170,9 +173,12 @@ function lookupKey<C>(
   context: C
 ): unknown {
   if (isRoot || typeof key === 'number') return lookup(value, key);
-  return 'command' in (key as object)
-    ? lookup(value, (key as Command).command, true)
-    : lookup(value, evaluate(key as Expr, context));
+  if ('command' in (key as object)) {
+    return lookup(value, (key as Command).command, true);
+  }
+  const name = evaluate(key as Expr, context);
+  spend(0);
+  return lookup(value, name);
 }
 
 function mapEntry(value: unknown, key: string): unknown {

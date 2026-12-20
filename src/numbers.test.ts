@@ -1,4 +1,7 @@
+import { limitFailure } from '../test/helpers.ts';
+import { DEFAULT_LIMITS, withLimits } from './limits.ts';
 import {
+  bigText,
   calculate,
   Decimal,
   decimalMath,
@@ -273,5 +276,22 @@ describe('calculate()', () => {
     expect(calculate(-(10n ** 20n) - 1n, 10n ** 20n, '%')).toBe(
       10n ** 20n - 1n
     );
+  });
+});
+
+describe('the work limit on long digits', () => {
+  const digits = '9'.repeat(2000);
+
+  it.each([
+    ['leadingInteger()', () => leadingInteger(digits)],
+    ['toInteger()', () => toInteger(digits)],
+    ['toNumber() on a decimal', () => toNumber(`${digits}.5`)],
+    ['bigText()', () => bigText(BigInt(digits))],
+  ])('stops %s before it converts them', (_, convert: () => unknown) => {
+    // 2,000 digits cost 2,400 units, more than the whole limit.
+    const error = limitFailure(() =>
+      withLimits({ ...DEFAULT_LIMITS, work: 2000 }, convert, true)
+    );
+    expect(error).toMatchObject({ limit: 'work', max: 2000 });
   });
 });

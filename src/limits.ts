@@ -1,3 +1,4 @@
+import { LiquidLimitError } from './errors.ts';
 import { hasMoreDigits } from './numbers.ts';
 
 /**
@@ -43,9 +44,10 @@ export interface Limits {
  * renders stop. A render started inside another keeps adding to the same
  * counts, so it can't spend more than the outer one has left.
  *
- * Reads and comparisons only add to `workSpent`, which stays cheap; the next
- * output, branch, pass, filter call or comparison checks it. Until then the
- * work is held back by the length limit, which caps any one operation.
+ * Most reads only add to `workSpent`, which stays cheap; the next operand,
+ * key, argument, filter call, output, branch or pass checks it. Until then
+ * the work is held back by the length limit, which caps any one read. Steps
+ * that can take far longer, such as reading long digits, check as they charge.
  */
 export const meter = {
   workSpent: 0,
@@ -98,9 +100,11 @@ export function addItems(count: number): boolean {
   return (itemUsage.items += count) > limits.length;
 }
 
-/** Adds `cost` to the work spent, giving whether it passes the work limit. */
-export function addWork(cost: number): boolean {
-  return (meter.workSpent += cost) > meter.workCeiling;
+/** Adds `cost` to the work spent, throwing once it passes the work limit. */
+export function spend(cost: number): void {
+  if ((meter.workSpent += cost) > meter.workCeiling) {
+    throw new LiquidLimitError('work', meter.workLimit, position);
+  }
 }
 
 /**

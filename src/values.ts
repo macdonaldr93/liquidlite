@@ -1,5 +1,5 @@
 import { LiquidLimitError } from './errors.ts';
-import { limits, meter, position } from './limits.ts';
+import { limits, meter, position, spend } from './limits.ts';
 import { bigText, numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
@@ -64,7 +64,8 @@ export function isHash(value: unknown): value is object {
  */
 export function hashKeys(hash: object): unknown[] {
   const keys = hash instanceof Map ? [...hash.keys()] : Object.keys(hash);
-  meter.workSpent += hash instanceof Map ? keys.length : keys.length * 12;
+  // Checked at once, as listing can't be priced before it is done.
+  spend(hash instanceof Map ? keys.length : keys.length * 12);
   return keys;
 }
 

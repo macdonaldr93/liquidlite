@@ -6,6 +6,7 @@ import {
   hasTooManyDigits,
   position,
   swapLimits,
+  withLimits,
 } from './limits.ts';
 import { lookup, loopItems } from './lookup.ts';
 import { toOutput, toText } from './print.ts';
@@ -614,6 +615,25 @@ describe('isEmpty() and isBlank()', () => {
         expect(renderError(() => fn(value)).cause).toBeInstanceOf(Error);
       }
     }
+  });
+});
+
+describe('the work limit on reads that take time in their size', () => {
+  const wide = Object.fromEntries(
+    Array.from({ length: 1000 }, (_, i) => [`k${i}`, i])
+  );
+
+  it.each([
+    ['the size of text', () => lookup('é'.repeat(5000), 'size', true)],
+    ['the size of a hash', () => lookup(wide, 'size', true)],
+    ['the first pair of a hash', () => lookup(wide, 'first', true)],
+    ['whether text is blank', () => isBlank(' '.repeat(5000))],
+    ['whether a hash is empty', () => isEmpty(wide)],
+  ])('stops at %s', (_, read) => {
+    const error = limitFailure(() =>
+      withLimits({ ...DEFAULT_LIMITS, work: 4000 }, read, true)
+    );
+    expect(error).toMatchObject({ limit: 'work', max: 4000 });
   });
 });
 

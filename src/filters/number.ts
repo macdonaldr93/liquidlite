@@ -13,8 +13,8 @@ import {
   type Integer,
   type Operator,
 } from '../numbers.ts';
-import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
-import { addWork, meter, position } from '../limits.ts';
+import { LiquidRenderError } from '../errors.ts';
+import { meter, position, spend } from '../limits.ts';
 
 type Operand = ReturnType<typeof toNumber>;
 
@@ -73,9 +73,7 @@ function arithmetic(input: unknown, operand: unknown, op: Operator): unknown {
   const a = toNumber(input);
   const b = toNumber(operand);
   // Checked first, so one huge product fails before it is worked out.
-  if (addWork(mathCost(a, b, op))) {
-    throw new LiquidLimitError('work', meter.workLimit, position);
-  }
+  spend(mathCost(a, b, op));
   if (op === '%' && isZero(b)) {
     throw new LiquidRenderError(DIVIDED_BY_ZERO, position);
   }
