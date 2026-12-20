@@ -221,7 +221,7 @@ describe('hostile data', () => {
 });
 
 describe('sort()', () => {
-  it('keeps items that tie in their order', () => {
+  it('keeps tied items in input order, as a deliberately stable sort', () => {
     const items = Array.from({ length: 20 }, (_, i) => ({ k: i % 2, i }));
     const evens = Array.from({ length: 10 }, (_, i) => i * 2);
     const odds = evens.map((i) => i + 1);

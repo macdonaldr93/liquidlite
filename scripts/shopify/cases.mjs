@@ -41,6 +41,7 @@ const DEVIATIONS = new Set([
   'invalid-utf8',
   'uniq-by-value',
   'subnormal-rounding',
+  'stable-sort',
 ]);
 
 /** @type {Record<string, (value: unknown) => boolean>} */
