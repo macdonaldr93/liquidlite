@@ -8,7 +8,7 @@ v2 rewrites the library as a Liquid engine whose output matches Shopify's, check
 
 ### Added
 
-- `render(template, variables, options)` renders in one call and keeps the 256 most recently used templates compiled, so rendering the same source again doesn't parse it again.
+- `render(template, variables, options)` renders in one call and keeps up to 256 templates compiled, so rendering the same source again doesn't parse it again. When the cache is full, it empties and fills again.
 - Tags: `if`, `elsif`, `else`, `unless`, `case` and `when`, `for` with `else`, `limit`, `offset`, `reversed`, ranges, `forloop`, `break` and `continue`, `assign`, `capture`, `comment`, `raw` and inline `#` comments. Tags that aren't supported, such as `render` and `include`, throw a `LiquidSyntaxError`.
 - Operators: `and`, `or`, `contains`, and comparisons against `nil`, `empty` and `blank`.
 - Whitespace control with `{{-`, `-}}`, `{%-` and `-%}`.
@@ -20,13 +20,16 @@ v2 rewrites the library as a Liquid engine whose output matches Shopify's, check
 - Resource limits through the `limits` option: `depth`, `iterations`, `length` and `work`, each with a default.
 - `compile<V>()` and `render<V>()` check variables against `V`, and the variables can be left out only when every key of `V` is optional.
 - ESM and CommonJS builds with their own type declarations, and no runtime dependencies.
+- `@bloombug/liquidlite/core`, the same API with only `escape`, `escape_once`, `h` and `raw` built in: 11.4 kB minified and brotlied, against 16.3 kB for the default import.
+- `@bloombug/liquidlite/filters`, with every other filter under its Liquid name (`default` as `defaultTo`), and the groups `strings`, `arrays`, `math` and `all`. A filter from it passed in `filters` works as a built-in, under any name.
+- Under `/core`, the error for an unknown filter says the built-in filters are imported from `@bloombug/liquidlite/filters`.
 
 ### Changed
 
 - `compile(template, variables)` returned a string; it now takes `(template, options)` and returns a function that renders the template. Use `render(template, variables)` for the 1.x behaviour.
 - Output is HTML-escaped by default. Pass `{ escape: false }` for the 1.x behaviour, or wrap trusted HTML in `safe()`.
 - Requires Node 22.12 or later, up from 12.
-- The package uses `exports`, with `dist/index.js` for ESM and `dist/index.cjs` for CommonJS, so only `@bloombug/liquidlite` and `@bloombug/liquidlite/package.json` can be imported.
+- The package uses `exports`, with `dist/index.js` for ESM and `dist/index.cjs` for CommonJS, so only `@bloombug/liquidlite`, `@bloombug/liquidlite/core`, `@bloombug/liquidlite/filters` and `@bloombug/liquidlite/package.json` can be imported.
 
 ### Removed
 

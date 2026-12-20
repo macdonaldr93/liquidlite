@@ -299,5 +299,6 @@ try {
 An error thrown by a render started inside a filter is wrapped the same way,
 with the inner error as `cause`. <!-- verify -->
 
-Error messages quote the part of the template that failed, cut to a short
-length. <!-- verify -->
+A template's error messages are short. They say what failed, quote the tag,
+filter or token at fault when there is one, cut to a short length, and end
+with its line and column. <!-- verify -->

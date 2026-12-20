@@ -36,6 +36,20 @@ Calls per second, higher is better. Apple M5 Pro, macOS 27.0.1, Node
 v24.20.0, liquidjs 10.31.0, Handlebars 4.7.10, measured on 2026-12-19. Every
 timed row escapes HTML.
 
+## Bundle size
+
+Minified and brotlied, measured by `npm run size` with
+[size-limit](https://github.com/ai/size-limit), which fails CI if an entry
+grows past its cap.
+
+| Import                                    | Size    |
+| ----------------------------------------- | ------- |
+| `@bloombug/liquidlite`, ESM               | 16.3 kB |
+| `@bloombug/liquidlite`, CommonJS          | 16.8 kB |
+| `@bloombug/liquidlite/core`               | 11.4 kB |
+| `/core` with `upcase`, `truncate`, `join` | 12.2 kB |
+| `/core` with `strings`                    | 14.1 kB |
+
 ## Method
 
 - **What ships.** `npm run bench` builds first and loads liquidlite from

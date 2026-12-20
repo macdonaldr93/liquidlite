@@ -37,6 +37,10 @@ print the same, but a few things change:
 | A function prints its source              | It's called, and its result prints                                   |
 | Node 12+, `dist/liquidlite.js`            | Node 22.12+; import the package by name, ESM or CommonJS             |
 
+`@bloombug/liquidlite/core` is new, a smaller import with filters opt-in
+(see [Smaller bundles](../README.md#smaller-bundles)); the default import is
+unchanged.
+
 ## `compile()` and `render()`
 
 In 1.4.1, `compile(template, variables)` returned the page. In 2.0,

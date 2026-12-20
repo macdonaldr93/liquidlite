@@ -36,8 +36,8 @@ TypeScript types. Upgrading from 1.x? Read the
 ## Quick start
 
 `render()` takes a template and its variables and returns a string. It keeps
-the 256 most recently used templates compiled, so calling it again with the
-same template doesn't parse it again.
+up to 256 templates compiled, so calling it again with the same template
+doesn't parse it again. When the cache is full, it empties and fills again.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -136,6 +136,68 @@ Filters must be synchronous. Keep the filters object in a constant: `render()`
 caches templates per filters object, so a new object on every call parses the
 template every time.
 
+## Smaller bundles
+
+`@bloombug/liquidlite/core` is the same engine with only `escape`,
+`escape_once`, `h` and `raw` built in. Import the other filters you use from
+`@bloombug/liquidlite/filters` and pass them in `filters`. A bundler leaves
+out the rest.
+
+```js
+import { render } from '@bloombug/liquidlite/core';
+import { truncate, upcase } from '@bloombug/liquidlite/filters';
+
+const filters = { truncate, upcase };
+const title = 'summer sale';
+
+render('{{ title | upcase | truncate: 8 }}', { title }, { filters }); // => 'SUMME...'
+```
+
+Each filter is exported under its Liquid name, except `default`, which is
+`defaultTo` because `default` is a reserved word in JavaScript. The groups
+follow Shopify's docs: `strings` (with `default`), `arrays` (with `size`,
+`first` and `last`) and `math`. `all` holds every filter, so
+`{ filters: all }` gives what the default import has built in. See
+[Filters](./docs/FILTERS.md) for which group holds each one.
+
+```js
+import { render } from '@bloombug/liquidlite/core';
+import { all, defaultTo, strings, where } from '@bloombug/liquidlite/filters';
+
+const shop = { ...strings, where };
+const greeting = { default: defaultTo };
+
+render('{{ name | default: "guest" | upcase }}', {}, { filters: shop }); // => 'GUEST'
+render('Hi {{ name | default: "guest" }}', {}, { filters: greeting }); // => 'Hi guest'
+render('{{ 7 | divided_by: 2 }}', {}, { filters: all }); // => '3'
+```
+
+Build the filters object once and pass the same one every time, as with
+custom filters. `{ ...strings, where }` written inside the call is a new
+object on every call, so every call parses the template again.
+
+Under `/core`, a filter you didn't pass is unknown, and its error says where
+the built-in filters are:
+
+```js
+import { compile } from '@bloombug/liquidlite/core';
+
+try {
+  compile('{{ title | upcase }}');
+} catch (error) {
+  error.message; // => 'Unknown filter "upcase"; built-in filters are imported from @bloombug/liquidlite/filters at line 1, column 12'
+}
+```
+
+Sizes, minified and brotlied, from `npm run size`:
+
+| Import                                    | Size    |
+| ----------------------------------------- | ------- |
+| `@bloombug/liquidlite`                    | 16.3 kB |
+| `@bloombug/liquidlite/core`               | 11.4 kB |
+| `/core` with `upcase`, `truncate`, `join` | 12.2 kB |
+| `/core` with `strings`                    | 14.1 kB |
+
 ## Limits
 
 Templates can come from people you don't trust. Liquid can't run code, but a
@@ -208,6 +270,8 @@ Filters: `abs`, `append`, `at_least`, `at_most`, `base64_decode`,
 `truncate`, `truncatewords`, `uniq`, `upcase`, `url_decode`, `url_encode` and
 `where`.
 
+[Filters](./docs/FILTERS.md) lists each filter with its group and import.
+
 `render`, `include`, `{% liquid %}`, `echo`, `cycle`, `tablerow`, the `date`
 filter and a few others aren't supported yet, and throw
 `LiquidSyntaxError`. See [Compatibility](./docs/COMPATIBILITY.md).
@@ -215,6 +279,7 @@ filter and a few others aren't supported yet, and throw
 ## Docs
 
 - [Upgrading from 1.x](./docs/MIGRATING-v2.md)
+- [Filters](./docs/FILTERS.md): every filter, with its group and import
 - [Compatibility](./docs/COMPATIBILITY.md): what matches Shopify's Liquid,
   what doesn't, and behaviours worth knowing
 - [Performance](./docs/PERFORMANCE.md): benchmarks against liquidjs,
