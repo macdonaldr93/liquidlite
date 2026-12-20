@@ -125,6 +125,13 @@ describe('property access', () => {
     ).toBe('0,1');
   });
 
+  it('selects from text only by substring or index', () => {
+    for (const property of ['true', 'nil']) {
+      const error = renderFailure(`{{ s | map: ${property} }}`, { s: ['ab'] });
+      expect(error.message).toMatch(/^Can't select that property/);
+    }
+  });
+
   it('carries no data in its error', () => {
     const error = renderFailure('{{ n | map: "<secret>" }}', { n: [1] });
     expect(error.message).not.toContain('secret');

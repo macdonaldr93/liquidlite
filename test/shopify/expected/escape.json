@@ -32,6 +32,9 @@
   "escape.once-entities": {
     "output": "&amp; &lt; &#123; &amp;#x27; &amp; &lt; &gt; &quot; &#39; &nbsp;x &AMP; &amp;a1; &amp;#; &amp;#12a; &amp;&amp;"
   },
+  "escape.once-bare-ampersand": {
+    "output": "Tom &amp; Jerry|&amp;#ab;|a &amp; ;"
+  },
   "escape.once-non-strings": {
     "output": "|5|[&quot;&lt;&quot;, 1]|"
   },

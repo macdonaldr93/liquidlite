@@ -59,6 +59,9 @@
       "output": "[a b c　d\u0000e f g]|[]|[]|[5]|nil|empty"
     }
   },
+  "string.nil-stays-nil": {
+    "output": "abcde"
+  },
   "string.strip-newlines": {
     "output": "abc\rd\re\r||5",
     "escape": {
@@ -173,6 +176,12 @@
       "output": "a[\\`\\&#39;\\0\\\\]b|ab"
     }
   },
+  "string.replace-last-overlapping": {
+    "output": "#ba|aabaaba#|abac#|#ab",
+    "escape": {
+      "output": "#ba|aabaaba#|abac#|#ab"
+    }
+  },
   "string.replace-named-group": {
     "error": "IndexError",
     "escape": {
@@ -279,6 +288,12 @@
     "output": "e|ell|ll|h||o|||||o",
     "escape": {
       "output": "e|ell|ll|h||o|||||o"
+    }
+  },
+  "string.slice-before-start": {
+    "output": "||0",
+    "escape": {
+      "output": "||0"
     }
   },
   "string.slice-huge": {

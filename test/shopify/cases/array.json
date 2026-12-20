@@ -836,6 +836,20 @@
     }
   },
   {
+    "id": "array.map-strings-odd-property",
+    "template": "{{ s | map: true }}",
+    "variables": {
+      "s": ["ab"]
+    }
+  },
+  {
+    "id": "array.map-strings-nil-property",
+    "template": "{{ s | map: nil }}",
+    "variables": {
+      "s": ["ab"]
+    }
+  },
+  {
     "id": "array.map-inputs",
     "template": "{{ h | map: \"k\" | join }}|{{ nil | map: \"a\" | size }}|{{ \"abc\" | map: \"b\" | join }}|{{ (1..3) | map: 0 | join: \",\" }}|{{ (4..6) | map: 2 | join: \",\" }}|{{ n | map: \"a\" | join: \",\" }}",
     "variables": {

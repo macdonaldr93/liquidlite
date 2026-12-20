@@ -5,6 +5,7 @@ import {
   renderTemplate,
   thrown,
 } from '../../test/helpers.ts';
+import fc from 'fast-check';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { LiquidLimitError } from '../errors.ts';
@@ -179,6 +180,23 @@ describe('replace filters', () => {
           : `${text.slice(0, at)}-${text.slice(at + pattern.length)}`
       );
     }
+  });
+
+  it('replace the last match wherever lastIndexOf finds it', () => {
+    function ab(maxLength: number) {
+      return fc.string({ unit: fc.constantFrom('a', 'b'), maxLength });
+    }
+    fc.assert(
+      fc.property(ab(16), ab(6), (text, pattern) => {
+        const at = text.lastIndexOf(pattern);
+        expect(replaceLast(text, pattern, '-')).toBe(
+          at === -1
+            ? text
+            : `${text.slice(0, at)}-${text.slice(at + pattern.length)}`
+        );
+      }),
+      { numRuns: 2000 }
+    );
   });
 
   it('find the last match in linear time, however long the pattern', () => {

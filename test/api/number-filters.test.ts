@@ -15,13 +15,29 @@ describe('number filters', () => {
     );
   });
 
-  it('refuses to round Infinity or NaN to an integer', () => {
+  it('refuses to round Infinity or NaN, or to Infinity places', () => {
     const infinity = `${'9'.repeat(400)}.0`;
     for (const filter of ['round', 'floor', 'ceil']) {
       expect(renderFailure(`{{ ${infinity} | ${filter} }}`).message).toBe(
         "Can't round Infinity or NaN at line 1, column 1"
       );
     }
+    expect(renderFailure(`{{ 1.5 | round: ${infinity} }}`).message).toBe(
+      "Can't round Infinity or NaN at line 1, column 1"
+    );
+  });
+
+  it('charges subtracting big integers as adding them, not as multiplying', () => {
+    const a = 2n ** 640n;
+    const limits = { work: 200 };
+    expect(renderTemplate('{{ a | plus: a }}', { a }, { limits })).toBe(
+      String(2n * a)
+    );
+    expect(renderTemplate('{{ a | minus: a }}', { a }, { limits })).toBe('0');
+    const error = limitFailure(() =>
+      renderTemplate('{{ a | times: a }}', { a }, { limits })
+    );
+    expect(error.limit).toBe('work');
   });
 
   it('counts the digits of a BigInt result toward the length limit', () => {

@@ -401,6 +401,18 @@
       "output": "a,,|a,b,|b,b,|,,|😀|bc"
     }
   },
+  "array.map-strings-odd-property": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
+  "array.map-strings-nil-property": {
+    "error": "Liquid::ArgumentError",
+    "escape": {
+      "error": "Liquid::ArgumentError"
+    }
+  },
   "array.map-inputs": {
     "output": "1|0|b|1,0,1|1,1,1|1,2",
     "escape": {

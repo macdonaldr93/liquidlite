@@ -68,6 +68,10 @@
     }
   },
   {
+    "id": "escape.once-bare-ampersand",
+    "template": "{{ \"Tom & Jerry\" | escape_once }}|{{ \"&#ab;\" | escape_once }}|{{ \"a & ;\" | escape_once }}"
+  },
+  {
     "id": "escape.once-non-strings",
     "template": "{{ nil | escape_once }}|{{ 5 | escape_once }}|{{ a | escape_once }}|",
     "variables": {
