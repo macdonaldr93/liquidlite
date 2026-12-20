@@ -4,6 +4,7 @@ import {
   LiquidError,
   LiquidRenderError,
   render,
+  safe,
   type Options,
 } from '../src/index.ts';
 import { bestTime, limitFailure, renderTemplate, thrown } from './helpers.ts';
@@ -252,6 +253,37 @@ describe('the work limit', () => {
       )
     );
     expect(error.limit).toBe('work');
+  });
+
+  it('lets outputs spend exactly the limit', () => {
+    const limits = { work: 3 };
+    const outputs = '{{ nil }}'.repeat(3);
+    expect(renderTemplate(outputs, {}, { limits })).toBe('');
+    const error = limitFailure(() =>
+      renderTemplate(`${outputs}{{ nil }}`, {}, { limits })
+    );
+    expect(error).toMatchObject({ limit: 'work', column: 28 });
+  });
+
+  it('lets a loop start with the limit exactly spent', () => {
+    const template = '{{ nil }}{% for i in a %}{% endfor %}';
+    expect(renderTemplate(template, { a: [] }, { limits: { work: 1 } })).toBe(
+      ''
+    );
+  });
+
+  it("charges a safe argument's text as it charges plain text", () => {
+    const template = '{{ a | replace: s, "x" }}';
+    for (const s of ['b'.repeat(100), safe('b'.repeat(100))]) {
+      const variables = { a: 'a', s };
+      expect(
+        renderTemplate(template, variables, { limits: { work: 105 } })
+      ).toBe('a');
+      const error = limitFailure(() =>
+        renderTemplate(template, variables, { limits: { work: 104 } })
+      );
+      expect(error.limit).toBe('work');
+    }
   });
 
   it('checks contains on a sparse array before scanning it', () => {

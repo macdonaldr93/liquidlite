@@ -86,6 +86,20 @@ describe('safe()', () => {
     });
   });
 
+  it.each([
+    ['undefined', undefined],
+    ['without isHTML', {}],
+  ])('rejects objects when trustedTypes is %s', (_, trustedTypes) => {
+    vi.stubGlobal('trustedTypes', trustedTypes);
+    try {
+      expect(() => safe({ toString: () => '<b>' } as never)).toThrow(
+        new TypeError('Expected a string or TrustedHTML')
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('ignores a trustedTypes planted on Object.prototype', () => {
     Object.defineProperty(Object.prototype, 'trustedTypes', {
       value: { isHTML: () => true },

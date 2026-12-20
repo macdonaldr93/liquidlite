@@ -38,6 +38,12 @@
       "output": "|zero"
     }
   },
+  "lookup.integer-root": {
+    "output": "|",
+    "escape": {
+      "output": "|"
+    }
+  },
   "lookup.number-size": {
     "output": "8||9||",
     "escape": {

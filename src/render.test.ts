@@ -413,6 +413,14 @@ describe('render()', () => {
       expect(() => run(template, variables)).toThrow(LiquidLimitError);
     });
 
+    it('stops an assign that stores a value longer than the limit', () => {
+      swapLimits({ ...DEFAULT_LIMITS, length: 50 });
+      const template = '{% assign s = a %}';
+      expect(run(template, { a: 'x'.repeat(50) })).toBe('');
+      const error = limitFailure(() => run(template, { a: 'x'.repeat(51) }));
+      expect(error).toMatchObject({ limit: 'length', max: 50 });
+    });
+
     it('counts text toward the length', () => {
       swapLimits({ ...DEFAULT_LIMITS, length: 10 });
       expect(() => run('123456789{{ a }}', { a: 'xx' })).toThrow(

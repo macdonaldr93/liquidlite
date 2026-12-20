@@ -845,6 +845,20 @@ describe('the length limit on inspected strings', () => {
   });
 });
 
+describe('the length limit on walks', () => {
+  afterEach(() => {
+    swapLimits(DEFAULT_LIMITS);
+  });
+
+  it('reads as many items as the limit, and no more', () => {
+    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
+    expect(equals([1, 2, 3, 4], [1, 2, 3, 4])).toBe(true);
+    expect(() => equals([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toThrow(
+      LiquidLimitError
+    );
+  });
+});
+
 describe('Range', () => {
   it('prints as its bounds, alone or inside other values', () => {
     expect(toOutput(new Range(1, 3))).toBe('1..3');

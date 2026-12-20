@@ -281,6 +281,13 @@ describe('custom filters', () => {
   });
 
   describe('results', () => {
+    it('of nil print nothing', () => {
+      const filters = { none: () => null, missing: () => undefined };
+      expect(
+        renderTemplate('[{{ 1 | none }}|{{ 1 | missing }}]', {}, { filters })
+      ).toBe('[|]');
+    });
+
     it('are escaped unless they come from safe()', () => {
       const filters = { tag: () => '<b>', html: () => safe('<i>') };
       expect(

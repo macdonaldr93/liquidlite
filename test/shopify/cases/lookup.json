@@ -63,6 +63,14 @@
     }
   },
   {
+    "id": "lookup.integer-root",
+    "template": "{{ [1] }}|{{ [k] }}",
+    "variables": {
+      "1": "one",
+      "k": 1
+    }
+  },
+  {
     "id": "lookup.number-size",
     "template": "{{ n.size }}|{{ f.size }}|{{ b.size }}|{{ n.first }}|{{ n.last }}",
     "variables": {
