@@ -361,24 +361,16 @@ describe('comparisons of large or shared data', () => {
     ).toBe('2|1');
   });
 
-  // Comparing these copies pair by pair would take minutes, so a few
-  // seconds on a slow runner with coverage is still a clear pass.
-  it(
-    'stop comparing distinct copies of shared data quickly',
-    { timeout: 30_000 },
-    () => {
-      const items = [{ k: dag(30) }, { k: dag(30) }];
-      for (const template of [
-        '{{ items | sort: "k" }}',
-        '{{ items | uniq }}',
-      ]) {
-        const start = performance.now();
-        const error = limitFailure(() => run(template, { items }));
-        expect(performance.now() - start).toBeLessThan(10_000);
-        expect(error.limit).toBe('length');
-      }
+  // Comparing these copies pair by pair would take minutes.
+  it('stop comparing distinct copies of shared data quickly', () => {
+    const items = [{ k: dag(30) }, { k: dag(30) }];
+    for (const template of ['{{ items | sort: "k" }}', '{{ items | uniq }}']) {
+      const start = performance.now();
+      const error = limitFailure(() => run(template, { items }));
+      expect(performance.now() - start).toBeLessThan(10_000);
+      expect(error.limit).toBe('length');
     }
-  );
+  });
 });
 
 describe('join()', () => {

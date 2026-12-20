@@ -12,8 +12,6 @@ import {
 import { KNOWN, type Mismatch, type Outcome } from './liquidjs-known.ts';
 
 const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
-/** Generated cases take several times longer on CI, under coverage. */
-const SLOW = { timeout: 60_000 };
 
 // As close to Shopify as liquidjs goes. Missing variables print nothing, as
 // in Shopify. Strict filters stay off because liquidjs lacks Shopify's
@@ -153,7 +151,7 @@ function goldenCases() {
 }
 
 describe('liquidjs', () => {
-  it('renders as we do, but for the known differences', SLOW, () => {
+  it('renders as we do, but for the known differences', () => {
     fc.assert(
       fc.property(liquidCase(), (testCase) => {
         if (!differs(testCase)) return;
@@ -167,22 +165,18 @@ describe('liquidjs', () => {
     );
   });
 
-  it(
-    'escapes each output as liquidjs does where both agree unescaped',
-    SLOW,
-    () => {
-      fc.assert(
-        fc.property(liquidCase(), (testCase) => {
-          if (!escapingDiffers(testCase)) return;
-          const minimal = shrinkCase(testCase, escapingDiffers);
-          expect.fail(
-            describeMismatch(renderBothEscaping(minimal) ?? renderBoth(minimal))
-          );
-        }),
-        { seed, numRuns: 2000 }
-      );
-    }
-  );
+  it('escapes each output as liquidjs does where both agree unescaped', () => {
+    fc.assert(
+      fc.property(liquidCase(), (testCase) => {
+        if (!escapingDiffers(testCase)) return;
+        const minimal = shrinkCase(testCase, escapingDiffers);
+        expect.fail(
+          describeMismatch(renderBothEscaping(minimal) ?? renderBoth(minimal))
+        );
+      }),
+      { seed, numRuns: 2000 }
+    );
+  });
 });
 
 describe.each(KNOWN)('known difference $id', (known) => {

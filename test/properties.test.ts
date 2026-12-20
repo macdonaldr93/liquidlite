@@ -21,8 +21,6 @@ const seed = Number(process.env.FUZZ_SEED ?? 20_261_219);
 function runs(numRuns: number) {
   return { seed, numRuns };
 }
-/** Generated cases take several times longer on CI, under coverage. */
-const SLOW = { timeout: 60_000 };
 
 type Outcome = { output: string } | { error: unknown };
 
@@ -166,7 +164,7 @@ function withSafeStrings(variables: Record<string, unknown>) {
 }
 
 describe('escaping', () => {
-  it('never prints a < from data unescaped', SLOW, () => {
+  it('never prints a < from data unescaped', () => {
     fc.assert(
       fc.property(liquidCase(), (testCase) => {
         fc.pre(!passesDataAfterEscaping(testCase.template));
@@ -179,7 +177,7 @@ describe('escaping', () => {
     );
   });
 
-  it('prints what escaping each output prints with escaping off', SLOW, () => {
+  it('prints what escaping each output prints with escaping off', () => {
     fc.assert(
       fc.property(fc.oneof(liquidCase(), chainCase()), (testCase) => {
         const { template } = testCase;
@@ -196,7 +194,7 @@ describe('escaping', () => {
     );
   });
 
-  it('prints safe data as no escaping prints raw data', SLOW, () => {
+  it('prints safe data as no escaping prints raw data', () => {
     fc.assert(
       fc.property(liquidCase(), (testCase) => {
         fc.pre(vouchesFor(testCase.template));
@@ -215,7 +213,7 @@ describe('escaping', () => {
 });
 
 describe('repeatability', () => {
-  it('gives the same outcome when a template is compiled twice', SLOW, () => {
+  it('gives the same outcome when a template is compiled twice', () => {
     fc.assert(
       fc.property(liquidCase(), escaping, (testCase, options) => {
         const first = renderCase(testCase, options);
@@ -226,29 +224,25 @@ describe('repeatability', () => {
     );
   });
 
-  it(
-    'gives the same outcome when a compiled template renders twice',
-    SLOW,
-    () => {
-      fc.assert(
-        fc.property(liquidCase(), escaping, (testCase, options) => {
-          const compiled = outcomeOf(() => {
-            compile(testCase.template, options);
-            return '';
-          });
-          fc.pre('output' in compiled);
-          const template = compile(testCase.template, options);
-          const variables = variablesOf(testCase);
-          const first = outcomeOf(() => template(variables));
-          const second = outcomeOf(() => template(variables));
-          expect(describeOutcome(second)).toBe(describeOutcome(first));
-        }),
-        runs(800)
-      );
-    }
-  );
+  it('gives the same outcome when a compiled template renders twice', () => {
+    fc.assert(
+      fc.property(liquidCase(), escaping, (testCase, options) => {
+        const compiled = outcomeOf(() => {
+          compile(testCase.template, options);
+          return '';
+        });
+        fc.pre('output' in compiled);
+        const template = compile(testCase.template, options);
+        const variables = variablesOf(testCase);
+        const first = outcomeOf(() => template(variables));
+        const second = outcomeOf(() => template(variables));
+        expect(describeOutcome(second)).toBe(describeOutcome(first));
+      }),
+      runs(800)
+    );
+  });
 
-  it('gives what compile gives when render caches the template', SLOW, () => {
+  it('gives what compile gives when render caches the template', () => {
     fc.assert(
       fc.property(liquidCase(), escaping, (testCase, options) => {
         const variables = variablesOf(testCase);
@@ -265,21 +259,17 @@ describe('repeatability', () => {
 });
 
 describe('error classes', () => {
-  it(
-    'throws only LiquidError subclasses for any template and data',
-    SLOW,
-    () => {
-      fc.assert(
-        fc.property(liquidCase(), escaping, (testCase, options) => {
-          const outcome = renderCase(testCase, options);
-          if (!('error' in outcome)) return;
-          expect(outcome.error).toBeInstanceOf(LiquidError);
-          expect(outcome.error).not.toHaveProperty('name', 'LiquidError');
-        }),
-        runs(1500)
-      );
-    }
-  );
+  it('throws only LiquidError subclasses for any template and data', () => {
+    fc.assert(
+      fc.property(liquidCase(), escaping, (testCase, options) => {
+        const outcome = renderCase(testCase, options);
+        if (!('error' in outcome)) return;
+        expect(outcome.error).toBeInstanceOf(LiquidError);
+        expect(outcome.error).not.toHaveProperty('name', 'LiquidError');
+      }),
+      runs(1500)
+    );
+  });
 
   const notAString = fc.anything().filter((value) => typeof value !== 'string');
   const notVariables = fc.oneof(
@@ -368,7 +358,7 @@ describe('limits', () => {
   // Huge ranges, so loops would run far past any limit.
   const heavyCase = liquidCase({ maxRange: 1_000_000 });
 
-  it('finishes as it would have, or stops at a limit', SLOW, () => {
+  it('finishes as it would have, or stops at a limit', () => {
     fc.assert(
       fc.property(heavyCase, smaller, escaping, (testCase, limits, options) => {
         const expected = renderCase(testCase, {

@@ -9,9 +9,6 @@ import {
 } from '../src/index.ts';
 import { bestTime, limitFailure, renderTemplate, thrown } from './helpers.ts';
 
-/** A test that takes a second here can take five on CI, under coverage. */
-const SLOW = { timeout: 60_000 };
-
 /** `[a, a]` nested `levels` deep: 2^levels paths through few arrays. */
 function dag(levels: number): unknown[] {
   let list: unknown[] = [1];
@@ -77,21 +74,17 @@ describe('each limit', () => {
     expect(error).toMatchObject({ limit: 'work', line: 2, column: 5 });
   });
 
-  it(
-    'stops comparing data that shares arrays, which prints nothing',
-    SLOW,
-    () => {
-      const error = limitFailure(() =>
-        renderTemplate(
-          '{% for i in (1..100000) %}\n {% if a == b %}{% endif %}{% endfor %}',
-          { a: dag(20), b: dag(20) },
-          // Lower than the default only to keep the test quick.
-          { limits: { work: 10_000_000 } }
-        )
-      );
-      expect(error).toMatchObject({ limit: 'work', line: 2, column: 5 });
-    }
-  );
+  it('stops comparing data that shares arrays, which prints nothing', () => {
+    const error = limitFailure(() =>
+      renderTemplate(
+        '{% for i in (1..100000) %}\n {% if a == b %}{% endif %}{% endfor %}',
+        { a: dag(20), b: dag(20) },
+        // Lower than the default only to keep the test quick.
+        { limits: { work: 10_000_000 } }
+      )
+    );
+    expect(error).toMatchObject({ limit: 'work', line: 2, column: 5 });
+  });
 
   it('charges each when a case tests', () => {
     // A million units would cover every pass if the whens cost nothing.

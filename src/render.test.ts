@@ -669,6 +669,23 @@ describe('render()', () => {
   });
 
   describe('errors', () => {
+    it('wraps a host error thrown while printing, keeping it as the cause', () => {
+      const boom = new Error('boom');
+      const x = {
+        get a() {
+          throw boom;
+        },
+      };
+      const error = renderFailure('\n {{ x }}', { x });
+      expect(error).toBeInstanceOf(LiquidRenderError);
+      expect(error).toMatchObject({
+        message: 'Printing failed at line 2, column 2',
+        line: 2,
+        column: 2,
+      });
+      expect(error.cause).toBe(boom);
+    });
+
     it('positions an error at the branch that raised it', () => {
       const error = renderFailure(
         "{% if false %}\n{% elsif 1 < 'a' %}{% endif %}",
@@ -1077,7 +1094,7 @@ describe('render()', () => {
       expect(result.stdout.trim().split('\n')).toEqual(
         Array(4).fill('LiquidLimitError')
       );
-    }, 30_000);
+    });
   });
 
   describe('the work limit within one expression', () => {

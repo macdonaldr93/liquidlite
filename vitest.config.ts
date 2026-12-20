@@ -50,6 +50,8 @@ export default defineConfig(({ mode }) => ({
   ],
   test: {
     globals: true,
+    // Heavy tests take a few seconds on a slow CI runner under coverage.
+    testTimeout: 30_000,
     ...(mode.includes('core') ? { include: CORE_SUITES } : {}),
     // Off by default so `npm test` stays fast; `npm run test:types` runs them.
     typecheck: { include: ['test/**/*.test-d.ts'] },
