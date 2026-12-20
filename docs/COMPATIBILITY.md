@@ -85,6 +85,9 @@ brackets, and tested to print what's described here.
   into U+FFFD, because a JavaScript string holds text, not bytes.
 - **`uniq` compares numbers by value** (`uniq-by-value`). `uniq` compares
   items as `==` does, so `1` and `1.0` are one item. The gem keeps both.
+- **Tiny decimals round correctly** (`subnormal-rounding`). A decimal
+  smaller than about 2.2e-308 becomes the nearest float. The gem can round
+  some of them to the float next to it.
 
 ```js
 import { compile, render } from '@bloombug/liquidlite';

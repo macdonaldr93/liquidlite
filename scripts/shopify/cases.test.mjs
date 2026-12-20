@@ -70,7 +70,7 @@ describe('parseCaseFile()', () => {
         .slice(0, section.indexOf('\n## '))
         .matchAll(/^- \*\*.+?\*\*\s+\(`([a-z\d-]+)`\)/gm),
     ].map(([, name]) => name);
-    expect(named).toHaveLength(7);
+    expect(named).toHaveLength(8);
     /** @param {unknown} deviation */
     function parseWith(deviation) {
       const testCase = { id: 'a.x', template: '', note: 'n', deviation };

@@ -40,6 +40,7 @@ const DEVIATIONS = new Set([
   'huge-indexes',
   'invalid-utf8',
   'uniq-by-value',
+  'subnormal-rounding',
 ]);
 
 /** @type {Record<string, (value: unknown) => boolean>} */

@@ -161,6 +161,9 @@
       "output": "9007199254740993|9007199254740992"
     }
   },
+  "math.subnormal-rounding": {
+    "output": "1.0e-323"
+  },
   "math.non-finite": {
     "output": "Infinity|Infinity|Infinity|NaN|Infinity|NaN|5.0|NaN|NaN|Infinity|Infinity"
   },
