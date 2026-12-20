@@ -259,13 +259,13 @@ try {
 }
 ```
 
-Mistakes in calling code throw native errors instead: `TypeError` for a
-template that isn't a string, variables or options that aren't an object, an
-unknown option, a filter that isn't a function or has a name no template can
-call, a filter named `escape`, `escape_once`, `h` or `raw`, a built-in filter
-from another copy of the library, and `safe()` given anything but a string or
-`TrustedHTML`. `RangeError` is for a limit out of range: `depth` is 1 to
-1,000, and the others are positive integers or `Infinity`.
+Mistakes in calling code throw native errors instead. `TypeError` is for a
+template that isn't a string, variables or options that aren't an object, or
+an unknown option. It's also for a filter that isn't a function, has a name
+no template can call, is named `escape`, `escape_once`, `h` or `raw`, or is a
+built-in from another copy of the library, and for `safe()` given anything
+but a string or `TrustedHTML`. `RangeError` is for a limit out of range:
+`depth` is 1 to 1,000, and the others are positive integers or `Infinity`.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -301,6 +301,13 @@ Filters: `abs`, `append`, `at_least`, `at_most`, `base64_decode`,
 `render`, `include`, `{% liquid %}`, `echo`, `cycle`, `tablerow`, the `date`
 filter and a few others aren't supported, and throw
 `LiquidSyntaxError`. See [Compatibility](./docs/COMPATIBILITY.md).
+
+## Performance
+
+A compiled template renders 3.7–6.1× as fast as liquidjs's `renderSync()` on
+four sample pages, on an Apple M5 Pro with Node 24. See
+[Performance](./docs/PERFORMANCE.md) for every page, how it compares with
+Handlebars and Shopify's gem, and how to rerun the benchmarks.
 
 ## Docs
 

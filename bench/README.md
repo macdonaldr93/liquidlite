@@ -108,8 +108,8 @@ in the template.
 Version 1.4.1 took time that grew with the square of the template's size for
 some shapes of template. These rows keep those shapes, at the largest size
 1.4.1 was measured at, so a change that brings the problem back shows up.
-Nesting stops at 100 levels, the default depth limit.
-Both rows parse on every call, as 1.4.1 did. The cases are:
+Nesting stops at 100 levels, the default depth limit. Both engines parse on
+every call, as 1.4.1 did. The cases are:
 
 - 10,000 lines of `<p>Hello {{ name }} and {{ obj.a.b }}!</p>`, no tags;
 - the same lines inside a true `if`;

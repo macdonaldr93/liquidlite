@@ -6,7 +6,11 @@
     "liquid",
     "shopify",
     "template",
-    "html"
+    "template-engine",
+    "html",
+    "escape",
+    "typescript",
+    "javascript"
   ],
   "homepage": "https://github.com/macdonaldr93/liquidlite#readme",
   "bugs": "https://github.com/macdonaldr93/liquidlite/issues",
