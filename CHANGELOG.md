@@ -77,7 +77,8 @@ published.
   `Template`, `Options`, `Filter` and `Limits`. `Filter` rejects async filters
   and filters whose return type is `unknown`.
 - `LiquidSyntaxError`, `LiquidRenderError` and `LiquidLimitError`, all extending
-  `LiquidError`, with the line and column of the tag or output at fault.
+  `LiquidError`, with the line and column of the tag, output or filter at fault.
+  An error in a filter names it, as in `Filter "divided_by": Divided by 0`.
 - Resource limits through the `limits` option: `depth`, `iterations`, `length`
   and `work`, each with a default. A render started inside a filter shares the
   outer render's work and iterations, and a `LiquidLimitError` from it names in

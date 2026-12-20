@@ -244,7 +244,8 @@ Every error about a template extends `LiquidError`, and has `line` and
 - `LiquidSyntaxError`: the template can't be parsed, or uses a tag or filter
   that isn't supported. `compile()` throws it.
 - `LiquidRenderError`: rendering failed, as when a filter throws, or a number
-  is compared with a string. A filter's own error is its `cause`.
+  is compared with a string. An error in a filter names the filter and points
+  at its name. A custom filter's own error is its `cause`.
 - `LiquidLimitError`: a limit was exceeded. `limit` names it and `max` is its
   value.
 
@@ -256,6 +257,16 @@ try {
 } catch (error) {
   error instanceof LiquidSyntaxError; // => true
   [error.line, error.column]; // => [1, 4]
+}
+```
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+try {
+  render('{{ 1 | divided_by: 0 }}');
+} catch (error) {
+  error.message; // => 'Filter "divided_by": Divided by 0 at line 1, column 8'
 }
 ```
 

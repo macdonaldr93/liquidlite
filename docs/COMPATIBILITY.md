@@ -344,7 +344,19 @@ try {
 
 A template's error messages are short. They say what failed, quote the tag,
 filter or token at fault when there is one, cut to a short length, and end
-with its line and column.
+with its line and column. An error in a filter starts with the name the
+template calls it by, and points at that name. A limit a built-in filter
+reaches is the exception: its `LiquidLimitError` points at the output or tag.
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+try {
+  render('{{ "x" | slice: "a" }}');
+} catch (error) {
+  error.message; // => 'Filter "slice": Invalid integer at line 1, column 10'
+}
+```
 
 ### Load one copy of the library
 
