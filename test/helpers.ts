@@ -9,6 +9,8 @@ import {
 import { DEFAULT_LIMITS, withLimits } from '../src/limits.ts';
 import { compile } from './engine.ts';
 
+import { parseCaseFile } from '../scripts/shopify/cases.mjs';
+
 export { decodeValue } from '../scripts/shopify/cases.mjs';
 export type { GoldenCase } from '../scripts/shopify/cases.mjs';
 
@@ -184,13 +186,15 @@ export function goldenAreas(): string[] {
     .sort();
 }
 
-/** An area's cases and recorded results; a new area has no results yet. */
+/**
+ * An area's cases, checked as the recorder checks them, and its recorded
+ * results; a new area has no results yet.
+ */
 export function loadGolden(area: string): Golden {
   const expectedFile = new URL(`expected/${area}.json`, shopifyDir);
+  const file = `cases/${area}.json`;
   return {
-    cases: JSON.parse(
-      readFileSync(new URL(`cases/${area}.json`, shopifyDir), 'utf8')
-    ) as GoldenCase[],
+    cases: parseCaseFile(file, readFileSync(new URL(file, shopifyDir), 'utf8')),
     expected: existsSync(expectedFile)
       ? (JSON.parse(readFileSync(expectedFile, 'utf8')) as Golden['expected'])
       : {},

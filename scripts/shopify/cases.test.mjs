@@ -109,6 +109,7 @@ describe('parseCaseFile()', () => {
     for (const outcome of [
       { deviationOutput: '' },
       { deviationError: 'LiquidSyntaxError' },
+      { deviationError: 'LiquidSyntaxError', deviationMessage: 'm' },
     ]) {
       const text = JSON.stringify([{ ...deviation, ...outcome }]);
       expect(parseCaseFile('a.json', text)).toHaveLength(1);
@@ -118,6 +119,7 @@ describe('parseCaseFile()', () => {
       { ...deviation, deviationOutput: '', deviationError: 'LiquidError' },
       { ...deviation, note: undefined, deviationOutput: '' },
       { id: 'a.x', template: '', deviationOutput: '' },
+      { ...deviation, deviationOutput: '', deviationMessage: 'm' },
     ]) {
       expect(() => parseCaseFile('a.json', JSON.stringify([bad]))).toThrow(
         /a\.json case "a\.x".*deviation/

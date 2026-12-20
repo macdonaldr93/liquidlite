@@ -170,14 +170,16 @@
     "template": "{% case 1 2 %}{% when 1 %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores ` 2`.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \"2\" at line 1, column 11"
   },
   {
     "id": "variables.case-strict-subject-filter",
     "template": "{% case 1 | append: 'x' %}{% when 1 %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores the filter.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \"|\" at line 1, column 11"
   },
   {
     "id": "variables.case-strict-subject-comparison",
@@ -187,49 +189,56 @@
     },
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `x` and ignores ` == 1`.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \"==\" at line 1, column 11"
   },
   {
     "id": "variables.case-strict-when",
     "template": "{% case 1 %}{% when 1 2 %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores ` 2`.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \"2\" at line 1, column 23"
   },
   {
     "id": "variables.case-strict-when-trailing-comma",
     "template": "{% case 1 %}{% when 1, %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads `1` and ignores the trailing comma.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected expression but found the end at line 1, column 23"
   },
   {
     "id": "variables.case-strict-when-and",
     "template": "{% case 1 %}{% when 1 and 1 %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only the first `1` and ignores ` and 1`.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \"and\" at line 1, column 23"
   },
   {
     "id": "variables.case-strict-when-trailing-or",
     "template": "{% case 1 %}{% when 1 or %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads `1` and ignores the trailing `or`.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected expression but found the end at line 1, column 25"
   },
   {
     "id": "variables.case-strict-when-leading-comma",
     "template": "{% case 1 %}{% when , 1 %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify skips the leading comma and reads `1`.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected expression but found \",\" at line 1, column 21"
   },
   {
     "id": "variables.case-strict-when-double-comma",
     "template": "{% case 2 %}{% when 1,, 2 %}a{% endcase %}",
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify reads only `1` and ignores `,, 2`, so 2 never matches.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected expression but found \",\" at line 1, column 23"
   },
   {
     "id": "variables.assign-literals",
@@ -450,6 +459,7 @@
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `a.b`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected \"=\" but found \".\" at line 1, column 12",
     "escape": false
   },
   {
@@ -458,6 +468,7 @@
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `1`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected variable name but found \"1\" at line 1, column 11",
     "escape": false
   },
   {
@@ -466,7 +477,8 @@
     "escape": false,
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify assigns to the name `-x`, which no lookup can reach.",
-    "deviationError": "LiquidSyntaxError"
+    "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected variable name but found \"-\" at line 1, column 11"
   },
   {
     "id": "variables.capture",
@@ -598,6 +610,7 @@
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into `a` and ignores ` b`.",
     "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \"b\" at line 1, column 14",
     "escape": false
   },
   {
@@ -606,6 +619,7 @@
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into `a`, ignoring the quotes.",
     "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Expected variable name but found \"'a'\" at line 1, column 12",
     "escape": false
   },
   {
@@ -614,6 +628,7 @@
     "deviation": "strict-markup",
     "note": "Shopify's strict mode reads this markup loosely; ours is strict. Shopify captures into the name `a.b`, which no lookup can reach.",
     "deviationError": "LiquidSyntaxError",
+    "deviationMessage": "Unexpected \".\" at line 1, column 13",
     "escape": false
   }
 ]

@@ -23,6 +23,8 @@ const DECODING = new Set([
  * @property {string} [deviationOutput]
  * @property {string} [deviationError] The name of the JS error class the
  *   engine throws, such as LiquidSyntaxError.
+ * @property {string} [deviationMessage] The message of that error, with its
+ *   position.
  * @property {boolean} [escape] `false` checks only escaping-off mode, for a
  *   case whose escapeVariant() can't say what escaping mode prints: one that
  *   assigns or captures, since those store safe values, or one that prints an
@@ -51,6 +53,7 @@ const optional = {
   note: (value) => typeof value === 'string',
   deviationOutput: (value) => typeof value === 'string',
   deviationError: (value) => typeof value === 'string',
+  deviationMessage: (value) => typeof value === 'string',
   escape: (value) => typeof value === 'boolean',
   todo: (value) => typeof value === 'string',
 };
@@ -142,6 +145,12 @@ export function parseCaseFile(file, text) {
       throw new Error(
         `${where}: a deviation needs a note and either deviationOutput or deviationError, and only a deviation has them`
       );
+    }
+    if (
+      value.deviationMessage !== undefined &&
+      value.deviationError === undefined
+    ) {
+      throw new Error(`${where}: only a deviationError has a deviationMessage`);
     }
     if (value.escape !== false && storesSafeValue(value.template)) {
       throw new Error(

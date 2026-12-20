@@ -1,3 +1,4 @@
+import { findDuplicateIds } from '../../scripts/shopify/cases.mjs';
 import {
   decodeValue,
   goldenAreas,
@@ -31,7 +32,11 @@ function expectGolden(
     (escape ? recorded.escape : undefined) ?? recorded;
 
   if (testCase.deviationError !== undefined) {
-    expect(thrown(render)).toHaveProperty('name', testCase.deviationError);
+    const error = thrown(render);
+    expect(error).toHaveProperty('name', testCase.deviationError);
+    if (testCase.deviationMessage !== undefined) {
+      expect(error).toHaveProperty('message', testCase.deviationMessage);
+    }
   } else if (testCase.deviation !== undefined) {
     expect(render()).toBe(testCase.deviationOutput);
   } else if ('output' in result) {
@@ -40,6 +45,14 @@ function expectGolden(
     expect(shopifyErrorClass(thrown(render))).toContain(result.error);
   }
 }
+
+it('gives every golden case its own id', () => {
+  expect(() => {
+    findDuplicateIds(
+      goldenAreas().map((area) => [area, loadGolden(area).cases])
+    );
+  }).not.toThrow();
+});
 
 describe.each(goldenAreas())('Shopify golden: %s', (area) => {
   const { cases, expected } = loadGolden(area);

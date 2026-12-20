@@ -127,14 +127,11 @@
     }
   },
   {
-    "id": "tokenize.trim-after-liquid-tag",
-    "template": "a {% liquid %}{{- x }}",
+    "id": "tokenize.trim-after-tag",
+    "template": "a {% if true %}{{- x }}{% endif %}|a {% if true %} {{- x }}{% endif %}|a {%- if true %}{{- x }}{% endif %}",
     "variables": {
       "x": "X"
-    },
-    "deviation": "compile-time-errors",
-    "note": "The liquid tag is not supported, so the template is a syntax error.",
-    "deviationError": "LiquidSyntaxError"
+    }
   },
   {
     "id": "tokenize.raw",

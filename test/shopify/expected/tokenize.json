@@ -89,10 +89,10 @@
       "output": "a X b"
     }
   },
-  "tokenize.trim-after-liquid-tag": {
-    "output": "aX",
+  "tokenize.trim-after-tag": {
+    "output": "a X|a X|aX",
     "escape": {
-      "output": "aX"
+      "output": "a X|a X|aX"
     }
   },
   "tokenize.raw": {
