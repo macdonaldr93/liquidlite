@@ -1,3 +1,4 @@
+import { describeSource } from './errors.ts';
 import {
   ESCAPING,
   isForeign,
@@ -53,8 +54,13 @@ function own(object: object, key: string): unknown {
     : undefined;
 }
 
-function hasUnknownKey(value: object, known: readonly string[]): boolean {
-  return Object.keys(value).some((key) => !known.includes(key));
+/** The first key of `value` not in `known`, quoted, or undefined. */
+function unknownKey(
+  value: object,
+  known: readonly string[]
+): string | undefined {
+  const key = Object.keys(value).find((name) => !known.includes(name));
+  return key === undefined ? undefined : describeSource(key);
 }
 
 function toLimit(name: keyof Limits, value: unknown): number {
@@ -63,7 +69,9 @@ function toLimit(name: keyof Limits, value: unknown): number {
   }
   if (name === 'depth') {
     if (!(Number.isInteger(value) && value >= 1 && value <= MAX_DEPTH)) {
-      throw new RangeError(`Limit depth must be 1 to ${MAX_DEPTH}`);
+      throw new RangeError(
+        `Limit depth must be an integer from 1 to ${MAX_DEPTH}`
+      );
     }
   } else if (!(value > 0 && (Number.isInteger(value) || value === Infinity))) {
     throw new RangeError(
@@ -78,8 +86,9 @@ function toLimits(value: unknown): Readonly<Limits> {
   if (!isPlainObject(value)) {
     throw new TypeError('Option limits must be a plain object');
   }
-  if (hasUnknownKey(value, LIMITS)) {
-    throw new TypeError('Unknown limit');
+  const unknown = unknownKey(value, LIMITS);
+  if (unknown !== undefined) {
+    throw new TypeError(`Unknown limit ${unknown}`);
   }
   const limits = { ...DEFAULT_LIMITS };
   for (const name of LIMITS) {
@@ -95,21 +104,19 @@ function toLimits(value: unknown): Readonly<Limits> {
 const FILTER_NAME = /^[a-z_][\w-]*\??$/i;
 
 function toFilter(name: string, fn: unknown): Filter {
+  const quoted = describeSource(name);
   if (typeof fn !== 'function') {
-    throw new TypeError('Option filters must be functions');
+    throw new TypeError(`Filter ${quoted} must be a function`);
   }
-  if (!FILTER_NAME.test(name)) {
-    throw new TypeError('Invalid filter name');
-  }
-  if (name === 'contains') {
-    throw new TypeError('Invalid filter name');
+  if (!FILTER_NAME.test(name) || name === 'contains') {
+    throw new TypeError(`Invalid filter name ${quoted}`);
   }
   if (ESCAPING.includes(name)) {
-    throw new TypeError("Can't override escaping filters");
+    throw new TypeError(`Can't override escaping filter ${quoted}`);
   }
   if (isForeign(fn as Filter)) {
     throw new TypeError(
-      `Filter "${name}" comes from another copy of liquidlite`
+      `Filter ${quoted} comes from another copy of liquidlite`
     );
   }
   return fn as Filter;
@@ -140,10 +147,11 @@ export function toSettings(
   if (!isPlainObject(options)) {
     throw new TypeError('Options must be a plain object');
   }
-  if (hasUnknownKey(options, OPTIONS)) {
+  const unknown = unknownKey(options, OPTIONS);
+  if (unknown !== undefined) {
     // Also what compile(template, variables) gets, hence the hint.
     throw new TypeError(
-      'Unknown option. To pass variables, use render(template, variables) or compile(template)(variables)'
+      `Unknown option ${unknown}. To pass variables, use render(template, variables) or compile(template)(variables)`
     );
   }
   const escape = own(options, 'escape');

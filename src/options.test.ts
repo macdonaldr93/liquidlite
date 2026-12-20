@@ -15,8 +15,8 @@ function rangeError(fn: () => unknown): RangeError {
   return error as RangeError;
 }
 
-const UNKNOWN_OPTION =
-  'Unknown option. To pass variables, use render(template, variables) or compile(template)(variables)';
+const TO_PASS_VARIABLES =
+  'To pass variables, use render(template, variables) or compile(template)(variables)';
 
 /** Runs `run` with `key` set on Object.prototype, as a polluted page would. */
 function polluted(key: string, value: unknown, run: () => void): void {
@@ -107,6 +107,15 @@ describe('limits', () => {
     expect(error.message).toMatch(/^Limit \w+ must be/);
   });
 
+  it('says depth must be a whole number in range', () => {
+    for (const depth of [0, 1.5]) {
+      const error = rangeError(() => toSettings({ limits: { depth } }));
+      expect(error.message).toBe(
+        'Limit depth must be an integer from 1 to 1000'
+      );
+    }
+  });
+
   it('rejects a limit that is not a number', () => {
     const limits = { depth: '5' } as unknown as { depth: number };
     expect(typeError(() => toSettings({ limits })).message).toBe(
@@ -117,7 +126,7 @@ describe('limits', () => {
   it('rejects an unknown limit and a limits value that is not an object', () => {
     const unknown = { steps: 5 } as unknown as { depth: number };
     expect(typeError(() => toSettings({ limits: unknown })).message).toBe(
-      'Unknown limit'
+      'Unknown limit "steps"'
     );
     const notObject = 5 as unknown as { depth: number };
     expect(typeError(() => toSettings({ limits: notObject })).message).toBe(
@@ -146,7 +155,7 @@ describe('filters', () => {
       typeof shout
     >;
     expect(typeError(() => toSettings({ filters })).message).toBe(
-      'Option filters must be functions'
+      'Filter "shout" must be a function'
     );
   });
 
@@ -179,14 +188,14 @@ describe('filters', () => {
     (name) => {
       expect(
         typeError(() => toSettings({ filters: { [name]: shout } })).message
-      ).toBe('Invalid filter name');
+      ).toBe(`Invalid filter name ${JSON.stringify(name)}`);
     }
   );
 
   it('reject contains, which reads as an operator', () => {
     expect(
       typeError(() => toSettings({ filters: { contains: shout } })).message
-    ).toBe('Invalid filter name');
+    ).toBe('Invalid filter name "contains"');
   });
 
   it.each(['constructor', '__proto__', 'toString'])(
@@ -215,7 +224,7 @@ describe('filters', () => {
     'can not override %s',
     (name) => {
       const error = typeError(() => toSettings({ filters: { [name]: shout } }));
-      expect(error.message).toBe("Can't override escaping filters");
+      expect(error.message).toBe(`Can't override escaping filter "${name}"`);
     }
   );
 });
@@ -235,7 +244,10 @@ describe('options', () => {
 
   it('reject an unknown option, pointing variables at render', () => {
     for (const options of [{ escpae: false }, { name: 'Ryan' }]) {
-      expect(typeError(() => toSettings(options)).message).toBe(UNKNOWN_OPTION);
+      const [key] = Object.keys(options);
+      expect(typeError(() => toSettings(options)).message).toBe(
+        `Unknown option "${key}". ${TO_PASS_VARIABLES}`
+      );
     }
   });
 
