@@ -3,7 +3,6 @@
 [![npm](https://img.shields.io/npm/v/@bloombug/liquidlite)](https://www.npmjs.com/package/@bloombug/liquidlite)
 [![CI](https://img.shields.io/github/actions/workflow/status/macdonaldr93/liquidlite/main.yml?branch=main&label=CI)](https://github.com/macdonaldr93/liquidlite/actions/workflows/main.yml)
 [![Node](https://img.shields.io/node/v/@bloombug/liquidlite)](https://nodejs.org/)
-[![Size](https://img.shields.io/bundlephobia/minzip/@bloombug/liquidlite)](https://bundlephobia.com/package/@bloombug/liquidlite)
 [![License](https://img.shields.io/npm/l/@bloombug/liquidlite)](./LICENSE)
 
 A small, synchronous Liquid engine for JavaScript and TypeScript. It renders
@@ -11,7 +10,7 @@ the core of Shopify's Liquid (outputs, filters, `if`, `unless`, `case`,
 `for`, `assign` and `capture`) the way Shopify's liquid 5.14.1 does in strict
 mode, and HTML-escapes every output by default. Templates never run code, and
 limits stop a template from using too much time or memory. It has no
-dependencies and is about 16 kB minified and brotlied. <!-- verify -->
+dependencies and is about 16 kB minified and brotlied.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -52,6 +51,10 @@ const items = [
 
 render(template, { items }); // => 'Mug: 24\nTee: 40\n'
 ```
+
+Templates read own properties of plain objects and the keys of a `Map`. A
+function is called with its object as `this`. A class instance is read
+through its `toLiquid()`, or else its `toJSON()`.
 
 `compile()` parses a template once and returns a function that renders it.
 It throws `LiquidSyntaxError` straight away for a template that isn't valid,
@@ -96,7 +99,8 @@ doesn't make a URL, a `<script>` or a `style` safe. See
 
 A filter is a function that takes the value before the pipe, then its
 arguments. Its result is escaped unless it returns `safe()`. Built-ins of the
-same name are replaced, except `escape`, `escape_once`, `h` and `raw`.
+same name are replaced. Naming one `escape`, `escape_once`, `h` or `raw`
+throws `TypeError`.
 
 Here, `safe_url` allows only `http`, `https` and `mailto` links. It escapes
 the URL itself, then returns `safe()` so the engine prints it as it is:
@@ -138,10 +142,15 @@ template every time.
 
 ## Smaller bundles
 
+The default import has every filter built in, and is the right choice on a
+server. If you ship to the browser and use only a few filters, import
+`/core` instead and pass the filters you use.
+
 `@bloombug/liquidlite/core` is the same engine with only `escape`,
 `escape_once`, `h` and `raw` built in. Import the other filters you use from
 `@bloombug/liquidlite/filters` and pass them in `filters`. A bundler leaves
-out the rest.
+out the rest. This needs the ESM build. Under CommonJS, every entry loads the
+same bundle, so `/core` is no smaller.
 
 ```js
 import { render } from '@bloombug/liquidlite/core';
@@ -156,9 +165,11 @@ render('{{ title | upcase | truncate: 8 }}', { title }, { filters }); // => 'SUM
 Each filter is exported under its Liquid name, except `default`, which is
 `defaultTo` because `default` is a reserved word in JavaScript. The groups
 follow Shopify's docs: `strings` (with `default`), `arrays` (with `size`,
-`first` and `last`) and `math`. `all` holds every filter, so
-`{ filters: all }` gives what the default import has built in. See
-[Filters](./docs/FILTERS.md) for which group holds each one.
+`first` and `last`) and `math`. `all` holds every filter in those three
+groups, so `{ filters: all }` gives what the default import has built in.
+`escape`, `escape_once`, `h` and `raw` are built into every entry, so no
+group holds them. See [Filters](./docs/FILTERS.md) for which group holds each
+one.
 
 ```js
 import { render } from '@bloombug/liquidlite/core';
@@ -206,9 +217,9 @@ limits, and going past one throws `LiquidLimitError`:
 
 | Limit        | Default     | What it counts                                                                               |
 | ------------ | ----------- | -------------------------------------------------------------------------------------------- |
-| `depth`      | 100         | Block nesting when parsing; data nesting when printing                                       |
+| `depth`      | 100         | Block nesting when parsing; data nesting when printing or comparing                          |
 | `iterations` | 100,000     | Loop passes per render                                                                       |
-| `length`     | 10,000,000  | The length of the template, the output and any value made                                    |
+| `length`     | 10,000,000  | The length of the template, the output and any value made, and the items filters make        |
 | `work`       | 100,000,000 | Outputs, conditions, loop passes and filter calls, plus the text and items they read or make |
 
 ```js
@@ -249,14 +260,29 @@ try {
 ```
 
 Mistakes in calling code throw native errors instead: `TypeError` for a
-template that isn't a string, variables that aren't an object or an unknown
-option, and `RangeError` for a limit out of range.
+template that isn't a string, variables or options that aren't an object, an
+unknown option, a filter that isn't a function or has a name no template can
+call, a filter named `escape`, `escape_once`, `h` or `raw`, a built-in filter
+from another copy of the library, and `safe()` given anything but a string or
+`TrustedHTML`. `RangeError` is for a limit out of range: `depth` is 1 to
+1,000, and the others are positive integers or `Infinity`.
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+try {
+  render('{{ x }}', {}, { limits: { wrok: 5 } });
+} catch (error) {
+  error.message; // => 'Unknown limit "wrok"'
+}
+```
 
 ## Supported tags and filters
 
-Tags: `if`, `elsif`, `else`, `unless`, `case`, `when`, `for` (with `limit`,
-`offset`, `reversed`, ranges and `forloop`), `break`, `continue`, `assign`,
-`capture`, `raw`, `comment`, `{% # %}` comments and `-` whitespace control.
+Tags: `if`, `elsif`, `else`, `unless`, `case`, `when`, `for` (with `else`,
+`limit`, `offset`, `offset: continue`, `reversed`, ranges and `forloop`),
+`break`, `continue`, `assign`, `capture`, `raw`, `comment`, `{% # %}`
+comments and `-` whitespace control.
 
 Filters: `abs`, `append`, `at_least`, `at_most`, `base64_decode`,
 `base64_encode`, `base64_url_safe_decode`, `base64_url_safe_encode`,
@@ -273,7 +299,7 @@ Filters: `abs`, `append`, `at_least`, `at_most`, `base64_decode`,
 [Filters](./docs/FILTERS.md) lists each filter with its group and import.
 
 `render`, `include`, `{% liquid %}`, `echo`, `cycle`, `tablerow`, the `date`
-filter and a few others aren't supported yet, and throw
+filter and a few others aren't supported, and throw
 `LiquidSyntaxError`. See [Compatibility](./docs/COMPATIBILITY.md).
 
 ## Docs

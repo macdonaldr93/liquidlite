@@ -17,6 +17,10 @@ Templates are treated as untrusted; the code that renders them is not.
 - **Escaping is on by default.** Every output is HTML-escaped unless it comes
   from `safe()` or the template asks for `raw`. Turning `escape` off, or
   wrapping a value in `safe()`, makes it your job to know the HTML is safe.
+  Escaping protects against HTML in your variables, not against the
+  template's author: a template can write any HTML itself, or print a
+  variable with `raw`. Treat a template from someone you don't trust as you
+  would their HTML.
 - **Resource limits are on by default.** `depth`, `iterations`, `length` and
   `work` stop a template that nests too deeply, loops too long, builds huge
   values or does too much work, with a `LiquidLimitError`. Raising a limit

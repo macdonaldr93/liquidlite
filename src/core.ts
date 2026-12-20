@@ -24,6 +24,8 @@ export type { Limits } from './limits.ts';
  * renders. The options are read once, here. compile() never caches:
  * render() does.
  * @example
+ * import { upcase } from '@bloombug/liquidlite/filters';
+ *
  * const card = compile<{ name: string }>('<h2>{{ name | upcase }}</h2>', {
  *   filters: { upcase },
  * });
@@ -35,11 +37,11 @@ export const compile = /* @__PURE__ */ compiler(HTML);
  * Renders `template` with `variables`, with only escape, escape_once, h and
  * raw built in, HTML-escaping each output unless `options.escape` is false.
  * Pass other filters in `options.filters`, as one object built once, such as
- * `all` from `@bloombug/liquidlite/filters`: a filters object is read the
- * first time it is used and gets a cache of its own, so one written inline
- * in the call recompiles the template every time. The 256 most recently used
- * templates stay compiled, each under up to 8 settings; one longer than
- * 256,000 characters is compiled on every call.
+ * `{ ...strings, where }` from `@bloombug/liquidlite/filters`: a filters
+ * object is read the first time it is used and gets a cache of its own, so
+ * one written inline in the call recompiles the template every time. The 256
+ * most recently used templates stay compiled, each under up to 8 settings;
+ * one longer than 256,000 characters is compiled on every call.
  * @example
  * render('Hi {{ name }}', { name: '<Ann>' }); // 'Hi &lt;Ann&gt;'
  */

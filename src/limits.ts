@@ -30,8 +30,9 @@ export interface Limits {
   /**
    * Work per render. Each output, condition tested and filter call costs
    * one unit, plus one per character, item or key it reads or makes, and
-   * each loop pass one unit for its loop and one for each loop around it; listing a wide object's keys, and arithmetic on very large
-   * numbers, cost more. A render started inside another counts toward both.
+   * each loop pass one unit for its loop and one for each loop around it;
+   * listing a wide object's keys, and arithmetic on very large numbers,
+   * cost more. A render started inside another counts toward both.
    * Default 100,000,000.
    */
   work: number;

@@ -7,7 +7,7 @@ that are easy to get wrong.
 
 ## How it's checked
 
-- **Golden files.** 1,114 cases in `test/shopify/cases` were rendered once
+- **Golden files.** 1,117 cases in `test/shopify/cases` were rendered once
   by the gem, and the tests check that liquidlite prints the same output or
   throws the matching error. CI renders them with the gem again to check the
   recordings are current.
@@ -50,7 +50,7 @@ compile('{{ created_at | date: "%Y" }}'); // throws LiquidSyntaxError
 ```
 
 Strings sort by their UTF-8 bytes, as Ruby sorts them, so uppercase letters
-come before lowercase, and accented letters after both. <!-- verify -->
+come before lowercase, and accented letters after both.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -137,6 +137,10 @@ const bio = safe(
 );
 element.innerHTML = policy.createHTML(render(template, { bio }));
 ```
+
+The policy sanitizes the whole output again, which also covers HTML the
+template writes itself. With templates you trust, its only job is to let
+`innerHTML` accept the result.
 
 ### After `escape`, the rest of the output is yours
 
@@ -297,11 +301,28 @@ try {
 ```
 
 An error thrown by a render started inside a filter is wrapped the same way,
-with the inner error as `cause`. <!-- verify -->
+with the inner error as `cause`. A `LiquidLimitError` isn't wrapped: it
+passes through as it is, so `limit` and `max` name the limit that stopped it.
+
+```js
+import { render } from '@bloombug/liquidlite';
+
+const limits = { iterations: 5 };
+const filters = {
+  inner: () => render('{% for i in (1..10) %}{% endfor %}', {}, { limits }),
+};
+
+try {
+  render('{{ x | inner }}', {}, { filters });
+} catch (error) {
+  error.name; // => 'LiquidLimitError'
+  [error.limit, error.max]; // => ['iterations', 5]
+}
+```
 
 A template's error messages are short. They say what failed, quote the tag,
 filter or token at fault when there is one, cut to a short length, and end
-with its line and column. <!-- verify -->
+with its line and column.
 
 ### Load one copy of the library
 

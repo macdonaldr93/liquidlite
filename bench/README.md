@@ -42,12 +42,12 @@ bundle install
 Each fixture in `fixtures/` is a Liquid template, its data as JSON, the same
 page written for Handlebars, and the output Shopify's gem printed for it.
 
-| Fixture  | What it is                                                                            |
-| -------- | ------------------------------------------------------------------------------------- |
-| card     | A 46-line product card: outputs, filters, `if`, `elsif`, `unless` and a short loop    |
-| listing  | A collection page: `for` over 100 products, with nested `if` and `forloop`            |
-| page     | An order page with 24 lines: `assign`, `capture` and `case`, totals worked out inline |
-| document | A 7.9 kB shipping and returns guide: mostly text, with 24 outputs and two `if`s       |
+| Fixture  | What it is                                                                                 |
+| -------- | ------------------------------------------------------------------------------------------ |
+| card     | A 46-line product card: outputs, filters, `if`, `elsif`, `unless` and a short loop         |
+| listing  | A collection page: `for` over 100 products, with nested `if` and `forloop`                 |
+| page     | An order page with 24 line items: `assign`, `capture` and `case`, totals worked out inline |
+| document | A 7.9 kB shipping and returns guide: mostly text, with 24 outputs and two `if`s            |
 
 Every call renders the whole page once. For each fixture, these rows run:
 

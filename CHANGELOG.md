@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format is based on 
 
 ## [2.0.0] - Unreleased
 
-v2 rewrites the library as a Liquid engine whose output matches Shopify's, checked against golden files rendered by Shopify's own Liquid. The changes under Changed and Removed break 1.x code. 1.x is no longer supported once 2.0.0 is published.
+v2 rewrites the library as a Liquid engine whose output matches Shopify's, checked against golden files rendered by Shopify's own Liquid. The changes under Breaking and Removed break 1.x code; see [Upgrading from 1.4.1 to 2.0](docs/MIGRATING-v2.md) for before-and-after examples of each. 1.x is no longer supported once 2.0.0 is published.
 
 ### Added
 
@@ -12,7 +12,7 @@ v2 rewrites the library as a Liquid engine whose output matches Shopify's, check
 - Tags: `if`, `elsif`, `else`, `unless`, `case` and `when`, `for` with `else`, `limit`, `offset`, `reversed`, ranges, `forloop`, `break` and `continue`, `assign`, `capture`, `comment`, `raw` and inline `#` comments. Tags that aren't supported, such as `render` and `include`, throw a `LiquidSyntaxError`.
 - Operators: `and`, `or`, `contains`, and comparisons against `nil`, `empty` and `blank`.
 - Whitespace control with `{{-`, `-}}`, `{%-` and `-%}`.
-- Filters: Shopify's standard string, number and array filters, from `append` to `where`, plus `escape`, `escape_once`, `h` and `raw`.
+- Filters: Shopify's standard string, number and array filters, from `abs` to `where`, plus `escape`, `escape_once`, `h` and `raw`.
 - Custom filters through the `filters` option. A custom filter replaces a built-in of the same name, except the escaping filters.
 - Numbers follow Ruby: integers stay exact past `Number.MAX_SAFE_INTEGER`, integer division rounds down, and floats print as Ruby prints them.
 - `safe()` marks HTML that prints without escaping, with a `SafeHtml` type.
@@ -24,10 +24,16 @@ v2 rewrites the library as a Liquid engine whose output matches Shopify's, check
 - `@bloombug/liquidlite/filters`, with every other filter under its Liquid name (`default` as `defaultTo`), and the groups `strings`, `arrays`, `math` and `all`. A filter from it passed in `filters` works as a built-in, under any name.
 - Under `/core`, the error for an unknown filter says the built-in filters come from `@bloombug/liquidlite/filters`, unless some were passed in.
 
-### Changed
+### Breaking
 
 - `compile(template, variables)` returned a string; it now takes `(template, options)` and returns a function that renders the template. Use `render(template, variables)` for the 1.x behaviour.
 - Output is HTML-escaped by default. Pass `{ escape: false }` for the 1.x behaviour, or wrap trusted HTML in `safe()`.
+- Conditions follow Liquid: only `nil` and `false` are false, so `0`, `''` and `'false'` are true. Strings are no longer read as numbers or booleans, and `''`, `[]`, `{}` and `false` no longer equal `nil`, nor `nil` `empty`.
+- Whitespace is printed as it is; the output is no longer trimmed.
+- `0` and `false` print; objects and arrays print as Liquid prints them, floats as Ruby prints them, and a function in the variables is called.
+- Templates read only own properties of plain objects and `Map` keys, so a class instance's fields and an array's `length` print nothing.
+- A template that isn't valid, including `{% elseif %}`, throws `LiquidSyntaxError` instead of printing as text.
+- Default limits throw `LiquidLimitError` for a template that nests more than 100 levels, runs more than 100,000 loop passes, grows past 10,000,000 characters or does too much work.
 - Requires Node 22.12 or later, up from 12.
 - The package uses `exports`, with `dist/index.js` for ESM and `dist/index.cjs` for CommonJS, so only `@bloombug/liquidlite`, `@bloombug/liquidlite/core`, `@bloombug/liquidlite/filters` and `@bloombug/liquidlite/package.json` can be imported.
 

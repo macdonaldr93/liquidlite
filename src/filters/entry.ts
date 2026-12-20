@@ -14,6 +14,10 @@ const base64UrlSafeEncode: Filter = /* @__PURE__ */ keepingSafe(
   string.base64UrlSafeEncode
 );
 const capitalize: Filter = /* @__PURE__ */ keepingSafe(string.capitalize);
+/**
+ * The `default` filter, which JavaScript can't export under that name. Pass
+ * it as `{ default: defaultTo }`; in a group it keeps the name `default`.
+ */
 const defaultTo: Filter = /* @__PURE__ */ keepingSafe(string.defaultTo, 2);
 const downcase: Filter = /* @__PURE__ */ keepingSafe(string.downcase);
 const lstrip: Filter = /* @__PURE__ */ keepingSafe(string.lstrip);

@@ -1,7 +1,7 @@
 {
   "name": "@bloombug/liquidlite",
   "version": "1.4.1",
-  "description": "Liquid (Lite) is a minimal Shopify Liquid compiler for the browser.",
+  "description": "A small, synchronous Liquid engine for JavaScript and TypeScript.",
   "keywords": [
     "liquid",
     "shopify",
