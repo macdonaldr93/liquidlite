@@ -38,7 +38,15 @@ import type {
 } from './parse.ts';
 import { toOutput } from './print.ts';
 import { lineColumn } from './text.ts';
-import { isPlainObject, newWalk, Range, textCost, truthy } from './values.ts';
+import {
+  instance,
+  isHash,
+  isPlainObject,
+  newWalk,
+  Range,
+  textCost,
+  truthy,
+} from './values.ts';
 
 /** What a render reads and changes as it walks the tree. */
 export interface Context {
@@ -680,6 +688,28 @@ function isPlainScope(variables: object): boolean {
 }
 
 /**
+ * Variables that aren't a hash are read as a class instance in them would
+ * be. A Proxy whose trap throws is left for each lookup to fail on.
+ */
+function rootScope(variables: object): object {
+  try {
+    if (isHash(variables)) return variables;
+  } catch {
+    return variables;
+  }
+  let scope: unknown;
+  try {
+    scope = instance(variables);
+  } catch (cause) {
+    moveTo({ line: 1, column: 1 });
+    throw isOwnError(cause)
+      ? cause
+      : new LiquidRenderError('Lookup failed', position, { cause });
+  }
+  return typeof scope === 'object' && scope !== null ? scope : variables;
+}
+
+/**
  * Renders `nodes` with `variables` under the limits `under`, by default
  * those in force. Throws LiquidRenderError, or
  * LiquidLimitError when data nests too deeply, output grows too long, loops
@@ -693,17 +723,19 @@ export function render(
 ): string {
   return withLimits(
     under,
-    () =>
-      renderNodes(nodes, {
-        variables,
-        plainVariables: isPlainScope(variables),
+    () => {
+      const scope = rootScope(variables);
+      return renderNodes(nodes, {
+        variables: scope,
+        plainVariables: isPlainScope(scope),
         slots: [],
         assigns: undefined,
         usage: { length: 0 },
         forloop: undefined,
         interrupt: undefined,
         resumeAt: Object.create(null) as Record<string, Integer>,
-      }),
+      });
+    },
     true
   );
 }

@@ -1,4 +1,4 @@
-import { limitFailure, polluted, thrown } from '../helpers.ts';
+import { limitFailure, polluted, renderError, thrown } from '../helpers.ts';
 import {
   compile,
   LiquidLimitError,
@@ -158,6 +158,37 @@ describe('guards', () => {
     const bare = Object.assign(Object.create(null) as object, { a: 1 });
     expect(render('{{ a }}', bare)).toBe('1');
     expect(render('{{ a }}', new Map([['a', 1]]))).toBe('1');
+  });
+
+  it('read variables given as a class instance as any instance is read', () => {
+    class Order {
+      total = 5;
+      toLiquid() {
+        return { total: this.total };
+      }
+    }
+    class Row {
+      toJSON() {
+        return new Map([['id', 7]]);
+      }
+    }
+    class Bare {
+      total = 5;
+    }
+    expect(render('{{ total }}', new Order())).toBe('5');
+    expect(compile('{{ id }}')(new Row())).toBe('7');
+    expect(render('{{ total }}', new Bare())).toBe('');
+  });
+
+  it('wrap an error from the variables toLiquid() with its cause', () => {
+    const boom = new Error('boom');
+    class Failing {
+      toLiquid(): never {
+        throw boom;
+      }
+    }
+    const error = renderError(() => render('{{ a }}', new Failing()));
+    expect(error.cause).toBe(boom);
   });
 
   it('reject a symbol template with their own message', () => {
