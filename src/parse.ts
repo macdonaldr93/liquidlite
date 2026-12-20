@@ -238,6 +238,18 @@ function checkArity(
 }
 
 /**
+ * Where the built-in filters come from, for a template that names one it
+ * doesn't have. Only the core entry has no more than the HTML filters built
+ * in, and a caller who passes any built-in already knows where they are.
+ */
+function importHint(): string {
+  const given = Object.values(customFilters ?? {}) as Filter[];
+  return builtins === HTML && !given.some((fn) => arityOf(fn))
+    ? ' (built-in filters come from @bloombug/liquidlite/filters)'
+    : '';
+}
+
+/**
  * Binds `call` to a custom filter, or else a built-in one, from the filters
  * option or the built-in table.
  */
@@ -246,13 +258,8 @@ function bindFilter(call: FilterCall): Call {
   // The tables have no prototype, so only names they were given are found.
   const fn = customFilters?.[name] ?? builtins[name];
   if (!fn) {
-    // Only the core entry has no more than the HTML filters built in.
-    const hint =
-      builtins === HTML
-        ? '; built-in filters are imported from @bloombug/liquidlite/filters'
-        : '';
     throw new LiquidSyntaxError(
-      `Unknown filter ${describeSource(name)}${hint}`,
+      `Unknown filter ${describeSource(name)}${importHint()}`,
       lineColumn(template, start)
     );
   }

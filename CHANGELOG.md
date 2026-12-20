@@ -22,7 +22,7 @@ v2 rewrites the library as a Liquid engine whose output matches Shopify's, check
 - ESM and CommonJS builds with their own type declarations, and no runtime dependencies.
 - `@bloombug/liquidlite/core`, the same API with only `escape`, `escape_once`, `h` and `raw` built in: 11.4 kB minified and brotlied, against 16.3 kB for the default import.
 - `@bloombug/liquidlite/filters`, with every other filter under its Liquid name (`default` as `defaultTo`), and the groups `strings`, `arrays`, `math` and `all`. A filter from it passed in `filters` works as a built-in, under any name.
-- Under `/core`, the error for an unknown filter says the built-in filters are imported from `@bloombug/liquidlite/filters`.
+- Under `/core`, the error for an unknown filter says the built-in filters come from `@bloombug/liquidlite/filters`, unless some were passed in.
 
 ### Changed
 

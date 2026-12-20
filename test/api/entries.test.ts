@@ -107,14 +107,22 @@ describe('the core entry', () => {
     const error = thrown(() => core.compile('{{ x | upcase }}'));
     expect(error).toBeInstanceOf(core.LiquidSyntaxError);
     expect((error as Error).message).toBe(
-      'Unknown filter "upcase"; built-in filters are imported from @bloombug/liquidlite/filters at line 1, column 8'
+      'Unknown filter "upcase" (built-in filters come from @bloombug/liquidlite/filters) at line 1, column 8'
     );
   });
 
-  it('gives the hint for any unknown name, with filters passed in', () => {
+  it('gives the hint with only custom filters passed in', () => {
     expect(() =>
-      core.compile('{{ x | nope }}', { filters: { upcase: filters.upcase } })
-    ).toThrow(/^Unknown filter "nope"; built-in filters are imported from/);
+      core.compile('{{ x | nope }}', { filters: { shout: (x: unknown) => x } })
+    ).toThrow(/^Unknown filter "nope" \(built-in filters come from .*\) at/);
+  });
+
+  it('gives no hint once built-in filters are passed in', () => {
+    for (const given of [all, { upcase: filters.upcase }]) {
+      expect(() => core.compile('{{ x | nope }}', { filters: given })).toThrow(
+        /^Unknown filter "nope" at line 1, column 8$/
+      );
+    }
   });
 
   it('renders as the default entry does when given every filter', () => {

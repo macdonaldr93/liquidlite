@@ -176,8 +176,8 @@ Build the filters object once and pass the same one every time, as with
 custom filters. `{ ...strings, where }` written inside the call is a new
 object on every call, so every call parses the template again.
 
-Under `/core`, a filter you didn't pass is unknown, and its error says where
-the built-in filters are:
+Under `/core`, a filter you didn't pass is unknown. Until you pass a built-in
+filter, its error says where the built-in filters come from:
 
 ```js
 import { compile } from '@bloombug/liquidlite/core';
@@ -185,7 +185,7 @@ import { compile } from '@bloombug/liquidlite/core';
 try {
   compile('{{ title | upcase }}');
 } catch (error) {
-  error.message; // => 'Unknown filter "upcase"; built-in filters are imported from @bloombug/liquidlite/filters at line 1, column 12'
+  error.message; // => 'Unknown filter "upcase" (built-in filters come from @bloombug/liquidlite/filters) at line 1, column 12'
 }
 ```
 
