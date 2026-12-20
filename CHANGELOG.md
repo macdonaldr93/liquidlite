@@ -27,6 +27,7 @@ published.
   the variables is called.
 - Templates read only own properties of plain objects and `Map` keys, so a class
   instance's fields, an array's `length` and a `Set`'s `size` print nothing.
+  Give a class `toLiquid()` to choose what templates read from it.
 - Conditions follow Liquid: only `nil` and `false` are false, so `0`, `''` and
   `'false'` are true. Strings are no longer read as numbers, and `''`, `[]`,
   `{}` and `false` no longer equal `nil`, nor `nil` `empty`.
@@ -73,9 +74,13 @@ published.
 - Numbers follow Ruby: integers stay exact past `Number.MAX_SAFE_INTEGER`,
   integer division rounds down, and floats print as Ruby prints them. `size` on
   a range longer than 2^53 gives its exact length.
-- `safe()` marks HTML that prints without escaping. New types: `SafeHtml`,
-  `Template`, `Options`, `Filter` and `Limits`. `Filter` rejects async filters
-  and filters whose return type is `unknown`.
+- Class instances, the variables included, are read through their
+  `toLiquid()`, or else their `toJSON()`. Variables can hold a `BigInt`, which
+  keeps every digit.
+- `safe()`, given a string or a browser `TrustedHTML`, marks HTML that prints
+  without escaping. New types: `SafeHtml`, `Template`, `Options`, `Filter` and
+  `Limits`. `Filter` rejects async filters and filters whose return type is
+  `unknown`.
 - `LiquidSyntaxError`, `LiquidRenderError` and `LiquidLimitError`, all extending
   `LiquidError`, with the line and column of the tag, output or filter at fault.
   An error in a filter names it, as in `Filter "divided_by": Divided by 0`.
