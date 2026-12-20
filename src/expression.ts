@@ -344,8 +344,9 @@ function path(): Expr {
     if (keys.length === 0) keys = [next];
     else keys.push(next);
   }
-  if (typeof root !== 'string')
+  if (typeof root !== 'string') {
     return { kind: 'path', root, keys, names: locals };
+  }
   // The last slot of a name is the innermost loop's.
   const slot = locals.lastIndexOf(root);
   return slot === -1

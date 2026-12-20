@@ -411,8 +411,9 @@ export function argumentsOf(
   context: Context
 ): unknown[] {
   const values: unknown[] = [];
-  for (const arg of args)
+  for (const arg of args) {
     values.push(chargeRead(argument(arg, context) ?? null));
+  }
   if (keywords) {
     const options = Object.create(null) as Record<string, unknown>;
     for (const [name, expr] of keywords) {
@@ -441,14 +442,17 @@ function renderNodes(nodes: Node[], context: Context): string {
     } else if (node.type === 'output') {
       out += renderOutput(node, context);
     } else {
-      if (node.type === 'if' || node.type === 'case')
+      if (node.type === 'if' || node.type === 'case') {
         out += renderBranches(node, context);
-      else if (node.type === 'for') out += renderFor(node, context);
-      else if (node.type === 'assign')
+      } else if (node.type === 'for') {
+        out += renderFor(node, context);
+      } else if (node.type === 'assign') {
         store(node, filtered(node, context), context);
-      else if (node.type === 'capture')
+      } else if (node.type === 'capture') {
         store(node, renderNodes(node.body, context), context);
-      else context.interrupt = node.type;
+      } else {
+        context.interrupt = node.type;
+      }
       if (context.interrupt !== undefined) break;
     }
   }
