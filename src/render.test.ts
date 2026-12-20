@@ -7,10 +7,10 @@ import {
   renderFailure,
   renderTemplate,
   thrown,
+  withLength,
 } from '../test/helpers.ts';
 import { LiquidLimitError, LiquidRenderError } from './errors.ts';
 import { safe } from './escape.ts';
-import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 import { compile } from './index.ts';
 import { all as everyFilter } from './filters/entry.ts';
 import { HTML } from './filters/html.ts';
@@ -383,23 +383,22 @@ describe('render()', () => {
   });
 
   describe('length', () => {
-    afterEach(() => {
-      swapLimits(DEFAULT_LIMITS);
-    });
-
     it('stops at the output that makes the result too long', () => {
-      swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-      expect(run('{{ a }}{{ a }}', { a: 'x'.repeat(5) })).toBe('x'.repeat(10));
-      const error = limitFailure(() =>
-        run('{{ a }}\n{% if a %}{{ a }}\n{{ a }}{% endif %}', {
-          a: 'x'.repeat(4),
-        })
-      );
-      expect(error).toMatchObject({
-        limit: 'length',
-        max: 10,
-        line: 3,
-        column: 1,
+      withLength(10, () => {
+        expect(run('{{ a }}{{ a }}', { a: 'x'.repeat(5) })).toBe(
+          'x'.repeat(10)
+        );
+        const error = limitFailure(() =>
+          run('{{ a }}\n{% if a %}{{ a }}\n{{ a }}{% endif %}', {
+            a: 'x'.repeat(4),
+          })
+        );
+        expect(error).toMatchObject({
+          limit: 'length',
+          max: 10,
+          line: 3,
+          column: 1,
+        });
       });
     });
 
@@ -409,23 +408,26 @@ describe('render()', () => {
       ['{{ a | append: "" }}', { a: ['\n'.repeat(11)] }],
       ['{{ a | newline_to_br }}', { a: '\n'.repeat(11) }],
     ])('stops %s before it grows a long string', (template, variables) => {
-      swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-      expect(() => run(template, variables)).toThrow(LiquidLimitError);
+      withLength(10, () => {
+        expect(() => run(template, variables)).toThrow(LiquidLimitError);
+      });
     });
 
     it('stops an assign that stores a value longer than the limit', () => {
-      swapLimits({ ...DEFAULT_LIMITS, length: 50 });
-      const template = '{% assign s = a %}';
-      expect(run(template, { a: 'x'.repeat(50) })).toBe('');
-      const error = limitFailure(() => run(template, { a: 'x'.repeat(51) }));
-      expect(error).toMatchObject({ limit: 'length', max: 50 });
+      withLength(50, () => {
+        const template = '{% assign s = a %}';
+        expect(run(template, { a: 'x'.repeat(50) })).toBe('');
+        const error = limitFailure(() => run(template, { a: 'x'.repeat(51) }));
+        expect(error).toMatchObject({ limit: 'length', max: 50 });
+      });
     });
 
     it('counts text toward the length', () => {
-      swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-      expect(() => run('123456789{{ a }}', { a: 'xx' })).toThrow(
-        LiquidLimitError
-      );
+      withLength(10, () => {
+        expect(() => run('123456789{{ a }}', { a: 'xx' })).toThrow(
+          LiquidLimitError
+        );
+      });
     });
 
     it('rejects one value longer than the default limit', () => {
@@ -962,31 +964,34 @@ describe('render()', () => {
     });
 
     describe('the length limit', () => {
-      afterEach(() => {
-        swapLimits(DEFAULT_LIMITS);
-      });
-
       it('prints text as long as the limit', () => {
-        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-        expect(escaped('{{ x }}', { x: 'a'.repeat(10) })).toBe('a'.repeat(10));
+        withLength(10, () => {
+          expect(escaped('{{ x }}', { x: 'a'.repeat(10) })).toBe(
+            'a'.repeat(10)
+          );
+        });
       });
 
       it('rejects longer text before escaping it', () => {
-        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-        expect(() => escaped('{{ x }}', { x: '<'.repeat(11) })).toThrow(
-          LiquidLimitError
-        );
+        withLength(10, () => {
+          expect(() => escaped('{{ x }}', { x: '<'.repeat(11) })).toThrow(
+            LiquidLimitError
+          );
+        });
       });
 
       it('checks an array as its elements are joined', () => {
-        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-        const a = ['a'.repeat(6), ['a'.repeat(6)]];
-        for (const renderWith of [run, escaped]) {
-          expect(() => renderWith('{{ a }}', { a })).toThrow(LiquidLimitError);
-        }
-        expect(() => escaped('{{ a }}', { a: ['<', '<', '<'] })).toThrow(
-          LiquidLimitError
-        );
+        withLength(10, () => {
+          const a = ['a'.repeat(6), ['a'.repeat(6)]];
+          for (const renderWith of [run, escaped]) {
+            expect(() => renderWith('{{ a }}', { a })).toThrow(
+              LiquidLimitError
+            );
+          }
+          expect(() => escaped('{{ a }}', { a: ['<', '<', '<'] })).toThrow(
+            LiquidLimitError
+          );
+        });
       });
 
       it.each([
@@ -994,10 +999,11 @@ describe('render()', () => {
         '{{ x | h | append: "" }}',
         '{{ x | escape_once | append: "" }}',
       ])('rejects longer text before %s escapes it', (template) => {
-        swapLimits({ ...DEFAULT_LIMITS, length: 10 });
-        expect(() => escaped(template, { x: '<'.repeat(11) })).toThrow(
-          LiquidLimitError
-        );
+        withLength(10, () => {
+          expect(() => escaped(template, { x: '<'.repeat(11) })).toThrow(
+            LiquidLimitError
+          );
+        });
       });
     });
 
@@ -1015,6 +1021,8 @@ describe('render()', () => {
       ['{{ x | escape: 1 }}', 'takes 0 arguments, not 1'],
       ['{{ x | escape: a: 1 }}', 'takes 0 arguments, not 1'],
       ['{{ x | newline_to_br: 1 }}', 'takes 0 arguments, not 1'],
+      ['{{ x | slice }}', 'takes 1\\.\\.2 arguments, not 0'],
+      ['{{ x | slice: 1, 2, 3 }}', 'takes 1\\.\\.2 arguments, not 3'],
     ])(
       'rejects %s, with the wrong number of arguments, when rendered',
       (template, counts) => {

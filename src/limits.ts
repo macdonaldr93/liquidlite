@@ -76,13 +76,6 @@ export const DEFAULT_LIMITS: Readonly<Limits> = Object.freeze({
  */
 export let limits = DEFAULT_LIMITS;
 
-/** Puts `next` in force and returns the limits it replaces. */
-export function swapLimits(next: Readonly<Limits>): Readonly<Limits> {
-  const previous = limits;
-  limits = next;
-  return previous;
-}
-
 /**
  * Where rendering is: the renderer sets it before each tag or output, so
  * errors raised deeper down point at it.
@@ -95,7 +88,7 @@ export const position = { line: 1, column: 1 };
  * limit, as each costs memory however short it is, and an assign can keep
  * every one. Items only read aren't counted.
  */
-export const itemUsage = { items: 0 };
+const itemUsage = { items: 0 };
 
 /** Adds `count` items, giving whether they pass the length limit. */
 export function addItems(count: number): boolean {

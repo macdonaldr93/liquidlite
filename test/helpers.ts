@@ -6,6 +6,7 @@ import {
   LiquidSyntaxError,
   type Options,
 } from '../src/index.ts';
+import { DEFAULT_LIMITS, withLimits } from '../src/limits.ts';
 import { compile } from './engine.ts';
 
 export { decodeValue } from '../scripts/shopify/cases.mjs';
@@ -75,6 +76,14 @@ export function limitFailure(fn: () => unknown): LiquidLimitError {
   const error = thrown(fn);
   expect(error).toBeInstanceOf(LiquidLimitError);
   return error as LiquidLimitError;
+}
+
+/**
+ * Runs `fn` as a render does, under the default limits but with the length
+ * limit at `length` and no items counted yet, then puts everything back.
+ */
+export function withLength<T>(length: number, fn: () => T): T {
+  return withLimits({ ...DEFAULT_LIMITS, length }, fn, true);
 }
 
 /** The LiquidLimitError for the default depth `fn` throws. */

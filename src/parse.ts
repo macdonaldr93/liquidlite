@@ -205,21 +205,6 @@ function dropText(nodes: Node[]): void {
 }
 
 /**
- * The error for a call to `name` with `given` positional arguments, or
- * undefined when it takes from `min` to `max` of them.
- */
-export function arityMessage(
-  name: string,
-  given: number,
-  min: number,
-  max: number
-): string | undefined {
-  if (given >= min && given <= max) return undefined;
-  const expected = min === max ? `${min}` : `${min}..${max}`;
-  return `Filter ${describeSource(name)} takes ${expected} argument${expected === '1' ? '' : 's'}, not ${given}`;
-}
-
-/**
  * `fn`, or a failing filter when `call` passes it the wrong number of
  * arguments, so the error comes only if the output renders.
  */
@@ -230,8 +215,9 @@ function checkArity(
 ): Filter {
   const { name, args, keywords } = call;
   const given = args.length + (keywords ? 1 : 0);
-  const message = arityMessage(name, given, min, max);
-  if (message === undefined) return fn;
+  if (given >= min && given <= max) return fn;
+  const expected = min === max ? `${min}` : `${min}..${max}`;
+  const message = `Filter ${describeSource(name)} takes ${expected} argument${expected === '1' ? '' : 's'}, not ${given}`;
   return () => {
     throw new LiquidRenderError(message, position);
   };

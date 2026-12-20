@@ -5,10 +5,10 @@ import {
   renderFailure,
   renderTemplate,
   thrown,
+  withLength,
 } from '../../test/helpers.ts';
 import { safe } from '../escape.ts';
 import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
-import { DEFAULT_LIMITS, itemUsage, swapLimits } from '../limits.ts';
 import { Range } from '../values.ts';
 import { concat, join, map, sort, sortNatural, sum, uniq } from './array.ts';
 
@@ -17,18 +17,6 @@ const off = { escape: false };
 /** Renders with escaping off, so only the filters' results are seen. */
 function run(template: string, variables?: object) {
   return renderTemplate(template, variables, off);
-}
-
-/** Runs `fn` with the length limit at `length` and no items counted yet. */
-function withLength(length: number, fn: () => void): void {
-  swapLimits({ ...DEFAULT_LIMITS, length });
-  itemUsage.items = 0;
-  try {
-    fn();
-  } finally {
-    swapLimits(DEFAULT_LIMITS);
-    itemUsage.items = 0;
-  }
 }
 
 describe('array filters on Maps', () => {

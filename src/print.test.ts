@@ -3,10 +3,10 @@ import {
   nested,
   renderError,
   throwingCases,
+  withLength,
 } from '../test/helpers.ts';
 import { compare } from './compare.ts';
 import { LiquidLimitError } from './errors.ts';
-import { DEFAULT_LIMITS, swapLimits } from './limits.ts';
 import { toOutput, toText } from './print.ts';
 
 describe('toOutput()', () => {
@@ -198,22 +198,20 @@ describe('toText()', () => {
 });
 
 describe('the length limit on inspected strings', () => {
-  afterEach(() => {
-    swapLimits(DEFAULT_LIMITS);
-  });
-
   it('inspects a string as long as the limit', () => {
-    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
-    expect(toText(['ab"c'])).toBe('["ab\\"c"]');
+    withLength(4, () => {
+      expect(toText(['ab"c'])).toBe('["ab\\"c"]');
+    });
   });
 
   it('rejects a longer string before escaping it', () => {
-    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
-    const long = '"'.repeat(5);
-    expect(() => toText([long])).toThrow(LiquidLimitError);
-    expect(() => toOutput({ k: long })).toThrow(LiquidLimitError);
-    expect(() => compare('contains', 'x', { k: long })).toThrow(
-      LiquidLimitError
-    );
+    withLength(4, () => {
+      const long = '"'.repeat(5);
+      expect(() => toText([long])).toThrow(LiquidLimitError);
+      expect(() => toOutput({ k: long })).toThrow(LiquidLimitError);
+      expect(() => compare('contains', 'x', { k: long })).toThrow(
+        LiquidLimitError
+      );
+    });
   });
 });

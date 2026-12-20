@@ -1,6 +1,6 @@
+import { withLength } from '../../test/helpers.ts';
 import { LiquidLimitError } from '../errors.ts';
 import { safe } from '../escape.ts';
-import { DEFAULT_LIMITS, swapLimits } from '../limits.ts';
 import { escape, escapeOnce, raw } from './html.ts';
 
 describe('escape()', () => {
@@ -56,20 +56,18 @@ describe('raw()', () => {
 });
 
 describe('the length limit', () => {
-  afterEach(() => {
-    swapLimits(DEFAULT_LIMITS);
-  });
-
   it('escapes text as long as the limit', () => {
-    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
-    expect(escape('<<<<')).toBe('&lt;&lt;&lt;&lt;');
-    expect(escapeOnce('<<<<')).toBe('&lt;&lt;&lt;&lt;');
+    withLength(4, () => {
+      expect(escape('<<<<')).toBe('&lt;&lt;&lt;&lt;');
+      expect(escapeOnce('<<<<')).toBe('&lt;&lt;&lt;&lt;');
+    });
   });
 
   it('rejects longer text before escaping it', () => {
-    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
-    for (const fn of [escape, escapeOnce]) {
-      expect(() => fn('aaaaa')).toThrow(LiquidLimitError);
-    }
+    withLength(4, () => {
+      for (const fn of [escape, escapeOnce]) {
+        expect(() => fn('aaaaa')).toThrow(LiquidLimitError);
+      }
+    });
   });
 });

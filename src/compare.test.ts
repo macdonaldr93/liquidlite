@@ -4,10 +4,11 @@ import {
   nested,
   renderError,
   throwingCases,
+  withLength,
 } from '../test/helpers.ts';
 import { compare, equals, isBlank, isEmpty } from './compare.ts';
 import { LiquidLimitError } from './errors.ts';
-import { DEFAULT_LIMITS, position, swapLimits, withLimits } from './limits.ts';
+import { DEFAULT_LIMITS, position, withLimits } from './limits.ts';
 
 describe('equals()', () => {
   it('compares scalars without coercion', () => {
@@ -255,15 +256,12 @@ describe('the work limit on reads that take time in their size', () => {
 });
 
 describe('the length limit on walks', () => {
-  afterEach(() => {
-    swapLimits(DEFAULT_LIMITS);
-  });
-
   it('reads as many items as the limit, and no more', () => {
-    swapLimits({ ...DEFAULT_LIMITS, length: 4 });
-    expect(equals([1, 2, 3, 4], [1, 2, 3, 4])).toBe(true);
-    expect(() => equals([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toThrow(
-      LiquidLimitError
-    );
+    withLength(4, () => {
+      expect(equals([1, 2, 3, 4], [1, 2, 3, 4])).toBe(true);
+      expect(() => equals([1, 2, 3, 4, 5], [1, 2, 3, 4, 5])).toThrow(
+        LiquidLimitError
+      );
+    });
   });
 });

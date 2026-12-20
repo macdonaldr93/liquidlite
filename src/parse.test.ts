@@ -6,7 +6,7 @@ import { all as filters } from './filters/entry.ts';
 import { HTML } from './filters/html.ts';
 import { table } from './filters/index.ts';
 import { toSettings } from './options.ts';
-import { parse as parseWith, arityMessage, type Node } from './parse.ts';
+import { parse as parseWith, type Node } from './parse.ts';
 
 const BUILTINS = table(HTML, filters);
 
@@ -121,29 +121,6 @@ describe('parse()', () => {
     expect(() =>
       parse('{{ x | constructor }}', toSettings({ filters: {} }))
     ).toThrow(LiquidSyntaxError);
-  });
-
-  describe('arityMessage()', () => {
-    it('accepts a count within the range', () => {
-      expect(arityMessage('f', 0, 0, 0)).toBeUndefined();
-      expect(arityMessage('f', 1, 0, 2)).toBeUndefined();
-      expect(arityMessage('f', 2, 0, 2)).toBeUndefined();
-    });
-
-    it('describes a count outside it', () => {
-      expect(arityMessage('f', 1, 0, 0)).toBe(
-        'Filter "f" takes 0 arguments, not 1'
-      );
-      expect(arityMessage('f', 3, 1, 2)).toBe(
-        'Filter "f" takes 1..2 arguments, not 3'
-      );
-      expect(arityMessage('f', 0, 1, 2)).toBe(
-        'Filter "f" takes 1..2 arguments, not 0'
-      );
-      expect(arityMessage('f', 2, 1, 1)).toBe(
-        'Filter "f" takes 1 argument, not 2'
-      );
-    });
   });
 
   describe('escaping', () => {

@@ -1,11 +1,10 @@
-import { limitFailure } from '../test/helpers.ts';
+import { limitFailure, withLength } from '../test/helpers.ts';
 import {
   DEFAULT_LIMITS,
   hasTooManyDigits,
   meter,
   position,
   spend,
-  swapLimits,
   withLimits,
 } from './limits.ts';
 
@@ -34,20 +33,17 @@ describe('spend()', () => {
 });
 
 describe('hasTooManyDigits()', () => {
-  afterEach(() => {
-    swapLimits(DEFAULT_LIMITS);
-  });
-
   it.each([1, 5, 20, 100, 1000])(
     'counts the decimal digits of BigInts, given a limit of %d',
     (length) => {
-      swapLimits({ ...DEFAULT_LIMITS, length });
-      const largest = 10n ** BigInt(length) - 1n;
-      expect(hasTooManyDigits(largest)).toBe(false);
-      expect(hasTooManyDigits(largest + 1n)).toBe(true);
-      // The sign isn't a digit.
-      expect(hasTooManyDigits(-largest)).toBe(false);
-      expect(hasTooManyDigits(-largest - 1n)).toBe(true);
+      withLength(length, () => {
+        const largest = 10n ** BigInt(length) - 1n;
+        expect(hasTooManyDigits(largest)).toBe(false);
+        expect(hasTooManyDigits(largest + 1n)).toBe(true);
+        // The sign isn't a digit.
+        expect(hasTooManyDigits(-largest)).toBe(false);
+        expect(hasTooManyDigits(-largest - 1n)).toBe(true);
+      });
     }
   );
 });

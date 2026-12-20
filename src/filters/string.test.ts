@@ -4,12 +4,12 @@ import {
   renderFailure,
   renderTemplate,
   thrown,
+  withLength,
 } from '../../test/helpers.ts';
 import fc from 'fast-check';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { LiquidLimitError } from '../errors.ts';
-import { DEFAULT_LIMITS, swapLimits } from '../limits.ts';
 import {
   append,
   base64Decode,
@@ -34,16 +34,6 @@ import {
 } from './string.ts';
 
 const off = { escape: false };
-
-/** Runs `run` with the length limit at `length`. */
-function withLength(length: number, run: () => void): void {
-  swapLimits({ ...DEFAULT_LIMITS, length });
-  try {
-    run();
-  } finally {
-    swapLimits(DEFAULT_LIMITS);
-  }
-}
 
 describe('append()', () => {
   it('joins the text of both values', () => {
