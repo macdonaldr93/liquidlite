@@ -29,8 +29,8 @@ published.
   instance's fields, an array's `length` and a `Set`'s `size` print nothing.
   Give a class `toLiquid()` to choose what templates read from it.
 - Conditions follow Liquid: only `nil` and `false` are false, so `0`, `''` and
-  `'false'` are true. Strings are no longer read as numbers, and `''`, `[]`,
-  `{}` and `false` no longer equal `nil`, nor `nil` `empty`.
+  `'false'` are true. Strings are no longer read as numbers, `''`, `[]`, `{}`
+  and `false` no longer equal `nil`, and `nil` no longer equals `empty`.
 - `true` and single-quoted strings in a condition are literals, not variable
   names, and `0` on either side of `<`, `>`, `<=` or `>=` compares as a number,
   so `0 < 1` is true.
