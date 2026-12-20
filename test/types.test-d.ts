@@ -199,7 +199,8 @@ describe('the core and filters entries', () => {
 
   it('type each filter as a Filter, and the groups as readonly records', () => {
     expectTypeOf(upcase).toEqualTypeOf<Filter>();
-    expectTypeOf(filters.default).toEqualTypeOf<Filter>();
+    expectTypeOf(filters.defaultTo).toEqualTypeOf<Filter>();
+    expectTypeOf(strings.default).toEqualTypeOf<Filter>();
     expectTypeOf(strings.upcase).toEqualTypeOf<Filter>();
     expectTypeOf(all.where).toEqualTypeOf<Filter>();
     expectTypeOf(all).toExtend<Readonly<Record<string, Filter>>>();

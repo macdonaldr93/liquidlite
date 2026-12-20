@@ -14,7 +14,7 @@ const base64UrlSafeEncode: Filter = /* @__PURE__ */ keepingSafe(
   string.base64UrlSafeEncode
 );
 const capitalize: Filter = /* @__PURE__ */ keepingSafe(string.capitalize);
-const defaultFilter: Filter = /* @__PURE__ */ keepingSafe(string.defaultTo, 2);
+const defaultTo: Filter = /* @__PURE__ */ keepingSafe(string.defaultTo, 2);
 const downcase: Filter = /* @__PURE__ */ keepingSafe(string.downcase);
 const lstrip: Filter = /* @__PURE__ */ keepingSafe(string.lstrip);
 const newlineToBr: Filter = /* @__PURE__ */ keepingSafe(string.newlineToBr);
@@ -85,7 +85,7 @@ export const strings = /* @__PURE__ */ group({
   base64_url_safe_decode: base64UrlSafeDecode,
   base64_url_safe_encode: base64UrlSafeEncode,
   capitalize,
-  default: defaultFilter,
+  default: defaultTo,
   downcase,
   lstrip,
   newline_to_br: newlineToBr,
@@ -167,7 +167,7 @@ export {
   ceil,
   compact,
   concat,
-  defaultFilter as default,
+  defaultTo,
   dividedBy as divided_by,
   downcase,
   find,

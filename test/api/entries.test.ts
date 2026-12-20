@@ -134,10 +134,11 @@ describe('the core entry', () => {
 });
 
 describe('the filters entry', () => {
-  it('exports each filter by its Liquid name, and the groups', () => {
+  it('exports each filter by its Liquid name, default as defaultTo', () => {
     expect(Object.keys(filters).sort()).toEqual(
       [
-        ...STRINGS,
+        ...STRINGS.filter((name) => name !== 'default'),
+        'defaultTo',
         ...ARRAYS,
         ...MATH,
         'all',
@@ -156,7 +157,8 @@ describe('the filters entry', () => {
       [...STRINGS, ...ARRAYS, ...MATH].sort()
     );
     for (const [name, fn] of Object.entries(all)) {
-      expect(fn).toBe(filters[name as keyof typeof filters]);
+      const exported = name === 'default' ? 'defaultTo' : name;
+      expect(fn).toBe(filters[exported as keyof typeof filters]);
     }
   });
 
