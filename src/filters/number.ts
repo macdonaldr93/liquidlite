@@ -213,9 +213,15 @@ export function abs(input: unknown): unknown {
     : absolute(value);
 }
 
+// Any finite operand orders as 0 against a non-finite one: a BigInt too
+// big for a float would otherwise round to Infinity and tie with it.
+function orderOf(value: Operand): number {
+  return isNonFinite(value) ? value : 0;
+}
+
 function greater(a: Operand, b: Operand): boolean {
   return isNonFinite(a) || isNonFinite(b)
-    ? asFloat(a) > asFloat(b)
+    ? orderOf(a) > orderOf(b)
     : decimalMath(asDecimal(a), asDecimal(b), '-').digits > 0;
 }
 
