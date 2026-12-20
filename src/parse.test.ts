@@ -558,7 +558,10 @@ describe('parse()', () => {
         '{% if a %}'.repeat(50) +
         '{% endif %}'.repeat(50) +
         '{% endfor %}'.repeat(51);
-      limitFailure(() => parse(template));
+      expect(limitFailure(() => parse(template))).toMatchObject({
+        limit: 'depth',
+        max: 100,
+      });
       expect(
         parse(template.slice('{% for x in a %}'.length, -'{% endfor %}'.length))
       ).toHaveLength(1);
@@ -567,7 +570,10 @@ describe('parse()', () => {
     it('counts unless blocks too', () => {
       const template =
         '{% unless a %}'.repeat(101) + '{% endunless %}'.repeat(101);
-      limitFailure(() => parse(template));
+      expect(limitFailure(() => parse(template))).toMatchObject({
+        limit: 'depth',
+        max: 100,
+      });
     });
 
     it('allows any number of blocks in sequence', () => {

@@ -157,7 +157,7 @@ describe('guards', () => {
   it('accept plain objects, null-prototype objects and Maps', () => {
     const bare = Object.assign(Object.create(null) as object, { a: 1 });
     expect(render('{{ a }}', bare)).toBe('1');
-    expect(() => render('{{ a }}', new Map())).not.toThrow();
+    expect(render('{{ a }}', new Map([['a', 1]]))).toBe('1');
   });
 
   it('reject a symbol template with their own message', () => {

@@ -1320,9 +1320,9 @@ describe('render()', () => {
       expect(error).toMatchObject({ line: 2, column: 6 });
       const revocable = Proxy.revocable([], {});
       revocable.revoke();
-      expect(() =>
+      expect(
         renderTemplate('{% for x in a %}{% endfor %}', { a: [revocable.proxy] })
-      ).not.toThrow();
+      ).toBe('');
       const proxy = new Proxy([1], {
         get() {
           throw new Error('boom');
@@ -1485,20 +1485,24 @@ describe('render()', () => {
           },
         });
         const limits = { iterations: 10 };
-        limitFailure(() =>
-          renderTemplate(
-            '{% for x in a %}{% endfor %}',
-            { a: proxy },
-            { limits }
+        expect(
+          limitFailure(() =>
+            renderTemplate(
+              '{% for x in a %}{% endfor %}',
+              { a: proxy },
+              { limits }
+            )
           )
-        );
-        limitFailure(() =>
-          renderTemplate(
-            '{% for x in a reversed %}{% endfor %}',
-            { a: proxy },
-            { limits }
+        ).toMatchObject({ limit: 'iterations' });
+        expect(
+          limitFailure(() =>
+            renderTemplate(
+              '{% for x in a reversed %}{% endfor %}',
+              { a: proxy },
+              { limits }
+            )
           )
-        );
+        ).toMatchObject({ limit: 'iterations' });
         expect(reads).toBeLessThan(30);
       });
 
@@ -1552,21 +1556,27 @@ describe('render()', () => {
           )
         );
         expect(error.max).toBe(2 ** 29 - 24);
-        limitFailure(() =>
-          renderTemplate(
-            `{% for i in (1..40) %}${'x'.repeat(2 ** 24)}{% endfor %}`,
-            {},
-            { limits }
+        expect(
+          limitFailure(() =>
+            renderTemplate(
+              `{% for i in (1..40) %}${'x'.repeat(2 ** 24)}{% endfor %}`,
+              {},
+              { limits }
+            )
           )
-        );
+        ).toMatchObject({ limit: 'length' });
       });
 
       it('counts text after the last output', () => {
         const limits = { length: 10 };
-        limitFailure(() =>
-          renderTemplate('{{ a }}xxxxx', { a: '12345678' }, { limits })
-        );
-        limitFailure(() => renderTemplate('x'.repeat(11), {}, { limits }));
+        expect(
+          limitFailure(() =>
+            renderTemplate('{{ a }}xxxxx', { a: '12345678' }, { limits })
+          )
+        ).toMatchObject({ limit: 'length' });
+        expect(
+          limitFailure(() => renderTemplate('x'.repeat(11), {}, { limits }))
+        ).toMatchObject({ limit: 'length' });
         expect(renderTemplate('x'.repeat(10), {}, { limits })).toHaveLength(10);
       });
 

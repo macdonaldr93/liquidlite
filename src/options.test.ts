@@ -90,7 +90,11 @@ describe('limits', () => {
     ['work', NaN],
   ])('rejects %s %s with a RangeError', (name, value) => {
     const error = rangeError(() => toSettings({ limits: { [name]: value } }));
-    expect(error.message).toMatch(/^Limit \w+ must be/);
+    expect(error.message).toBe(
+      name === 'depth'
+        ? 'Limit depth must be an integer from 1 to 1000'
+        : `Limit ${name} must be a positive integer or Infinity`
+    );
   });
 
   it('says depth must be a whole number in range', () => {

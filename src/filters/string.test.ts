@@ -465,22 +465,23 @@ describe('decoding filters with escaping on', () => {
   }
 
   it.each([
-    '{{ u | url_decode }}',
-    '{{ u | url_decode | escape }}',
-    '{{ u | url_decode | upcase }}',
-    '{{ b | base64_decode }}',
-    '{{ b | base64_decode | escape }}',
-    '{{ b | base64_url_safe_decode }}',
-    '{% assign e = u | escape %}{{ e | url_decode }}',
-    '{% assign e = u | escape | url_decode %}{{ e }}',
-    '{% assign e = u | url_decode %}{{ e }}',
-    '{{ u | escape | url_decode }}',
-    '{{ nothing | default: u | url_decode }}',
-    '{% assign p = u | split: "," %}{% for x in p %}{{ x | url_decode }}{% endfor %}',
-  ])('never print raw HTML from %s', (template) => {
-    const output = run(template);
-    expect(output).not.toContain('<');
-    expect(output).toMatch(/&lt;(script|b)&gt;/i);
+    ['{{ u | url_decode }}', '&lt;script&gt;'],
+    ['{{ u | url_decode | escape }}', '&lt;script&gt;'],
+    ['{{ u | url_decode | upcase }}', '&lt;SCRIPT&gt;'],
+    ['{{ b | base64_decode }}', '&lt;b&gt;'],
+    ['{{ b | base64_decode | escape }}', '&lt;b&gt;'],
+    ['{{ b | base64_url_safe_decode }}', '&lt;b&gt;'],
+    ['{% assign e = u | escape %}{{ e | url_decode }}', '&lt;script&gt;'],
+    ['{% assign e = u | escape | url_decode %}{{ e }}', '&lt;script&gt;'],
+    ['{% assign e = u | url_decode %}{{ e }}', '&lt;script&gt;'],
+    ['{{ u | escape | url_decode }}', '&lt;script&gt;'],
+    ['{{ nothing | default: u | url_decode }}', '&lt;script&gt;'],
+    [
+      '{% assign p = u | split: "," %}{% for x in p %}{{ x | url_decode }}{% endfor %}',
+      '&lt;script&gt;',
+    ],
+  ])('never print raw HTML from %s', (template, printed) => {
+    expect(run(template)).toBe(printed);
   });
 
   it('still print as they are when an escaping filter follows', () => {
@@ -540,13 +541,13 @@ describe('filters that can grow their input', () => {
   });
 
   it.each([
-    ['upcase', upcase],
-    ['downcase', downcase],
-    ['capitalize', capitalize],
-  ])('%s refuses input past the limit before mapping it', (_, fn) => {
+    ['upcase', upcase, 'FFI'],
+    ['downcase', downcase, 'ﬃ'],
+    ['capitalize', capitalize, 'Ffi'],
+  ])('%s refuses input past the limit before mapping it', (_, fn, mapped) => {
     withLength(3, () => {
       expect(() => fn('abcd')).toThrow(LiquidLimitError);
-      expect(() => fn('ﬃ')).not.toThrow();
+      expect(fn('ﬃ')).toBe(mapped);
     });
   });
 

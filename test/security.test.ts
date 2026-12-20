@@ -123,16 +123,21 @@ describe('each limit', () => {
         );
     }
     expect(plus(100_000, 2_500_000)()).toMatch(/^1+2$/);
-    limitFailure(plus(100_000, 1_000_000));
+    expect(limitFailure(plus(100_000, 1_000_000))).toMatchObject({
+      limit: 'work',
+      max: 1_000_000,
+    });
     expect(limitFailure(plus(1_000_000, 100_000_000))).toMatchObject({
       limit: 'work',
       max: 100_000_000,
     });
-    limitFailure(() =>
-      renderTemplate('{% for i in (1..s) %}{% break %}{% endfor %}', {
-        s: '1'.repeat(1_000_000),
-      })
-    );
+    expect(
+      limitFailure(() =>
+        renderTemplate('{% for i in (1..s) %}{% break %}{% endfor %}', {
+          s: '1'.repeat(1_000_000),
+        })
+      )
+    ).toMatchObject({ limit: 'work', max: 100_000_000 });
   });
 
   it('stops a template longer than the length limit before parsing it', () => {
@@ -553,12 +558,12 @@ describe('the depth limit', () => {
 
 describe('with escaping on', () => {
   const payloads = [
-    '<img src=x onerror=alert(1)>',
-    '" onmouseover="alert(1)',
-    "' onmouseover='alert(1)",
+    ['<img src=x onerror=alert(1)>', '&lt;img src=x onerror=alert(1)&gt;'],
+    ['" onmouseover="alert(1)', '&quot; onmouseover=&quot;alert(1)'],
+    ["' onmouseover='alert(1)", '&#39; onmouseover=&#39;alert(1)'],
   ];
 
-  it.each(payloads)('escapes %s in text and attributes', (x) => {
+  it.each(payloads)('escapes %s in text and attributes', (x, escaped) => {
     for (const template of [
       '<p>{{ x }}</p>',
       '<a title="{{ x }}">',
@@ -569,6 +574,8 @@ describe('with escaping on', () => {
     ]) {
       const output = renderTemplate(template, { x });
       expect(output).not.toMatch(/<img|["'] on/i);
+      // upcase changes the case, never what is escaped.
+      expect(output.toLowerCase()).toContain(escaped);
     }
   });
 
