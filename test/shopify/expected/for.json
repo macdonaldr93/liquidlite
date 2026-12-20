@@ -110,6 +110,9 @@
   "for.range-contains": {
     "output": "abf"
   },
+  "for.range-contains-bounds": {
+    "output": "bc"
+  },
   "for.range-ordering": {
     "output": "f"
   },

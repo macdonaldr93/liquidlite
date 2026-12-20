@@ -286,6 +286,33 @@ describe('the work limit', () => {
     }
   });
 
+  it('checks the work a comparison spent before going on', () => {
+    const a = Array.from({ length: 200 }, (_, i) => i);
+    const error = limitFailure(() =>
+      renderTemplate(
+        '{% if a == b %}{% endif %}',
+        { a, b: [...a] },
+        { limits: { work: 100 } }
+      )
+    );
+    expect(error).toMatchObject({ limit: 'work', column: 4 });
+  });
+
+  it('charges comparing hashes for each key looked up', () => {
+    const a = Object.fromEntries(
+      Array.from({ length: 50 }, (_, i) => [`k${i}`, i])
+    );
+    const template = '{% if a == b %}y{% endif %}';
+    const variables = { a, b: { ...a } };
+    expect(
+      renderTemplate(template, variables, { limits: { work: 2100 } })
+    ).toBe('y');
+    const error = limitFailure(() =>
+      renderTemplate(template, variables, { limits: { work: 2000 } })
+    );
+    expect(error.limit).toBe('work');
+  });
+
   it('checks contains on a sparse array before scanning it', () => {
     const a: unknown[] = [];
     a.length = 2 ** 32 - 1;
@@ -328,6 +355,20 @@ describe('a render started inside another', () => {
     };
     expect(
       limitFailure(() => renderTemplate('{{ 1 | nest }}', {}, { filters }))
+    ).toMatchObject({ limit: 'work', max: 50 });
+  });
+
+  it('reports the outer work limit when both run out at the same point', () => {
+    function options(work: number) {
+      const nest = { nest: () => render(loop, {}, { limits: { work } }) };
+      return { filters: nest, limits: { work: 50 } };
+    }
+    // The outer output spends one unit before the filter runs.
+    expect(
+      limitFailure(() => renderTemplate('{{ 1 | nest }}', {}, options(48)))
+    ).toMatchObject({ limit: 'work', max: 48 });
+    expect(
+      limitFailure(() => renderTemplate('{{ 1 | nest }}', {}, options(49)))
     ).toMatchObject({ limit: 'work', max: 50 });
   });
 

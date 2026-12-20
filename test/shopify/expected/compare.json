@@ -35,6 +35,9 @@
   "compare.numbers": {
     "output": "y"
   },
+  "compare.less-equal": {
+    "output": "ace"
+  },
   "compare.bigint": {
     "output": "y"
   },

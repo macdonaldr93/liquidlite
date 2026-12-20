@@ -725,6 +725,29 @@ describe('render()', () => {
       ).toThrow(LiquidRenderError);
     });
 
+    it('names what host data broke', () => {
+      const throwing = {
+        get x(): unknown {
+          throw new Error('boom');
+        },
+      };
+      expect(
+        renderFailure('{{ l | uniq | size }}', { l: [throwing, { x: 1 }] })
+          .message
+      ).toBe('Comparison failed at line 1, column 1');
+      const list = new Proxy([], {
+        get(target, key) {
+          if (key === 'length') throw new Error('boom');
+          return Reflect.get(target, key) as unknown;
+        },
+      });
+      const error = renderFailure('{% for i in l %}{% endfor %}', { l: list });
+      expect(error.message).toBe(
+        'Reading a collection failed at line 1, column 4'
+      );
+      expect(error.cause).toEqual(new Error('boom'));
+    });
+
     it('restores the position after a nested render', () => {
       const inner = parse('\n\n\n{{ x.y }}');
       const throwing = {
