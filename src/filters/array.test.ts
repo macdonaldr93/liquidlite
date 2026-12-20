@@ -326,8 +326,8 @@ describe('comparisons of large or shared data', () => {
       const more = bigHashes(2000);
       expect(() => uniq(fewer)).toThrow(LiquidLimitError);
       const ratio =
-        bestTime(() => thrown(() => uniq(more))) /
-        bestTime(() => thrown(() => uniq(fewer)));
+        bestTime(() => thrown(() => uniq(more)), 7) /
+        bestTime(() => thrown(() => uniq(fewer)), 7);
       expect(ratio).toBeLessThan(3);
     });
   });
