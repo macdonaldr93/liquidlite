@@ -17,11 +17,12 @@ export interface Options {
    */
   escape?: boolean | undefined;
   /**
-   * Custom filters by name, used instead of a built-in of the same name.
-   * escape, escape_once, h and raw can't be overridden. A filter's result is
-   * escaped unless it returns safe(), even when its input was safe. A
-   * template keeps the filters it was compiled with, and render() reads a
-   * filters object only the first time it sees it.
+   * Filters by name: your own, or built-ins from
+   * `@bloombug/liquidlite/filters`. Each replaces a built-in of the same
+   * name; escape, escape_once, h and raw can't be overridden. A filter's
+   * result is escaped unless it returns safe(), even when its input was
+   * safe. A template keeps the filters it was compiled with, and render()
+   * reads a filters object only the first time it sees it.
    */
   filters?: Readonly<Record<string, Filter>> | undefined;
   /** Limits not given keep their defaults. */

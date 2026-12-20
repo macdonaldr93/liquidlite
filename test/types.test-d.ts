@@ -149,10 +149,23 @@ describe('the other exports', () => {
     expectTypeOf(html).toEqualTypeOf<SafeHtml>();
     // @ts-expect-error SafeHtml is a type only; safe() makes one.
     expectTypeOf(library.SafeHtml).toBeAny();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the type under test
-    type Loose = (input: any, ...args: any[]) => unknown;
-    expectTypeOf<Filter>().toEqualTypeOf<Loose>();
+    expectTypeOf<Filter>().parameters.toEqualTypeOf<
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the type under test
+      [input: any, ...args: any[]]
+    >();
     expectTypeOf<() => string>().toExtend<Filter>();
+    expectTypeOf<() => void>().toExtend<Filter>();
+    expectTypeOf<() => unknown[]>().toExtend<Filter>();
+    expectTypeOf<() => Map<string, Date>>().toExtend<Filter>();
+    expectTypeOf<() => Record<string, unknown> | null>().toExtend<Filter>();
+    expectTypeOf<() => Promise<string>>().not.toExtend<Filter>();
+    expectTypeOf<() => PromiseLike<string>>().not.toExtend<Filter>();
+    // A render can't wait for an async filter.
+    expectTypeOf(compile).toBeCallableWith('', {
+      // @ts-expect-error An async function returns a promise.
+      // eslint-disable-next-line @typescript-eslint/require-await -- an async filter is the point
+      filters: { later: async (input: string) => input },
+    });
     expectTypeOf<
       (input: unknown, count?: unknown) => SafeHtml
     >().toExtend<Filter>();

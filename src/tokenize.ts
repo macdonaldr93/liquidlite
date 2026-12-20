@@ -44,8 +44,8 @@ export function tokenize(template: string): Token[] {
   let trimNext = false;
   // Set by outputEnd: the {{ ran into a {% before any }.
   let outputHitTag = false;
-  // Set by skipBody: the end of the closing tag and whether it trims the text
-  // after it.
+  // Set by setCloser, which skipRaw and skipComment call: the end of the
+  // closing tag and whether it trims the text after it.
   let closerEnd = 0;
   let closerTrims = false;
 

@@ -113,7 +113,7 @@ describe('the core entry', () => {
 
   it('gives the hint with only custom filters passed in', () => {
     expect(() =>
-      core.compile('{{ x | nope }}', { filters: { shout: (x: unknown) => x } })
+      core.compile('{{ x | nope }}', { filters: { shout: (x: string) => x } })
     ).toThrow(/^Unknown filter "nope" \(built-in filters come from .*\) at/);
   });
 
@@ -239,7 +239,7 @@ describe('a built-in passed in the filters option', () => {
 
   it('throws when it comes from another copy of liquidlite', () => {
     const foreign = Object.defineProperty(
-      (input: unknown) => input,
+      (input: string) => input,
       Symbol.for('@bloombug/liquidlite.builtin'),
       { value: true }
     );

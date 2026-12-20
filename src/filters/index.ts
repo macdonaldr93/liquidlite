@@ -6,10 +6,24 @@
  * such as 2.0 as numbers, and integers past Number.MAX_SAFE_INTEGER as
  * BigInt, so arithmetic on an input that may be large must handle both.
  * Host objects arrive as they are, not copied. Its result is escaped unless
- * it comes from safe().
+ * it comes from safe(). A filter must return its result, not a promise, as a
+ * render can't wait: async functions don't type-check, and throw if called.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- so a filter can declare the types it expects, such as (input: string) => string
-export type Filter = (input: any, ...args: any[]) => unknown;
+export type Filter = (input: any, ...args: any[]) => FilterResult;
+
+/** Anything but a promise or another object with a then method. */
+type FilterResult =
+  | string
+  | number
+  | bigint
+  | boolean
+  | symbol
+  | null
+  | undefined
+  // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- a filter that returns nothing prints nothing
+  | void
+  | (object & { then?: never });
 
 /** Filters by name. Only own properties are read. */
 export type FilterTable = Partial<Record<string, Filter>>;
@@ -37,15 +51,19 @@ const arities = new WeakMap<Filter, readonly [number, number]>();
 const BRAND = Symbol.for('@bloombug/liquidlite.builtin');
 const decoders = new WeakSet<Filter>();
 
+/** A built-in's implementation, whose results are never promises. */
+type Builtin = (...args: never[]) => unknown;
+
 /**
  * Marks `fn` as a built-in filter, which takes from `fn.length - 1` to
  * `max` positional arguments. A marked filter keeps built-in semantics under
  * any name it is given, so the mark is by function, not by name.
  */
-export function builtin<F extends Filter>(fn: F, max = fn.length - 1): F {
+export function builtin(fn: Builtin, max = fn.length - 1): Filter {
+  const filter = fn as Filter;
   // Read now, since host code can redefine a function's length.
-  arities.set(fn, [fn.length - 1, max]);
-  return Object.defineProperty(fn, BRAND, { value: true });
+  arities.set(filter, [fn.length - 1, max]);
+  return Object.defineProperty(filter, BRAND, { value: true });
 }
 
 /**
@@ -55,9 +73,10 @@ export function builtin<F extends Filter>(fn: F, max = fn.length - 1): F {
  * Marked by function, so a decoder renamed in the filters option still
  * decodes.
  */
-export function decoder<F extends Filter>(fn: F): F {
-  decoders.add(fn);
-  return builtin(fn);
+export function decoder(fn: Builtin): Filter {
+  const filter = builtin(fn);
+  decoders.add(filter);
+  return filter;
 }
 
 /**

@@ -192,7 +192,9 @@ function probeEveryOutput(template) {
  */
 function printsArray(testCase) {
   let seen = false;
-  /** @param {unknown} value */
+  /**
+   * @param {object} value
+   */
   function probe(value) {
     if (Array.isArray(value)) seen = true;
     return value;

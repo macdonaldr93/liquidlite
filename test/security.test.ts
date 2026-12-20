@@ -516,7 +516,7 @@ describe('the depth limit', () => {
   const deep = nested(4);
   const options: Options = {
     limits: { depth: 3 },
-    filters: { same: (input: unknown) => input },
+    filters: { same: (input: object) => input },
   };
 
   it.each([

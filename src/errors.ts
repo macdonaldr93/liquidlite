@@ -78,8 +78,9 @@ export class LiquidSyntaxError extends LiquidError {
 /**
  * Rendering failed at `line` and `column`: a filter, getter, function,
  * toLiquid or toJSON threw (it becomes `cause`), even a LiquidError from a
- * template it compiled or rendered, or Liquid itself raises, as when
- * comparing a number with a string or dividing by zero.
+ * template it compiled or rendered, though a LiquidLimitError passes
+ * through as it is; or Liquid itself raises, as when comparing a number
+ * with a string or dividing by zero.
  */
 export class LiquidRenderError extends LiquidError {
   declare readonly line: number;

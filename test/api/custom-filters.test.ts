@@ -10,6 +10,7 @@ import {
   LiquidLimitError,
   LiquidRenderError,
   safe,
+  type Filter,
 } from '../../src/index.ts';
 
 describe('custom filters', () => {
@@ -248,10 +249,10 @@ describe('custom filters', () => {
 
   describe('after an escaping filter', () => {
     const filters = {
-      ret: (_input: unknown, value: unknown) => value,
+      ret: (_input: unknown, value: string) => value,
       cat: (input: unknown, value: unknown) =>
         `${String(input)}${String(value)}`,
-      id: (input: unknown) => input,
+      id: (input: string) => input,
       html: () => safe('<i>'),
     };
     const variables = { x: 'hi', bad: '<img>' };
@@ -306,7 +307,7 @@ describe('custom filters', () => {
     });
 
     it('are not kept safe for a safe input', () => {
-      const filters = { same: (input: unknown) => input };
+      const filters = { same: (input: string) => input };
       const variables = { h: safe('<b>') };
       expect(
         renderTemplate('{{ h | same }}{{ h | same | upcase }}', variables, {
@@ -375,13 +376,14 @@ describe('custom filters', () => {
     it('give a LiquidRenderError at the filter, without awaiting it', () => {
       const then = vi.fn();
       const callable = Object.assign(() => 1, { then });
+      // Typed as the filters they claim to be, which the Filter type rejects.
       const filters = {
         promise: () => Promise.resolve(1),
         thenable: () => ({ then }),
         callable: () => callable,
         // eslint-disable-next-line @typescript-eslint/require-await -- an async filter is what is tested
         async: async () => 1,
-      };
+      } as unknown as Record<string, Filter>;
       for (const name of Object.keys(filters)) {
         const error = renderFailure(`\n {{ x | ${name} }}`, {}, { filters });
         expect(error.message).toBe(
@@ -394,7 +396,7 @@ describe('custom filters', () => {
         renderTemplate(
           '{{ x | obj | size }}',
           {},
-          { filters: { obj: () => plain } }
+          { filters: { obj: () => plain as object } }
         )
       ).toBe('1');
     });

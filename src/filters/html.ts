@@ -32,10 +32,12 @@ export function raw(input: unknown): unknown {
   return input;
 }
 
+const escapeFilter = /* @__PURE__ */ builtin(escape);
+
 /** The filters every entry has built in. */
 export const HTML = /* @__PURE__ */ table({
-  escape: /* @__PURE__ */ builtin(escape),
+  escape: escapeFilter,
   escape_once: /* @__PURE__ */ builtin(escapeOnce),
-  h: escape,
+  h: escapeFilter,
   raw: /* @__PURE__ */ builtin(raw),
 });

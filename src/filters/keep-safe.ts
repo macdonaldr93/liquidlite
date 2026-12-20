@@ -146,7 +146,10 @@ function applyAsOneKind(
  * Marks `fn` as a built-in, as builtin() does, whose result stays safe when
  * its input is: see ESCAPING.
  */
-export function keepingSafe<F extends Filter>(fn: F, arity?: number): F {
+export function keepingSafe(
+  fn: Parameters<typeof builtin>[0],
+  arity?: number
+): Filter {
   keepSafeWith(applyKeepingSafe);
   return builtin(fn, arity);
 }
