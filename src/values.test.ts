@@ -900,6 +900,15 @@ describe('Range', () => {
     expect(new Range(1, 2n ** 64n).from).toBe(1n);
   });
 
+  it('counts exactly past 2^53, where its length is a float', () => {
+    const huge = new Range(1, 10n ** 400n);
+    expect(huge.size).toBe(10n ** 400n);
+    expect(huge.length).toBe(Infinity);
+    expect(new Range(2n ** 64n, 2n ** 64n + 1n).size).toBe(2);
+    expect(new Range(10n ** 400n, 1).size).toBe(0);
+    expect(new Range(2, 4).size).toBe(3);
+  });
+
   it('equals a range with the same bounds', () => {
     expect(equals(new Range(1, 3), new Range(1n, 3n))).toBe(true);
     expect(equals(new Range(1, 3), new Range(1, 4))).toBe(false);

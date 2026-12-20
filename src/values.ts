@@ -1,6 +1,6 @@
 import { LiquidLimitError } from './errors.ts';
 import { limits, meter, position, spend } from './limits.ts';
-import { bigText, numberText, WholeFloat } from './numbers.ts';
+import { bigText, narrow, numberText, WholeFloat } from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
@@ -12,6 +12,14 @@ export class Range {
     const big = typeof from === 'bigint' || typeof to === 'bigint';
     this.from = big ? BigInt(from) : from;
     this.to = big ? BigInt(to) : to;
+  }
+
+  /** How many integers it holds, exactly. */
+  get size(): number | bigint {
+    const { from, to } = this;
+    return typeof from === 'bigint' && to >= from
+      ? narrow((to as bigint) - from + 1n)
+      : this.length;
   }
 
   /** How many integers it holds; imprecise past 2^53. */

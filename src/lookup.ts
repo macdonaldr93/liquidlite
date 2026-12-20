@@ -58,7 +58,7 @@ export function applyCommand(object: unknown, key: CommandName): unknown {
   if (Array.isArray(value)) return listCommand(value, key);
   if (value instanceof Range) {
     return key === 'size'
-      ? value.length
+      ? value.size
       : key === 'first'
         ? value.from
         : value.to;
