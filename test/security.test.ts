@@ -287,6 +287,26 @@ describe('the work limit', () => {
     expect(error).toMatchObject({ limit: 'work', max: 1_000_000 });
   });
 
+  describe('a power of ten as long as a 20,000-digit number', () => {
+    const big = 10n ** 19_999n;
+    const fraction = `1.${'0'.repeat(19_998)}5`;
+    const limits = { work: 1_000_000 };
+
+    // Each builds 10^20,000 and divides by it, as costly as multiplying two
+    // such numbers: over 4,000,000 units.
+    it.each([
+      ['round', '{% assign r = n | round: p %}', { n: big, p: -19_999 }],
+      ['floor', '{% assign r = s | floor %}', { s: fraction }],
+      ['ceil', '{% assign r = s | ceil %}', { s: fraction }],
+      ['a long float', '{% assign r = s | times: 1 %}', { s: fraction }],
+    ])('is charged as multiplying for %s', (_, template, variables) => {
+      const error = limitFailure(() =>
+        renderTemplate(template, variables, { limits })
+      );
+      expect(error).toMatchObject({ limit: 'work', max: 1_000_000 });
+    });
+  });
+
   describe('a range with long bounds made into an array', () => {
     // 10,000 integers of 1,000 digits, 52 words each: about 4 MB, and 520,000
     // units of work.

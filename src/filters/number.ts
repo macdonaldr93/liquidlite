@@ -1,6 +1,7 @@
 import {
   bitLength,
   calculate,
+  chargePower,
   Decimal,
   decimalMath,
   floatOf,
@@ -121,7 +122,9 @@ export function modulo(input: unknown, operand: unknown): unknown {
 
 /** `digits` as an integer, given `scale` of zero or less. */
 function integerOf({ digits, scale }: Decimal): Integer {
-  return digits == 0 ? 0 : calculate(digits, pow10(-scale), '*');
+  if (digits == 0) return 0;
+  chargePower(digits, -scale);
+  return calculate(digits, pow10(-scale), '*');
 }
 
 /** `decimal` rounded half away from zero to `places` decimal places. */
@@ -135,6 +138,7 @@ function roundDecimal(decimal: Decimal, places: number): Decimal {
   if (shift > maxDigits(digits)) {
     return new Decimal(negative ? -0 : 0, places);
   }
+  chargePower(digits, shift);
   const unit = 10n ** BigInt(shift);
   const magnitude = narrow(
     (BigInt(absolute(digits)) * 2n + unit) / (unit * 2n)
@@ -182,6 +186,7 @@ function toWhole(input: unknown, ceiling: boolean): Integer {
   if (!(value instanceof Decimal)) return value;
   const { digits, scale } = value;
   if (scale <= 0) return integerOf(value);
+  chargePower(digits, scale);
   const unit = pow10(scale);
   return ceiling
     ? -calculate(-digits, unit, '/')

@@ -157,6 +157,18 @@ export class Decimal {
   }
 }
 
+/**
+ * Charges for building 10^`exponent` and dividing or multiplying `value` by
+ * it, before either starts, at four units per pair of 64-bit words, as
+ * arithmetic is charged. Below 10^16 neither is a BigInt, and both are quick.
+ */
+export function chargePower(value: Integer, exponent: number): void {
+  // A 64-bit word holds more than 19 digits.
+  if (exponent > 15) {
+    spend(4 * ((bitLength(value) >> 6) + 1) * (Math.floor(exponent / 19) + 1));
+  }
+}
+
 /** 10^`exponent`, a BigInt once past the safe integers. */
 export function pow10(exponent: number): Integer {
   return exponent < 16 ? 10 ** exponent : 10n ** BigInt(exponent);
@@ -271,6 +283,7 @@ function bigFloat(magnitude: bigint, scale: number): number {
   // A result this small may be subnormal, which the binary rounding below
   // would round twice.
   if (excess > 300) return Number(`${magnitude}e${-scale}`);
+  chargePower(magnitude, scale);
   const divisor = 10n ** BigInt(scale);
   // Enough bits that the quotient holds more than a float's 53, plus a
   // sticky low bit for any remainder, so Number() rounds once, correctly.
