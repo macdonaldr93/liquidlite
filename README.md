@@ -10,7 +10,7 @@ the core of Shopify's Liquid (outputs, filters, `if`, `unless`, `case`,
 `for`, `assign` and `capture`) the way Shopify's liquid 5.14.1 does in strict
 mode, and HTML-escapes every output by default. Templates never run code, and
 limits stop a template from using too much time or memory. It has no
-dependencies and is about 16 kB minified and brotlied.
+dependencies and is about 16.5 kB minified and brotlied.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -204,10 +204,10 @@ Sizes, minified and brotlied, from `npm run size`:
 
 | Import                                    | Size    |
 | ----------------------------------------- | ------- |
-| `@bloombug/liquidlite`                    | 16.3 kB |
-| `@bloombug/liquidlite/core`               | 11.4 kB |
-| `/core` with `upcase`, `truncate`, `join` | 12.2 kB |
-| `/core` with `strings`                    | 14.1 kB |
+| `@bloombug/liquidlite`                    | 16.5 kB |
+| `@bloombug/liquidlite/core`               | 11.7 kB |
+| `/core` with `upcase`, `truncate`, `join` | 12.4 kB |
+| `/core` with `strings`                    | 14.4 kB |
 
 ## Limits
 
