@@ -641,7 +641,9 @@ function badTagMessage(name: string): string {
   if (!end && name !== 'else' && name !== 'elsif' && name !== 'when') {
     return `Unknown tag ${tag}`;
   }
-  return `Unexpected tag ${tag}`;
+  // Naming the end tag shows which block a misplaced tag fell in.
+  const expected = open ? `expected {% ${open.end} %}` : 'no block is open';
+  return `Unexpected tag ${tag}, ${expected}`;
 }
 
 const BRANCHES = /* @__PURE__ */ table({ elsif: addBranch, else: addElse });

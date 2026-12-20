@@ -323,7 +323,7 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'concat-non-array',
     description: 'liquidjs concatenates a value that is not an array',
     golden: 'array.concat-string',
-    matches: raisesOnly(/^Filter "concat" needs an array$/),
+    matches: raisesOnly(/^Filter "concat" needs an array argument$/),
   },
   {
     id: 'property-of-non-hash',
@@ -359,7 +359,9 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'round-places-range',
     description: 'liquidjs rounds to places that do not fit a C int',
     golden: 'math.round-places-too-big',
-    matches: raisesOnly(/^Decimal places out of range$/),
+    matches: raisesOnly(
+      /^Decimal places must be from -2147483648 to 2147483647$/
+    ),
   },
   {
     id: 'sort-incompatible',

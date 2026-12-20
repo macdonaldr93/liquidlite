@@ -542,7 +542,7 @@ describe('compare()', () => {
     ]) {
       const error = renderError(fn);
       expect(error.cause).toBe(boom);
-      expect(error.message).toMatch(/^Comparison failed/);
+      expect(error.message).toMatch(/^Comparison with "(==|contains)" failed/);
     }
   });
 

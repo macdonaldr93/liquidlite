@@ -1,4 +1,9 @@
-import { isOwnError, LiquidLimitError, LiquidRenderError } from './errors.ts';
+import {
+  describeSource,
+  isOwnError,
+  LiquidLimitError,
+  LiquidRenderError,
+} from './errors.ts';
 import { isSafe, unwrapSafe } from './escape.ts';
 import type { CompareOp } from './expression.ts';
 import { addWork, meter, position } from './limits.ts';
@@ -212,7 +217,11 @@ export function compare(op: CompareOp, left: unknown, right: unknown): boolean {
   } catch (cause) {
     throw isOwnError(cause)
       ? cause
-      : new LiquidRenderError('Comparison failed', position, { cause });
+      : new LiquidRenderError(
+          `Comparison with ${describeSource(op)} failed`,
+          position,
+          { cause }
+        );
   }
   if (meter.workSpent > meter.workCeiling) {
     throw new LiquidLimitError('work', meter.workLimit, position);

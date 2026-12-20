@@ -156,7 +156,10 @@ function placesOf(places: unknown): number {
   if (isNonFinite(value)) throw new LiquidRenderError(NOT_FINITE, position);
   const count = Math.trunc(asFloat(value));
   if (count < -MAX_PLACES || count >= MAX_PLACES) {
-    throw new LiquidRenderError('Decimal places out of range', position);
+    throw new LiquidRenderError(
+      `Decimal places must be from ${-MAX_PLACES} to ${MAX_PLACES - 1}`,
+      position
+    );
   }
   return count;
 }

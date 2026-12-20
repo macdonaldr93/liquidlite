@@ -293,7 +293,7 @@ describe('parse()', () => {
   describe('errors', () => {
     it('rejects an endif with no if', () => {
       expect(failure('a\n  {% endif %}')).toEqual({
-        message: 'Unexpected tag "endif"',
+        message: 'Unexpected tag "endif", no block is open',
         line: 2,
         column: 6,
       });
@@ -301,11 +301,13 @@ describe('parse()', () => {
 
     it('rejects else and elsif outside an if', () => {
       expect(failure('{% else %}')).toEqual({
-        message: 'Unexpected tag "else"',
+        message: 'Unexpected tag "else", no block is open',
         line: 1,
         column: 4,
       });
-      expect(failure('{%- elsif a %}').message).toBe('Unexpected tag "elsif"');
+      expect(failure('{%- elsif a %}').message).toBe(
+        'Unexpected tag "elsif", no block is open'
+      );
     });
 
     it('positions an unclosed block at its opening tag', () => {
@@ -326,15 +328,15 @@ describe('parse()', () => {
 
     it('rejects a mismatched end tag', () => {
       expect(failure('{% if a %}\n{% endunless %}')).toEqual({
-        message: 'Unexpected tag "endunless"',
+        message: 'Unexpected tag "endunless", expected {% endif %}',
         line: 2,
         column: 4,
       });
       expect(failure('{% unless a %}{% endif %}').message).toBe(
-        'Unexpected tag "endif"'
+        'Unexpected tag "endif", expected {% endunless %}'
       );
       expect(failure('{% if a %}{% endfoo %}{% endif %}').message).toBe(
-        'Unexpected tag "endfoo"'
+        'Unexpected tag "endfoo", expected {% endif %}'
       );
     });
 
@@ -511,7 +513,7 @@ describe('parse()', () => {
       expect(
         failure('{% for x in a %}{% else %}{% else %}{% endfor %}')
       ).toEqual({
-        message: 'Unexpected tag "endfor"',
+        message: 'Unexpected tag "endfor", no block is open',
         line: 1,
         column: 40,
       });
@@ -519,14 +521,14 @@ describe('parse()', () => {
 
     it('rejects elsif and a mismatched end tag', () => {
       expect(failure('{% for x in a %}{% elsif b %}{% endfor %}').message).toBe(
-        'Unexpected tag "elsif"'
+        'Unexpected tag "elsif", expected {% endfor %}'
       );
-      expect(failure('{% for x in a %}{% endif %}').message).toBe(
-        'Unexpected tag "endif"'
+      expect(failure('{% if a %}{% for x in a %}{% endif %}').message).toBe(
+        'Unexpected tag "endif", expected {% endfor %}'
       );
       expect(
         failure('{% for x in a %}{% else %}{% elsif b %}{% endfor %}').message
-      ).toBe('Unexpected tag "elsif"');
+      ).toBe('Unexpected tag "elsif", expected {% endfor %}');
     });
 
     it('positions an unclosed loop at its tag', () => {

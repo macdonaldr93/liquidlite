@@ -254,7 +254,10 @@ export function tokenize(template: string): Token[] {
   function readTag(open: number): number {
     const close = template.indexOf('%}', open + 2);
     if (close === -1) {
-      throw new LiquidSyntaxError('Unclosed tag', lineColumn(template, open));
+      throw new LiquidSyntaxError(
+        'Tag not closed with %}',
+        lineColumn(template, open)
+      );
     }
     const start = nameStart(open);
     const end = nameEnd(start, true);

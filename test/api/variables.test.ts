@@ -387,7 +387,10 @@ describe('assign and capture', () => {
       ['{% case %}{% endcase %}', 'Expected expression'],
       ['{% case 1 %}{% when %}{% endcase %}', 'Expected expression'],
       ['{% case 1 %}{% else x %}{% endcase %}', 'Unexpected "x"'],
-      ['{% case 1 %}{% elsif true %}{% endcase %}', 'Unexpected tag "elsif"'],
+      [
+        '{% case 1 %}{% elsif true %}{% endcase %}',
+        'Unexpected tag "elsif", expected {% endcase %}',
+      ],
     ])('rejects %s', (template, message) => {
       expect(compileFailure(template).message).toContain(message);
     });

@@ -425,6 +425,9 @@ describe('tokenize()', () => {
       expect(syntaxError(`{{ ${'x'.repeat(100)}`).message).toBe(
         'Unclosed output at line 1, column 1'
       );
+      expect(syntaxError('a {% if x').message).toBe(
+        'Tag not closed with %} at line 1, column 3'
+      );
     });
   });
 
