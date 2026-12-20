@@ -428,6 +428,15 @@ describe('tokenize()', () => {
       expect(syntaxError('a {% if x').message).toBe(
         'Tag not closed with %} at line 1, column 3'
       );
+      expect(syntaxError('{{ a {% b }}').message).toBe(
+        'Unclosed output at line 1, column 1'
+      );
+    });
+
+    it('quotes a tag without a name', () => {
+      expect(syntaxError('a {% %} b').message).toBe(
+        'Tag "{% %}" has no name at line 1, column 3'
+      );
     });
   });
 

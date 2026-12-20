@@ -26,6 +26,10 @@
     "template": "a{{}}b{{ }}c{{-}}d"
   },
   {
+    "id": "tokenize.output-empty-trim",
+    "template": "a {{-}} b|c {{--}} d"
+  },
+  {
     "id": "tokenize.output-unclosed",
     "template": "a {{ x",
     "variables": {
@@ -57,6 +61,10 @@
     "variables": {
       "x": "X"
     }
+  },
+  {
+    "id": "tokenize.output-tag-inside-unclosed",
+    "template": "{{ a {% b }}"
   },
   {
     "id": "tokenize.output-triple-brace",
@@ -167,6 +175,18 @@
     "template": "{% raw %}{% endraw {% %}b"
   },
   {
+    "id": "tokenize.raw-endraw-before-hash",
+    "template": "{% raw %}a{% endraw {%# %}b"
+  },
+  {
+    "id": "tokenize.raw-nameless-inside",
+    "template": "{% raw %}a{% %}b{% endraw %}c|{% raw %}a{{ x %}b{% endraw %}c"
+  },
+  {
+    "id": "tokenize.raw-output-before-endraw-brace",
+    "template": "{% raw %}{{ {% endraw x}y %}z"
+  },
+  {
     "id": "tokenize.raw-endraw-before-named",
     "template": "{% raw %}{% endraw {% b %}c"
   },
@@ -225,6 +245,18 @@
     "template": "{% comment %}{{ x }{% endcomment %}ok"
   },
   {
+    "id": "tokenize.comment-output-in-endcomment",
+    "template": "{% comment %}{{ {% endcomment }}{% endcomment %}x"
+  },
+  {
+    "id": "tokenize.comment-output-named-endcomment",
+    "template": "{% comment %}{{ endcomment }}{% endcomment %}x"
+  },
+  {
+    "id": "tokenize.comment-outputs-named-like-tags",
+    "template": "{% comment %}{{ comment }}{{ raw }}{% endcomment %}x"
+  },
+  {
     "id": "tokenize.comment-nested",
     "template": "{% comment %}{% comment %}{% endcomment %}x{% endcomment %}y"
   },
@@ -255,6 +287,10 @@
   {
     "id": "tokenize.comment-args",
     "template": "{% comment x %}y{% endcomment %}ok"
+  },
+  {
+    "id": "tokenize.comment-args-brace",
+    "template": "{% comment x{%}y{% endcomment %}z|{% comment {%}{% endcomment %}z"
   },
   {
     "id": "tokenize.comment-not-trimmed-across",

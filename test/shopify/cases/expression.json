@@ -73,6 +73,18 @@
     }
   },
   {
+    "id": "expression.path-capitals",
+    "template": "{{ xA }}|{{ xZ }}|{{ A }}|{{ Z.y }}",
+    "variables": {
+      "xA": 1,
+      "xZ": 2,
+      "A": 3,
+      "Z": {
+        "y": 4
+      }
+    }
+  },
+  {
     "id": "expression.path-spaces",
     "template": "{{ a . b }}|{{ l [ 0 ] }}",
     "variables": {

@@ -20,6 +20,9 @@
   "tokenize.output-empty": {
     "output": "abcd"
   },
+  "tokenize.output-empty-trim": {
+    "output": "ab|cd"
+  },
   "tokenize.output-unclosed": {
     "error": "Liquid::SyntaxError"
   },
@@ -39,6 +42,9 @@
     }
   },
   "tokenize.output-tag-inside": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.output-tag-inside-unclosed": {
     "error": "Liquid::SyntaxError"
   },
   "tokenize.output-triple-brace": {
@@ -113,6 +119,15 @@
   "tokenize.raw-endraw-before-nameless": {
     "output": "b"
   },
+  "tokenize.raw-endraw-before-hash": {
+    "output": "ab"
+  },
+  "tokenize.raw-nameless-inside": {
+    "output": "a{% %}bc|a{{ x %}bc"
+  },
+  "tokenize.raw-output-before-endraw-brace": {
+    "output": "{{ z"
+  },
   "tokenize.raw-endraw-before-named": {
     "error": "Liquid::SyntaxError"
   },
@@ -155,6 +170,15 @@
   "tokenize.comment-unclosed-output": {
     "output": "ok"
   },
+  "tokenize.comment-output-in-endcomment": {
+    "error": "Liquid::SyntaxError"
+  },
+  "tokenize.comment-output-named-endcomment": {
+    "output": "x"
+  },
+  "tokenize.comment-outputs-named-like-tags": {
+    "output": "x"
+  },
   "tokenize.comment-nested": {
     "output": "y"
   },
@@ -178,6 +202,9 @@
   },
   "tokenize.comment-args": {
     "output": "ok"
+  },
+  "tokenize.comment-args-brace": {
+    "output": "z|z"
   },
   "tokenize.comment-not-trimmed-across": {
     "output": "a |"
