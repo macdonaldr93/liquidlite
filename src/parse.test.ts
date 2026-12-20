@@ -140,6 +140,9 @@ describe('parse()', () => {
       expect(arityMessage('f', 0, 1, 2)).toBe(
         'Filter "f" takes 1..2 arguments, not 0'
       );
+      expect(arityMessage('f', 2, 1, 1)).toBe(
+        'Filter "f" takes 1 argument, not 2'
+      );
     });
   });
 

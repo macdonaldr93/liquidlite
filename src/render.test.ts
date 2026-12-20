@@ -962,8 +962,8 @@ describe('render()', () => {
 
   describe('filters', () => {
     it.each([
-      ['{{ x | append }}', 'takes 1 arguments, not 0'],
-      ['{{ x | append: 1, 2 }}', 'takes 1 arguments, not 2'],
+      ['{{ x | append }}', 'takes 1 argument, not 0'],
+      ['{{ x | append: 1, 2 }}', 'takes 1 argument, not 2'],
       ['{{ x | escape: 1 }}', 'takes 0 arguments, not 1'],
       ['{{ x | escape: a: 1 }}', 'takes 0 arguments, not 1'],
       ['{{ x | newline_to_br: 1 }}', 'takes 0 arguments, not 1'],

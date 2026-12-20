@@ -216,7 +216,7 @@ export function arityMessage(
 ): string | undefined {
   if (given >= min && given <= max) return undefined;
   const expected = min === max ? `${min}` : `${min}..${max}`;
-  return `Filter ${describeSource(name)} takes ${expected} arguments, not ${given}`;
+  return `Filter ${describeSource(name)} takes ${expected} argument${expected === '1' ? '' : 's'}, not ${given}`;
 }
 
 /**
