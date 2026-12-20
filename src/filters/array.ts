@@ -75,6 +75,9 @@ function textProperty(text: string, property: unknown): unknown {
 function bitOf(value: Integer, property: unknown): number {
   const index = toIndex(property);
   if (index === undefined) throw new LiquidRenderError(CANT_SELECT, position);
+  if (typeof index === 'number' && !Number.isFinite(index)) {
+    throw new LiquidRenderError('Invalid integer', position);
+  }
   return index < 0 ? 0 : Number((BigInt(value) >> BigInt(index)) & 1n);
 }
 

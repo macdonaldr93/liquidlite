@@ -113,6 +113,15 @@ describe('property access', () => {
     ).toBe('0,1');
   });
 
+  it('rejects an index that is not finite, for integers as for text', () => {
+    for (const i of [Infinity, -Infinity, NaN]) {
+      for (const n of [[5], [5n], ['ab']]) {
+        const error = renderFailure('{{ n | map: i }}', { n, i });
+        expect(error.message).toMatch(/^Filter "map": Invalid integer/);
+      }
+    }
+  });
+
   it('selects from text only by substring or index', () => {
     for (const property of ['true', 'nil']) {
       const error = renderFailure(`{{ s | map: ${property} }}`, { s: ['ab'] });
