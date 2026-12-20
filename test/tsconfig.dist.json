@@ -6,6 +6,7 @@
       "@bloombug/liquidlite": ["../dist/index.d.ts"],
       "@bloombug/liquidlite/core": ["../dist/core.d.ts"],
       "@bloombug/liquidlite/filters": ["../dist/filters.d.ts"]
-    }
+    },
+    "skipLibCheck": false
   }
 }

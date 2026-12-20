@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.dist.json",
+  "compilerOptions": {
+    "paths": {
+      "@bloombug/liquidlite": ["../dist/index.d.cts"],
+      "@bloombug/liquidlite/core": ["../dist/core.d.cts"],
+      "@bloombug/liquidlite/filters": ["../dist/filters.d.cts"]
+    }
+  }
+}
