@@ -121,7 +121,7 @@ export function modulo(input: unknown, operand: unknown): unknown {
 }
 
 /** `digits` as an integer, given `scale` of zero or less. */
-function integerOf({ digits, scale }: Decimal): Integer {
+function decimalInteger({ digits, scale }: Decimal): Integer {
   if (digits == 0) return 0;
   chargePower(digits, -scale);
   return calculate(digits, pow10(-scale), '*');
@@ -177,7 +177,7 @@ export function round(input: unknown, places: unknown = 0): unknown {
   const rounded = roundDecimal(asDecimal(value), count);
   return value instanceof Decimal && count > 0
     ? asResult(rounded)
-    : integerOf(rounded);
+    : decimalInteger(rounded);
 }
 
 function toWhole(input: unknown, ceiling: boolean): Integer {
@@ -185,7 +185,7 @@ function toWhole(input: unknown, ceiling: boolean): Integer {
   if (isNonFinite(value)) throw new LiquidRenderError(NOT_FINITE, position);
   if (!(value instanceof Decimal)) return value;
   const { digits, scale } = value;
-  if (scale <= 0) return integerOf(value);
+  if (scale <= 0) return decimalInteger(value);
   chargePower(digits, scale);
   const unit = pow10(scale);
   return ceiling

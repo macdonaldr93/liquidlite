@@ -14,7 +14,7 @@ function joinWithinLimit(text: string, more: string): string {
   return text + more;
 }
 
-function integerOf(value: unknown): number {
+function argumentInteger(value: unknown): number {
   const integer = toInteger(value);
   if (integer === undefined) {
     throw new LiquidRenderError('Invalid integer', position);
@@ -412,8 +412,8 @@ export function slice(
   offset: unknown,
   length: unknown = 1
 ): unknown {
-  const start = integerOf(offset);
-  const count = truthy(length) ? integerOf(length) : 1;
+  const start = argumentInteger(offset);
+  const count = truthy(length) ? argumentInteger(length) : 1;
   if (Array.isArray(input)) {
     const range = sliceRange(input.length, start, count);
     return range ? input.slice(...range) : [];
@@ -436,7 +436,7 @@ export function truncate(
 ): unknown {
   if (input == null) return input;
   const text = toText(input);
-  const most = integerOf(length);
+  const most = argumentInteger(length);
   const tail = toText(ellipsis);
   if (codePoints(text) <= most) return text;
   const kept = indexAfterCodePoints(text, most - codePoints(tail));
@@ -451,7 +451,7 @@ export function truncatewords(
 ): unknown {
   if (input == null) return input;
   const text = toText(input);
-  const kept = leadingWords(text, Math.max(integerOf(words), 1));
+  const kept = leadingWords(text, Math.max(argumentInteger(words), 1));
   return kept ? joinWithinLimit(kept.join(' '), toText(ellipsis)) : text;
 }
 
