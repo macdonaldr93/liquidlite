@@ -19,7 +19,12 @@ import {
   withLimits,
 } from './limits.ts';
 import { type Items, lookupPath, loopItems, toPlainJs } from './lookup.ts';
-import { calculate, leadingInteger, toInteger } from './numbers.ts';
+import {
+  calculate,
+  type Integer,
+  leadingInteger,
+  toInteger,
+} from './numbers.ts';
 import type {
   AssignNode,
   Call,
@@ -57,7 +62,7 @@ export interface Context {
   /** A break or continue on its way to the innermost loop. */
   interrupt: InterruptNode['type'] | undefined;
   /** By loop name, where `offset: continue` resumes. */
-  resumeAt: Record<string, number | bigint>;
+  resumeAt: Record<string, Integer>;
 }
 
 /** Counters checked against the limits. */
@@ -225,7 +230,7 @@ function rangeBound(
   expr: Expr,
   literal: boolean,
   context: Context
-): number | bigint | undefined {
+): Integer | undefined {
   if (literal && expr.kind === 'literal' && expr.source !== undefined) {
     return leadingInteger(expr.source);
   }
@@ -532,7 +537,7 @@ function loopAttribute(
   expr: Expr | undefined,
   name: 'limit' | 'offset',
   context: Context
-): number | bigint | undefined {
+): Integer | undefined {
   if (expr === undefined) return undefined;
   const value = evaluatePlain(expr, context);
   if (value == null) return undefined;
@@ -544,7 +549,7 @@ function loopAttribute(
 }
 
 /** Where a loop starts: its offset, or where the last loop of its name ended. */
-function loopOffset(node: ForNode, context: Context): number | bigint {
+function loopOffset(node: ForNode, context: Context): Integer {
   return node.offset === 'continue'
     ? (context.resumeAt[node.name] ?? 0)
     : (loopAttribute(node.offset, 'offset', context) ?? 0);
@@ -661,7 +666,7 @@ export function render(
         usage: { length: 0 },
         forloop: undefined,
         interrupt: undefined,
-        resumeAt: Object.create(null) as Record<string, number | bigint>,
+        resumeAt: Object.create(null) as Record<string, Integer>,
       }),
     true
   );

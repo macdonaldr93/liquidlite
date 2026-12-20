@@ -3,7 +3,7 @@ import { LiquidLimitError, LiquidRenderError } from '../errors.ts';
 import { unwrapSafe } from '../escape.ts';
 import { addItems, limits, meter, position } from '../limits.ts';
 import { applyCommand, itemsOf, lookup } from '../lookup.ts';
-import { narrow, WholeFloat } from '../numbers.ts';
+import { type Integer, narrow, WholeFloat } from '../numbers.ts';
 import { toText } from '../print.ts';
 import { newWalk, Range, truthy, type Walk } from '../values.ts';
 import { total } from './number.ts';
@@ -22,7 +22,7 @@ const NO_PROPERTIES = Symbol('no props');
 
 const CANT_SELECT = "Can't select that property";
 
-function isWhole(value: unknown): value is number | bigint {
+function isWhole(value: unknown): value is Integer {
   return Number.isSafeInteger(value) || typeof value === 'bigint';
 }
 
@@ -53,7 +53,7 @@ function propertyOf(item: unknown, property: unknown): unknown {
 }
 
 /** A number as an index into text or bits; a float is cut to an integer. */
-function toIndex(property: unknown): number | bigint | undefined {
+function toIndex(property: unknown): Integer | undefined {
   return typeof property === 'bigint'
     ? property
     : typeof property === 'number' || property instanceof WholeFloat
@@ -72,7 +72,7 @@ function textProperty(text: string, property: unknown): unknown {
   return character === '' ? undefined : character;
 }
 
-function bitOf(value: number | bigint, property: unknown): number {
+function bitOf(value: Integer, property: unknown): number {
   const index = toIndex(property);
   if (index === undefined) throw new LiquidRenderError(CANT_SELECT, position);
   return index < 0 ? 0 : Number((BigInt(value) >> BigInt(index)) & 1n);

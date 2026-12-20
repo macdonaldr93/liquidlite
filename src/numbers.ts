@@ -45,7 +45,7 @@ export function floatText(value: number): string {
 }
 
 /** A BigInt as a number when it is a safe integer. */
-export function narrow(digits: bigint): number | bigint {
+export function narrow(digits: bigint): Integer {
   const number = Number(digits);
   return Number.isSafeInteger(number) ? number : digits;
 }
@@ -71,7 +71,7 @@ export function bigText(value: bigint): string {
 }
 
 /** The integer `text` starts with, after any whitespace, or 0. */
-export function leadingInteger(text: string): number | bigint {
+export function leadingInteger(text: string): Integer {
   const match = /^[\t-\r ]*([+-]?\d+(?:_\d+)*)/.exec(text);
   if (!match) return 0;
   chargeDigits(match[1].length);
@@ -82,7 +82,7 @@ export function leadingInteger(text: string): number | bigint {
  * `value` as an integer, or undefined when it isn't one. Strings may have
  * whitespace, underscores and a radix prefix; a bare leading 0 is octal.
  */
-export function toInteger(value: unknown): number | bigint | undefined {
+export function toInteger(value: unknown): Integer | undefined {
   if (typeof value === 'bigint') {
     bitLength(value); // For the work it charges, as in toNumber().
     return narrow(value);
@@ -118,11 +118,7 @@ export function toInteger(value: unknown): number | bigint | undefined {
  * operators serve both types, floats included; the casts only satisfy
  * TypeScript.
  */
-export function operate<T extends number | bigint>(
-  a: T,
-  b: T,
-  op: Operator
-): T {
+export function operate<T extends Integer>(a: T, b: T, op: Operator): T {
   const x = a as number;
   const y = b as number;
   if (op === '+') return (x + y) as T;

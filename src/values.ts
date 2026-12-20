@@ -1,13 +1,19 @@
 import { LiquidLimitError } from './errors.ts';
 import { limits, meter, position, spend } from './limits.ts';
-import { bigText, narrow, numberText, WholeFloat } from './numbers.ts';
+import {
+  bigText,
+  type Integer,
+  narrow,
+  numberText,
+  WholeFloat,
+} from './numbers.ts';
 
 /** An integer range, such as `(1..3)`. A reversed range holds nothing. */
 export class Range {
-  declare readonly from: number | bigint;
-  declare readonly to: number | bigint;
+  declare readonly from: Integer;
+  declare readonly to: Integer;
 
-  constructor(from: number | bigint, to: number | bigint) {
+  constructor(from: Integer, to: Integer) {
     // Bounds share a type so they can be subtracted.
     const big = typeof from === 'bigint' || typeof to === 'bigint';
     this.from = big ? BigInt(from) : from;
@@ -15,7 +21,7 @@ export class Range {
   }
 
   /** How many integers it holds, exactly. */
-  get size(): number | bigint {
+  get size(): Integer {
     const { from, to } = this;
     return typeof from === 'bigint' && to >= from
       ? narrow((to as bigint) - from + 1n)
@@ -33,7 +39,7 @@ export class Range {
   }
 
   /** The integer `index` places after the first. */
-  at(index: number): number | bigint {
+  at(index: number): Integer {
     const { from } = this;
     return typeof from === 'bigint' ? from + BigInt(index) : from + index;
   }
@@ -187,9 +193,7 @@ export function truthy(value: unknown): boolean {
   return value != null && value !== false;
 }
 
-export function isNumber(
-  value: unknown
-): value is number | bigint | WholeFloat {
+export function isNumber(value: unknown): value is Integer | WholeFloat {
   return (
     typeof value === 'number' ||
     typeof value === 'bigint' ||
