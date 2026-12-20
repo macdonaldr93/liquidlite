@@ -246,12 +246,17 @@ describe('toInteger()', () => {
     expect(toInteger(2 ** 53)).toBeUndefined();
   });
 
-  it.each([1.5, Number.NaN, Infinity, true, null, [1], { k: 1 }])(
-    'rejects %j',
-    (value) => {
-      expect(toInteger(value)).toBeUndefined();
-    }
-  );
+  it.each([
+    ['1.5', 1.5],
+    ['NaN', Number.NaN],
+    ['Infinity', Infinity],
+    ['true', true],
+    ['null', null],
+    ['[1]', [1]],
+    ['{ k: 1 }', { k: 1 }],
+  ])('rejects %s', (_, value) => {
+    expect(toInteger(value)).toBeUndefined();
+  });
 });
 
 describe('calculate()', () => {

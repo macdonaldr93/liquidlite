@@ -1,5 +1,6 @@
 import {
   limitFailure,
+  polluted,
   renderFailure,
   renderTemplate,
   thrown,
@@ -9,6 +10,8 @@ import {
   LiquidError,
   LiquidLimitError,
   LiquidRenderError,
+  LiquidSyntaxError,
+  render,
   safe,
   type Filter,
 } from '../../src/index.ts';
@@ -26,6 +29,50 @@ describe('custom filters', () => {
     const output = renderTemplate(template, variables, { ...options, filters });
     return { calls, output };
   }
+
+  describe('are looked up', () => {
+    function shout(input: unknown) {
+      return String(input).toUpperCase();
+    }
+
+    it('when the template compiles, and kept', () => {
+      const filters: Record<string, typeof shout> = { shout };
+      const template = compile('{{ a | shout }}', { filters });
+      filters.shout = () => 'changed';
+      expect(template({ a: 'x' })).toBe('X');
+    });
+
+    it('not through a polluted Object.prototype', () => {
+      polluted('shout', shout, () => {
+        expect(() => compile('{{ a | shout }}', { filters: {} })).toThrow(
+          LiquidSyntaxError
+        );
+      });
+    });
+
+    it('leaving unknown names, prototype names included, as syntax errors', () => {
+      const filters = { shout };
+      expect(() => compile('{{ a | nope }}', { filters })).toThrow(
+        LiquidSyntaxError
+      );
+      for (const name of ['constructor', '__proto__', 'toString']) {
+        const template = `{{ a | ${name} }}`;
+        expect(() => compile(template)).toThrow(LiquidSyntaxError);
+        expect(() => compile(template, { filters })).toThrow(LiquidSyntaxError);
+      }
+    });
+
+    it('by names objects inherit, when given', () => {
+      const filters = Object.defineProperty(
+        { toString: () => 'mine' },
+        '__proto__',
+        { value: () => 'proto', enumerable: true }
+      );
+      expect(
+        render('{{ a | toString }}{{ a | __proto__ }}', {}, { filters })
+      ).toBe('mineproto');
+    });
+  });
 
   describe('are called', () => {
     it('with the input, then positional arguments, and this undefined', () => {

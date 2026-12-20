@@ -1,10 +1,9 @@
-import { limitFailure, thrown } from '../helpers.ts';
+import { limitFailure, polluted, thrown } from '../helpers.ts';
 import {
   compile,
   LiquidLimitError,
   LiquidSyntaxError,
   render,
-  safe,
 } from '../../src/index.ts';
 
 // The cache outlives each test, so every test renders templates of its own.
@@ -18,20 +17,6 @@ function typeError(fn: () => unknown): TypeError {
   const error = thrown(fn);
   expect(error).toBeInstanceOf(TypeError);
   return error as TypeError;
-}
-
-/** Runs `run` with `key` set on Object.prototype, as a polluted page would. */
-function polluted(key: string, value: unknown, run: () => void): void {
-  Object.defineProperty(Object.prototype, key, {
-    value,
-    configurable: true,
-    writable: true,
-  });
-  try {
-    run();
-  } finally {
-    Reflect.deleteProperty(Object.prototype, key);
-  }
 }
 
 describe('render', () => {
@@ -137,63 +122,6 @@ describe('limits', () => {
   });
 });
 
-describe('custom filters', () => {
-  function shout(input: unknown) {
-    return String(input).toUpperCase();
-  }
-
-  it('resolve by name when the template compiles', () => {
-    expect(render('{{ a | shout }}', { a: 'hi' }, { filters: { shout } })).toBe(
-      'HI'
-    );
-  });
-
-  it('override built-in filters', () => {
-    const filters = { append: () => 'mine' };
-    expect(render('{{ a | append: "b" }}', {}, { filters })).toBe('mine');
-  });
-
-  it('skip the argument count check', () => {
-    const filters = { shout, join: (...args: unknown[]) => args.length };
-    expect(render('{{ a | shout: 1, 2 }}', { a: 'x' }, { filters })).toBe('X');
-    expect(render('{{ a | join: 1, 2 }}', {}, { filters })).toBe('3');
-  });
-
-  it('have their result escaped unless it is safe', () => {
-    const filters = { tag: () => '<b>', html: () => safe('<b>') };
-    expect(render('{{ a | tag }}{{ a | html }}', {}, { filters })).toBe(
-      '&lt;b&gt;<b>'
-    );
-  });
-
-  it('are fixed when the template compiles', () => {
-    const filters: Record<string, typeof shout> = { shout };
-    const template = compile('{{ a | shout }}', { filters });
-    filters.shout = () => 'changed';
-    expect(template({ a: 'x' })).toBe('X');
-  });
-
-  it('are not found through a polluted Object.prototype', () => {
-    polluted('shout', shout, () => {
-      expect(() => compile('{{ a | shout }}', { filters: {} })).toThrow(
-        LiquidSyntaxError
-      );
-    });
-  });
-
-  it('leave unknown names, prototype names included, as syntax errors', () => {
-    const filters = { shout };
-    expect(() => compile('{{ a | nope }}', { filters })).toThrow(
-      LiquidSyntaxError
-    );
-    for (const name of ['constructor', '__proto__', 'toString']) {
-      const template = `{{ a | ${name} }}`;
-      expect(() => compile(template)).toThrow(LiquidSyntaxError);
-      expect(() => compile(template, { filters })).toThrow(LiquidSyntaxError);
-    }
-  });
-});
-
 describe('guards', () => {
   it('reject a template that is not a string', () => {
     const template = 5 as unknown as string;
@@ -236,13 +164,6 @@ describe('guards', () => {
     const template = Symbol('t') as unknown as string;
     expect(typeError(() => render(template)).message).toBe(
       'Template must be a string'
-    );
-  });
-
-  it('point compile(template, variables) at render', () => {
-    const variables = { name: 'Ryan' } as unknown as object;
-    expect(typeError(() => compile('{{ name }}', variables)).message).toMatch(
-      /^Unknown option "\w+"\. .* use render\(template, variables\)/
     );
   });
 });

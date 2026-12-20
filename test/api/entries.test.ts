@@ -87,6 +87,20 @@ function variablesOf({ variables }: FuzzCase) {
   return decodeValue(variables) as Record<string, unknown>;
 }
 
+describe('the default entry', () => {
+  it('exports exactly the public runtime values', async () => {
+    expect(Object.keys(await import('../../src/index.ts')).sort()).toEqual([
+      'LiquidError',
+      'LiquidLimitError',
+      'LiquidRenderError',
+      'LiquidSyntaxError',
+      'compile',
+      'render',
+      'safe',
+    ]);
+  });
+});
+
 describe('the core entry', () => {
   it('exports what the default entry exports', () => {
     expect(Object.keys(core).sort()).toEqual(Object.keys(library).sort());

@@ -238,23 +238,4 @@ describe('the template cache', () => {
     expect(result.stdout.trim()).toMatch(/^\d+$/);
     expect(Number(result.stdout)).toBeLessThan(10);
   }, 60_000);
-
-  it.each(['a-b?', '_x', 'snake_case', 'X1', 'a--', 'a?'])(
-    'can be called by an accepted name such as %s',
-    (name) => {
-      const filters = { [name]: () => 'ok' };
-      expect(render(`{{ 1 | ${name} }}`, {}, { filters })).toBe('ok');
-    }
-  );
-
-  it('may use names objects inherit', () => {
-    const filters = Object.defineProperty(
-      { toString: () => 'mine' },
-      '__proto__',
-      { value: () => 'proto', enumerable: true }
-    );
-    expect(
-      render('{{ a | toString }}{{ a | __proto__ }}', {}, { filters })
-    ).toBe('mineproto');
-  });
 });

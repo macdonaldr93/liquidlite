@@ -78,6 +78,20 @@ export function limitFailure(fn: () => unknown): LiquidLimitError {
   return error as LiquidLimitError;
 }
 
+/** Runs `run` with `key` set on Object.prototype, as a polluted page would. */
+export function polluted(key: string, value: unknown, run: () => void): void {
+  Object.defineProperty(Object.prototype, key, {
+    value,
+    configurable: true,
+    writable: true,
+  });
+  try {
+    run();
+  } finally {
+    Reflect.deleteProperty(Object.prototype, key);
+  }
+}
+
 /**
  * Runs `fn` as a render does, under the default limits but with the length
  * limit at `length` and no items counted yet, then puts everything back.

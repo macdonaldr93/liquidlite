@@ -1,4 +1,4 @@
-import { thrown } from '../test/helpers.ts';
+import { polluted, thrown } from '../test/helpers.ts';
 import type { Filter } from './filters/index.ts';
 import { DEFAULT_LIMITS } from './limits.ts';
 import { DEFAULT_SETTINGS, toSettings } from './options.ts';
@@ -17,20 +17,6 @@ function rangeError(fn: () => unknown): RangeError {
 
 const TO_PASS_VARIABLES =
   'To pass variables, use render(template, variables) or compile(template)(variables)';
-
-/** Runs `run` with `key` set on Object.prototype, as a polluted page would. */
-function polluted(key: string, value: unknown, run: () => void): void {
-  Object.defineProperty(Object.prototype, key, {
-    value,
-    configurable: true,
-    writable: true,
-  });
-  try {
-    run();
-  } finally {
-    Reflect.deleteProperty(Object.prototype, key);
-  }
-}
 
 describe('toSettings', () => {
   it('fills in the defaults', () => {
@@ -51,7 +37,7 @@ describe('toSettings', () => {
     ['escape', false],
     ['filters', { escape: (input: unknown) => input }],
     ['limits', { depth: 1 }],
-  ])('ignores %s inherited from Object.prototype', (key, value) => {
+  ])('ignores the %s option inherited from Object.prototype', (key, value) => {
     polluted(key, value, () => {
       expect(toSettings({})).toEqual({
         escape: true,
@@ -177,11 +163,14 @@ describe('filters', () => {
     expect(toSettings({ filters }).filters).toEqual({ shout });
   });
 
-  it.each(['a-b?', '_x', 'snake_case', 'X1'])('accept the name %s', (name) => {
-    expect(toSettings({ filters: { [name]: shout } }).filters).toHaveProperty(
-      name
-    );
-  });
+  it.each(['a-b?', '_x', 'snake_case', 'X1', 'a--', 'a?'])(
+    'accept the name %s',
+    (name) => {
+      expect(toSettings({ filters: { [name]: shout } }).filters).toHaveProperty(
+        name
+      );
+    }
+  );
 
   it.each(['', '1x', 'a b', 'a.b', 'a?b', '-a', 'é'])(
     'reject %j, which no template can call',
