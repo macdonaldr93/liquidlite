@@ -13,21 +13,25 @@ const MODULES: Record<string, unknown> = {
 
 const FILES = [
   'README.md',
-  'CHANGELOG.md',
-  'SECURITY.md',
-  'bench/README.md',
   'docs/COMPATIBILITY.md',
   'docs/FILTERS.md',
   'docs/MIGRATING-v2.md',
+];
+
+/** Docs with no samples, checked so one added later doesn't go unrun. */
+const PROSE = [
+  'CHANGELOG.md',
+  'SECURITY.md',
+  'bench/README.md',
   'docs/PERFORMANCE.md',
 ];
 
 /** A fenced js or ts block; `no-run` after the language skips one. */
-const BLOCK = /^```(?:js|ts)(.*)\n([\s\S]*?)^```$/gm;
+const BLOCK = /^```(js|ts)( no-run)?\n([\s\S]*?)^```$/gm;
 /** `expression; // => value` asserts what the expression gives. */
-const RESULT = ' // => ';
+const RESULT = /;?\s*\/\/ => /;
 /** `expression; // throws Name` asserts the class of error it throws. */
-const THROWS = ' // throws ';
+const THROWS = /;?\s*\/\/ throws (?=\w+$)/;
 
 interface Sample {
   name: string;
@@ -36,26 +40,29 @@ interface Sample {
   checks: number[];
 }
 
-function samples(file: string): [string, Sample][] {
+function blocks(file: string): RegExpExecArray[] {
   const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
-  return [...text.matchAll(BLOCK)]
-    .filter(([, info]) => info !== ' no-run')
-    .map((match) => {
-      const line = text.slice(0, match.index).split('\n').length;
-      const name = `${file}:${line}`;
-      return [name, toSample(name, match[2], line + 1)];
-    });
+  return [...text.matchAll(BLOCK)];
 }
 
 /** The code before `marker` in `text`, and the rest after it. */
-function split(text: string, marker: string): [string, string] | undefined {
-  const at = text.indexOf(marker);
-  if (at === -1) return undefined;
-  const code = text.slice(0, at).trimEnd();
+function split(text: string, marker: RegExp): [string, string] | undefined {
+  const match = marker.exec(text);
+  if (!match) return undefined;
   return [
-    code.endsWith(';') ? code.slice(0, -1) : code,
-    text.slice(at + marker.length),
+    text.slice(0, match.index),
+    text.slice(match.index + match[0].length),
   ];
+}
+
+function samples(file: string): [string, Sample][] {
+  return blocks(file)
+    .filter((match) => match[2] !== ' no-run')
+    .map((match) => {
+      const line = match.input.slice(0, match.index).split('\n').length;
+      const name = `${file}:${line}`;
+      return [name, toSample(name, match[3], line + 1)];
+    });
 }
 
 /** `code` with each assertion comment turned into a call that checks it. */
@@ -106,9 +113,21 @@ function run({ code }: Sample): Set<number> {
   return ran;
 }
 
-describe('the code samples', () => {
-  it.each(FILES.flatMap(samples))('run as shown at %s', (_, sample) => {
+describe.each(FILES)('%s', (file) => {
+  const list = samples(file);
+
+  it('has code samples', () => {
+    expect(list.length).toBeGreaterThan(0);
+  });
+
+  it.each(list)('runs the sample at %s', (_, sample) => {
     const ran = run(sample);
     expect(sample.checks.filter((line) => !ran.has(line))).toEqual([]);
+  });
+});
+
+describe.each(PROSE)('%s', (file) => {
+  it('has no code samples', () => {
+    expect(blocks(file)).toEqual([]);
   });
 });

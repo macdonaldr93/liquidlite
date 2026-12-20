@@ -141,7 +141,9 @@ const policy = trustedTypes.createPolicy('liquid', {
 const bio = safe(
   DOMPurify.sanitize(user.bioHtml, { RETURN_TRUSTED_TYPE: true })
 );
-element.innerHTML = policy.createHTML(render(template, { bio }));
+element.innerHTML = policy.createHTML(
+  render('<div class="bio">{{ bio }}</div>', { bio })
+);
 ```
 
 The policy sanitizes the whole output again, which also covers HTML the
