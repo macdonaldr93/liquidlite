@@ -8,16 +8,17 @@ method, and anyone can rerun them.
 ## Summary
 
 - **3.7–6.1× faster than liquidjs on a compiled template.** Across four
-  pages (a product card, a 100-product listing, an order page and a long
-  text page), a template from `compile()` renders 3.7× to 6.1× as many
-  times a second as liquidjs's `renderSync()`.
+  pages, a product card (`card`), a 100-product listing (`listing`), an
+  order page (`page`) and a long text page (`document`), a template from
+  `compile()` renders 3.7× to 6.1× as many times a second as liquidjs's
+  `renderSync()`.
 - **`render()` costs nothing extra once a template is cached.** The cached
   `render()` row is within 4% of the compiled-once row on every page.
 - **Parsing every call is 4.4–9.6× faster than liquidjs.**
   `compile(source)(variables)` against liquidjs's `parseAndRenderSync`.
 - **Faster than Handlebars on three of four pages.** Handlebars wins the
-  order page because its totals come from a JavaScript helper, so it skips
-  the `assign` and `capture` work the Liquid engines do.
+  order page (`page`) because its totals come from a JavaScript helper, so
+  it skips the `assign` and `capture` work the Liquid engines do.
 - **Faster than the Ruby gem with liquid-c.** On the same pages, a compiled
   template renders 2.7–4.6× as often as liquid 5.14.1 with liquid-c and
   YJIT, which doesn't escape its output.
