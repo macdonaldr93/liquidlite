@@ -1,9 +1,11 @@
 import { limitFailure } from '../test/helpers.ts';
 import {
   DEFAULT_LIMITS,
+  hasTooManyDigits,
   meter,
   position,
   spend,
+  swapLimits,
   withLimits,
 } from './limits.ts';
 
@@ -29,4 +31,23 @@ describe('spend()', () => {
     });
     expect(error).toMatchObject({ limit: 'work', max: 10, line: 3, column: 7 });
   });
+});
+
+describe('hasTooManyDigits()', () => {
+  afterEach(() => {
+    swapLimits(DEFAULT_LIMITS);
+  });
+
+  it.each([1, 5, 20, 100, 1000])(
+    'counts the decimal digits of BigInts, given a limit of %d',
+    (length) => {
+      swapLimits({ ...DEFAULT_LIMITS, length });
+      const largest = 10n ** BigInt(length) - 1n;
+      expect(hasTooManyDigits(largest)).toBe(false);
+      expect(hasTooManyDigits(largest + 1n)).toBe(true);
+      // The sign isn't a digit.
+      expect(hasTooManyDigits(-largest)).toBe(false);
+      expect(hasTooManyDigits(-largest - 1n)).toBe(true);
+    }
+  );
 });

@@ -77,6 +77,54 @@ export function limitFailure(fn: () => unknown): LiquidLimitError {
   return error as LiquidLimitError;
 }
 
+/** The LiquidLimitError for the default depth `fn` throws. */
+export function depthError(fn: () => unknown): LiquidLimitError {
+  const error = limitFailure(fn);
+  expect(error.max).toBe(100);
+  return error;
+}
+
+/** `depth` arrays, each holding the next. */
+export function nested(
+  depth: number,
+  wrap = (inner: unknown): unknown => [inner]
+) {
+  let value: unknown = 1;
+  for (let i = 0; i < depth; i++) value = wrap(value);
+  return value;
+}
+
+/** Values whose reading throws `boom`, by name. */
+export function throwingCases(boom: Error): [string, unknown][] {
+  const revocable = Proxy.revocable({}, {});
+  revocable.revoke();
+  function trap(): never {
+    throw boom;
+  }
+  return [
+    ['ownKeys trap', new Proxy({}, { ownKeys: trap })],
+    ['getPrototypeOf trap', new Proxy({}, { getPrototypeOf: trap })],
+    ['revoked proxy', revocable.proxy],
+    ['proxied Map', new Proxy(new Map(), {})],
+    ['fake Map', Object.create(Map.prototype)],
+    [
+      'throwing getter',
+      {
+        get x(): unknown {
+          return trap();
+        },
+      },
+    ],
+  ];
+}
+
+/** The LiquidRenderError `fn` throws; fails the test if it doesn't. */
+export function renderError(fn: () => unknown): LiquidRenderError {
+  const error = thrown(fn);
+  expect(error).toBeInstanceOf(LiquidRenderError);
+  return error as LiquidRenderError;
+}
+
 /**
  * Milliseconds for the fastest of `runs` runs of `fn`. Timing tests compare
  * these with each other, never with a fixed time.
