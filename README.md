@@ -271,12 +271,13 @@ try {
 ```
 
 Mistakes in calling code throw native errors instead. `TypeError` is for a
-template that isn't a string, variables or options that aren't an object, or
-an unknown option. It's also for a filter that isn't a function, has a name
-no template can call, is named `escape`, `escape_once`, `h` or `raw`, or is a
-built-in from another copy of the library, and for `safe()` given anything
-but a string or `TrustedHTML`. `RangeError` is for a limit out of range:
-`depth` is 1 to 1,000, and the others are positive integers or `Infinity`.
+template that isn't a string, variables or options that aren't an object, an
+unknown option, or a limit that is unknown or isn't a number. It's also for a
+filter that isn't a function, has a name no template can call, is named
+`escape`, `escape_once`, `h` or `raw`, or is a built-in from another copy of
+the library, and for `safe()` given anything but a string or `TrustedHTML`.
+`RangeError` is for a limit out of range: `depth` is 1 to 1,000, and the
+others are positive integers or `Infinity`.
 
 ```js
 import { render } from '@bloombug/liquidlite';
@@ -284,6 +285,7 @@ import { render } from '@bloombug/liquidlite';
 try {
   render('{{ x }}', {}, { limits: { wrok: 5 } });
 } catch (error) {
+  error instanceof TypeError; // => true
   error.message; // => 'Unknown limit "wrok"'
 }
 ```
