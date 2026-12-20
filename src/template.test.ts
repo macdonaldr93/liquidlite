@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { compile, render } from './index.ts';
 import { LiquidSyntaxError } from './errors.ts';
 import { parse } from './parse.ts';
+import { HTML } from './filters/html.ts';
+import { renderer } from './template.ts';
 
 vi.mock('./parse.ts', { spy: true });
 
@@ -14,6 +16,11 @@ function parses() {
 let unique = 0;
 function fresh(template = '{{ name }}') {
   return `${template}<!--${unique++}-->`;
+}
+
+/** A render() with caches of its own, which start empty. */
+function emptyCache() {
+  return renderer(HTML);
 }
 
 beforeEach(() => {
@@ -59,22 +66,22 @@ describe('the template cache', () => {
   it.each([
     ['without options', undefined],
     ['with options', { escape: false }],
-  ])(
-    'holds 256 templates %s, dropping the least recently used first',
-    (_, options) => {
-      const templates = Array.from({ length: 257 }, () => fresh());
-      for (const template of templates.slice(0, 256)) {
-        render(template, {}, options);
-      }
-      render(templates[0], {}, options);
-      expect(parses()).toBe(256);
-      render(templates[256], {}, options);
-      render(templates[0], {}, options);
-      expect(parses()).toBe(257);
-      render(templates[1], {}, options);
-      expect(parses()).toBe(258);
+  ])('holds 256 templates %s, then starts over', (_, options) => {
+    const renderFresh = emptyCache();
+    const templates = Array.from({ length: 257 }, () => fresh('{{ x }}'));
+    for (const template of templates.slice(0, 256)) {
+      renderFresh(template, { x: 1 }, options);
     }
-  );
+    renderFresh(templates[0], { x: 1 }, options);
+    expect(parses()).toBe(256);
+    renderFresh(templates[256], { x: 1 }, options);
+    expect(parses()).toBe(257);
+    renderFresh(templates[256], { x: 1 }, options);
+    expect(parses()).toBe(257);
+    expect(renderFresh(templates[0], { x: 2 }, options)).toMatch(/^2/);
+    expect(renderFresh(templates[1], { x: 3 }, options)).toMatch(/^3/);
+    expect(parses()).toBe(259);
+  });
 
   it('caches options without filters by value, checking them each call', () => {
     const template = fresh();
@@ -99,9 +106,9 @@ describe('the template cache', () => {
     render(template, {}, under(1));
     expect(parses()).toBe(8);
     render(template, {}, under(9));
-    render(template, {}, under(1));
+    render(template, {}, under(9));
     expect(parses()).toBe(9);
-    render(template, {}, under(2));
+    render(template, {}, under(1));
     expect(parses()).toBe(10);
   });
 
@@ -120,35 +127,37 @@ describe('the template cache', () => {
     expect(parses()).toBe(3);
   });
 
-  it('keeps at most 4,000,000 characters of source, dropping the least recently used', () => {
+  it('keeps at most 4,000,000 characters of source, then starts over', () => {
+    const renderFresh = emptyCache();
     const templates = Array.from({ length: 17 }, () =>
       fresh('x'.repeat(249_000))
     );
-    for (const template of templates.slice(0, 16)) render(template);
-    render(templates[0]);
+    for (const template of templates.slice(0, 16)) renderFresh(template);
+    renderFresh(templates[0]);
     expect(parses()).toBe(16);
-    render(templates[16]);
-    render(templates[0]);
+    renderFresh(templates[16]);
+    renderFresh(templates[16]);
     expect(parses()).toBe(17);
-    render(templates[1]);
+    renderFresh(templates[0]);
     expect(parses()).toBe(18);
   });
 
   it('counts each compiled variant of a template toward that source', () => {
+    const renderFresh = emptyCache();
     const templates = Array.from({ length: 9 }, () =>
       fresh('x'.repeat(249_000))
     );
     function renderBoth(template: string) {
-      render(template);
-      render(template, {}, { escape: false });
+      renderFresh(template);
+      renderFresh(template, {}, { escape: false });
     }
     for (const template of templates.slice(0, 8)) renderBoth(template);
     renderBoth(templates[0]);
     expect(parses()).toBe(16);
-    render(templates[8]);
-    renderBoth(templates[0]);
+    renderFresh(templates[8]);
+    renderFresh(templates[8]);
     expect(parses()).toBe(17);
-    render(templates[1]);
+    renderFresh(templates[0]);
     expect(parses()).toBe(18);
   });
 

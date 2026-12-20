@@ -1,7 +1,7 @@
 import { LiquidLimitError, markReported } from './errors.ts';
 import type { FilterTable } from './filters/index.ts';
 import { withLimits } from './limits.ts';
-import { Lru } from './lru.ts';
+import { Cache } from './cache.ts';
 import {
   DEFAULT_SETTINGS,
   toFilters,
@@ -27,11 +27,11 @@ export type Template<V extends object = object> = (
 /** A filters object, read once, and the templates compiled with it. */
 interface FilterCache {
   table: FilterTable | undefined;
-  templates: Cache;
+  templates: Templates;
 }
 
 /** Templates, each compiled under up to VARIANTS settings. */
-type Cache = Lru<string, Lru<string, Template>>;
+type Templates = Cache<string, Cache<string, Template>>;
 
 const CACHE_SIZE = 256;
 /**
@@ -43,8 +43,8 @@ const CACHE_SIZE = 256;
  */
 const MAX_CACHED = 256_000;
 const MAX_CACHED_SOURCE = 4_000_000;
-function newCache(): Cache {
-  return new Lru(CACHE_SIZE, MAX_CACHED_SOURCE);
+function newCache(): Templates {
+  return new Cache(CACHE_SIZE, MAX_CACHED_SOURCE);
 }
 const NOT_A_STRING = 'Template must be a string';
 
@@ -112,18 +112,18 @@ const VARIANTS = 8;
 interface Engine {
   builtins: FilterTable;
   /**
-   * The most recently used templates, each compiled under the settings it
-   * was rendered with. Keyed by the template itself, never a string built
-   * from it, because a new string must be hashed in full on every lookup.
+   * Templates rendered, each compiled under the settings it was rendered
+   * with. Keyed by the template itself, never a string built from it,
+   * because a new string must be hashed in full on every lookup.
    */
-  templates: Cache;
+  templates: Templates;
   /** Keyed by filters object, so inline ones can still be collected. */
   filterCaches: WeakMap<object, FilterCache>;
 }
 
 function cachedBySettings(
   builtins: FilterTable,
-  cache: Cache,
+  cache: Templates,
   template: string,
   settings: Settings,
   key = settingsKey(settings)
@@ -131,12 +131,12 @@ function cachedBySettings(
   if (template.length > MAX_CACHED) {
     return makeTemplate(template, settings, builtins);
   }
-  const variants = cache.get(template) ?? new Lru(VARIANTS);
+  const variants = cache.get(template) ?? new Cache(VARIANTS);
   let compiled = variants.get(key);
   if (!compiled) {
     compiled = makeTemplate(template, settings, builtins);
     variants.set(key, compiled);
-    cache.set(template, variants, template.length * variants.size);
+    cache.set(template, variants, template.length);
   }
   return compiled;
 }

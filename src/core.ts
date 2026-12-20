@@ -37,9 +37,9 @@ export const compile = /* @__PURE__ */ compiler(HTML);
  * Pass other filters in `options.filters`, as one object built once, such as
  * `all` from `@bloombug/liquidlite/filters`: a filters object is read the
  * first time it is used and gets a cache of its own, so one written inline
- * in the call recompiles the template every time. The 256 most recently used
- * templates stay compiled, each under up to 8 settings; one longer than
- * 256,000 characters is compiled on every call.
+ * in the call recompiles the template every time. Up to 256 templates stay
+ * compiled, each under up to 8 settings, until the cache fills and starts
+ * again empty; one longer than 256,000 characters is compiled on every call.
  * @example
  * render('Hi {{ name }}', { name: '<Ann>' }); // 'Hi &lt;Ann&gt;'
  */
