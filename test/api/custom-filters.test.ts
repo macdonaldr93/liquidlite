@@ -531,7 +531,11 @@ describe('custom filters', () => {
       const error = renderFailure('\n\n{{ x | nest }}', {}, { filters });
       expect(error.message).toBe('Filter "nest" failed at line 3, column 8');
       expect(error.cause).toBeInstanceOf(LiquidRenderError);
-      expect(error.cause).toMatchObject({ line: 1, column: 1 });
+      expect(error.cause).toMatchObject({
+        message: 'Filter "divided_by": Divided by 0 at line 1, column 8',
+        line: 1,
+        column: 8,
+      });
     });
 
     it('wrap its syntax error at the outer filter', () => {
@@ -623,7 +627,7 @@ describe('custom filters', () => {
         '\n\n  {{ x | fail | divided_by: 0 }}{{ x | failThenThrow }}';
       expect(renderFailure(template, {}, { filters })).toMatchObject({
         line: 3,
-        column: 3,
+        column: 17,
       });
       const after = renderFailure(
         template.replace('divided_by: 0', 'size'),

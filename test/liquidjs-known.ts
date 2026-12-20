@@ -323,13 +323,13 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'concat-non-array',
     description: 'liquidjs concatenates a value that is not an array',
     golden: 'array.concat-string',
-    matches: raisesOnly(/^Filter "concat" needs an array argument$/),
+    matches: raisesOnly(/^Filter "concat": Argument must be an array$/),
   },
   {
     id: 'property-of-non-hash',
     description: 'liquidjs reads a property of an integer where Shopify raises',
     golden: 'array.has-on-integers',
-    matches: raisesOnly(/^Can't select that property$/),
+    matches: raisesOnly(/^Filter "\w+": Can't select that property$/),
   },
   {
     id: 'compare-raises',
@@ -341,32 +341,32 @@ export const KNOWN: readonly KnownDifference[] = [
     id: 'divide-by-zero',
     description: 'liquidjs divides by zero where Shopify raises',
     golden: 'math.divided-by-zero',
-    matches: raisesOnly(/^Divided by 0$/),
+    matches: raisesOnly(/^Filter "\w+": Divided by 0$/),
   },
   {
     id: 'invalid-base64',
     description: 'liquidjs decodes base64 that Shopify rejects',
     golden: 'string.base64-decode-invalid-unpadded',
-    matches: raisesOnly(/^Invalid base64/),
+    matches: raisesOnly(/^Filter "base64_\w+": Invalid base64/),
   },
   {
     id: 'invalid-integer',
     description: 'liquidjs takes a length or count that is not an integer',
     golden: 'string.truncate-float-length',
-    matches: raisesOnly(/^Invalid integer$/),
+    matches: raisesOnly(/^Filter "\w+": Invalid integer$/),
   },
   {
     id: 'round-places-range',
     description: 'liquidjs rounds to places that do not fit a C int',
     golden: 'math.round-places-too-big',
     matches: raisesOnly(
-      /^Decimal places must be from -2147483648 to 2147483647$/
+      /^Filter "round": Decimal places must be from -2147483648 to 2147483647$/
     ),
   },
   {
     id: 'sort-incompatible',
     description: 'liquidjs sorts values that Shopify cannot compare',
     golden: 'array.sort-property-mixed',
-    matches: raisesOnly(/^Can't sort mixed types$/),
+    matches: raisesOnly(/^Filter "sort": Can't sort mixed types$/),
   },
 ];

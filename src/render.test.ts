@@ -753,7 +753,7 @@ describe('render()', () => {
       expect(
         renderFailure('{{ l | uniq | size }}', { l: [throwing, { x: 1 }] })
           .message
-      ).toBe('Comparison failed at line 1, column 1');
+      ).toBe('Filter "uniq": Comparison failed at line 1, column 8');
       const list = new Proxy([], {
         get(target, key) {
           if (key === 'length') throw new Error('boom');
@@ -1024,7 +1024,7 @@ describe('render()', () => {
       ['{{ x | slice }}', 'takes 1\\.\\.2 arguments, not 0'],
       ['{{ x | slice: 1, 2, 3 }}', 'takes 1\\.\\.2 arguments, not 3'],
     ])(
-      'rejects %s, with the wrong number of arguments, when rendered',
+      'rejects %s, with the wrong number of arguments, at the filter when rendered',
       (template, counts) => {
         const error = renderFailure(
           `\n {{ y }}${template}`,
@@ -1032,9 +1032,8 @@ describe('render()', () => {
           { escape: false }
         );
         expect(error.message).toMatch(
-          new RegExp(`^Filter "\\w+" ${counts} at `)
+          new RegExp(`^Filter "\\w+" ${counts} at line 2, column 16$`)
         );
-        expect(error).toMatchObject({ line: 2, column: 9 });
         expect(run(`{% if false %}${template}{% endif %}ok`)).toBe('ok');
       }
     );
@@ -1069,21 +1068,106 @@ describe('render()', () => {
       expect(error.limit).toBe('length');
     });
 
-    it('positions errors raised inside a filter at the output', () => {
-      const throwing = new (class {
-        toString(): string {
-          throw new Error('boom');
-        }
-      })();
-      const error = renderFailure(
-        '\n  {{ x | append: y }}',
-        {
-          x: 'a',
-          y: throwing,
-        },
-        { escape: false }
-      );
-      expect(error).toMatchObject({ line: 2, column: 3 });
+    describe('a built-in that fails', () => {
+      it.each([
+        ['{{ 1 | divided_by: 0 }}', {}, 'divided_by', 'Divided by 0'],
+        ['{{ 1 | modulo: 0 }}', {}, 'modulo', 'Divided by 0'],
+        ['{{ "x" | slice: "a" }}', {}, 'slice', 'Invalid integer'],
+        [
+          '{{ 1 | round: 3000000000 }}',
+          {},
+          'round',
+          'Decimal places must be from -2147483648 to 2147483647',
+        ],
+        ['{{ l | sort }}', { l: [1, 'a'] }, 'sort', "Can't sort mixed types"],
+        [
+          '{{ l | concat: 1 }}',
+          { l: [] },
+          'concat',
+          'Argument must be an array',
+        ],
+      ])('names the filter in %s', (template, variables, name, reason) => {
+        const error = renderFailure(template, variables);
+        const column = template.indexOf(name) + 1;
+        expect(error.message).toBe(
+          `Filter "${name}": ${reason} at line 1, column ${column}`
+        );
+        expect(error).toMatchObject({ line: 1, column });
+        expect(error.cause).toBeUndefined();
+      });
+
+      it('keeps the text of an arity error, positioned at the filter', () => {
+        expect(renderFailure('{{ 1 | upcase: 2 }}').message).toBe(
+          'Filter "upcase" takes 0 arguments, not 1 at line 1, column 8'
+        );
+      });
+
+      it('names the filter as the template calls it', () => {
+        const filters = { split_by: everyFilter.divided_by };
+        expect(
+          renderFailure('{{ 1 | split_by: 0 }}', {}, { filters }).message
+        ).toBe('Filter "split_by": Divided by 0 at line 1, column 8');
+      });
+
+      it('points at the failing filter of a chain', () => {
+        const error = renderFailure(
+          '{{ 10 | plus: 1 | divided_by: 0 | append: "x" }}'
+        );
+        expect(error.message).toBe(
+          'Filter "divided_by": Divided by 0 at line 1, column 19'
+        );
+      });
+
+      it('points at a filter in an assign and in a block', () => {
+        expect(
+          renderFailure('\n{% assign a = 1 | divided_by: 0 %}')
+        ).toMatchObject({ line: 2, column: 19 });
+        expect(
+          renderFailure(
+            '{% for i in (1..2) %}{% if true %}\n  {{ i | divided_by: 0 }}{% endif %}{% endfor %}'
+          )
+        ).toMatchObject({ line: 2, column: 10 });
+      });
+
+      it('counts CRLF as one line break and emoji as two columns', () => {
+        expect(renderFailure('a\r\n\r\n{{ 1 | divided_by: 0 }}')).toMatchObject(
+          { line: 3, column: 8 }
+        );
+        expect(renderFailure('😀{{ 1 | divided_by: 0 }}')).toMatchObject({
+          line: 1,
+          column: 10,
+        });
+      });
+
+      it('keeps the cause of an error from host data', () => {
+        const throwing = new (class {
+          toString(): string {
+            throw new Error('boom');
+          }
+        })();
+        const error = renderFailure(
+          '\n  {{ x | append: y }}',
+          { x: 'a', y: throwing },
+          { escape: false }
+        );
+        expect(error.message).toBe(
+          'Filter "append": Printing failed at line 2, column 10'
+        );
+        expect(error.cause).toEqual(new Error('boom'));
+      });
+
+      it('passes a limit error through at the output', () => {
+        const error = limitFailure(() =>
+          renderTemplate(
+            '\n {{ x | append: x }}',
+            { x: 'a'.repeat(20) },
+            {
+              limits: { length: 25 },
+            }
+          )
+        );
+        expect(error.message).toBe('Length exceeded 25 at line 2, column 2');
+      });
     });
   });
 

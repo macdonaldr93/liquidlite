@@ -257,10 +257,7 @@ export function compact(input: unknown, property: unknown = null): unknown {
 /** Only `input` is flattened; `array` is added as it is. */
 export function concat(input: unknown, array: unknown): unknown[] {
   if (!Array.isArray(array)) {
-    throw new LiquidRenderError(
-      'Filter "concat" needs an array argument',
-      position
-    );
+    throw new LiquidRenderError('Argument must be an array', position);
   }
   return counted([...itemsOf(input), ...(array as unknown[])]);
 }

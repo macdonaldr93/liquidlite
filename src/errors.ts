@@ -80,7 +80,8 @@ export class LiquidSyntaxError extends LiquidError {
  * toLiquid or toJSON threw (it becomes `cause`), even a LiquidError from a
  * template it compiled or rendered, though a LiquidLimitError passes
  * through as it is; or Liquid itself raises, as when comparing a number
- * with a string or dividing by zero.
+ * with a string or dividing by zero. An error raised in a filter names the
+ * filter and points at its name, as in `Filter "divided_by": Divided by 0`.
  */
 export class LiquidRenderError extends LiquidError {
   declare readonly line: number;

@@ -8,10 +8,10 @@ import {
 describe('number filters', () => {
   it('reports division by zero without the values', () => {
     expect(renderFailure('{{ 1 | divided_by: 0 }}').message).toBe(
-      'Divided by 0 at line 1, column 1'
+      'Filter "divided_by": Divided by 0 at line 1, column 8'
     );
     expect(renderFailure('{{ 1.5 | modulo: 0.0 }}').message).toBe(
-      'Divided by 0 at line 1, column 1'
+      'Filter "modulo": Divided by 0 at line 1, column 10'
     );
   });
 
@@ -19,11 +19,11 @@ describe('number filters', () => {
     const infinity = `${'9'.repeat(400)}.0`;
     for (const filter of ['round', 'floor', 'ceil']) {
       expect(renderFailure(`{{ ${infinity} | ${filter} }}`).message).toBe(
-        "Can't round Infinity or NaN at line 1, column 1"
+        `Filter "${filter}": Can't round Infinity or NaN at line 1, column 409`
       );
     }
     expect(renderFailure(`{{ 1.5 | round: ${infinity} }}`).message).toBe(
-      "Can't round Infinity or NaN at line 1, column 1"
+      `Filter "round": Can't round Infinity or NaN at line 1, column 10`
     );
   });
 

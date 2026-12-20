@@ -349,38 +349,61 @@ function checkedResult(call: Call, result: unknown): unknown {
 }
 
 /**
- * Checks the length of every string or BigInt result here, so no filter,
- * built-in or custom, can build one past the length limit. Data and custom
- * filters can be Proxies that throw anywhere, so one try covers it all.
+ * Data and custom filters can be Proxies that throw anywhere, so one try
+ * covers it all. A built-in's own error is raised again at the call, named
+ * for it, keeping any cause; a limit error passes through as it is.
  */
 function filter(call: Call, input: unknown, context: Context): unknown {
   try {
-    const result = call.custom
-      ? applyCustom(call, input, context)
-      : applyEscaping(call, input, context);
-    const value = unwrapSafe(result);
-    if (
-      typeof value === 'string'
-        ? isTooLong(value)
-        : typeof value === 'bigint' && hasTooManyDigits(value)
-    ) {
-      throw new LiquidLimitError('length', limits.length, filterAt(call));
-    }
-    const readCost = textCost(input);
-    const madeCost = Array.isArray(value) ? value.length : textCost(value);
-    if ((meter.workSpent += 1 + readCost + madeCost) > meter.workCeiling) {
-      throw new LiquidLimitError('work', meter.workLimit, filterAt(call));
-    }
-    return result;
+    return applyWithinLimits(call, input, context);
   } catch (cause) {
-    throw isOwnError(cause)
-      ? cause
-      : new LiquidRenderError(
-          `Filter ${describeSource(call.name)} failed`,
-          callAt(call),
-          { cause }
-        );
+    const own = isOwnError(cause);
+    if (own && (call.custom || isLimitError(cause))) throw cause;
+    const named = `Filter ${describeSource(call.name)}`;
+    throw new LiquidRenderError(
+      own ? namedReason(named, cause as Error) : `${named} failed`,
+      callAt(call),
+      // Read as the options, an error of our own carries its cause over.
+      own ? (cause as Error) : { cause }
+    );
   }
+}
+
+/**
+ * A built-in's error message without its position, after `named` unless it
+ * starts with it already, as an arity error does.
+ */
+function namedReason(named: string, { message }: Error): string {
+  const reason = message.slice(0, message.lastIndexOf(' at line '));
+  return reason.startsWith(named) ? reason : `${named}: ${reason}`;
+}
+
+/**
+ * Checks the length of every string or BigInt result here, so no filter,
+ * built-in or custom, can build one past the length limit.
+ */
+function applyWithinLimits(
+  call: Call,
+  input: unknown,
+  context: Context
+): unknown {
+  const result = call.custom
+    ? applyCustom(call, input, context)
+    : applyEscaping(call, input, context);
+  const value = unwrapSafe(result);
+  if (
+    typeof value === 'string'
+      ? isTooLong(value)
+      : typeof value === 'bigint' && hasTooManyDigits(value)
+  ) {
+    throw new LiquidLimitError('length', limits.length, filterAt(call));
+  }
+  const readCost = textCost(input);
+  const madeCost = Array.isArray(value) ? value.length : textCost(value);
+  if ((meter.workSpent += 1 + readCost + madeCost) > meter.workCeiling) {
+    throw new LiquidLimitError('work', meter.workLimit, filterAt(call));
+  }
+  return result;
 }
 
 /** Passes only the arguments the template gives. */

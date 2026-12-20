@@ -199,6 +199,12 @@ describe('the filters entry', () => {
       /^Unknown filter "nope" at line 1, column 8$/
     );
   });
+
+  it('gives a filter called outside a render no name to report', () => {
+    const error = thrown(() => filters.divided_by(1, 0));
+    expect(error).toBeInstanceOf(library.LiquidRenderError);
+    expect((error as Error).message).toMatch(/^Divided by 0 at /);
+  });
 });
 
 describe('a built-in passed in the filters option', () => {

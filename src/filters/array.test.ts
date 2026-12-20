@@ -116,14 +116,16 @@ describe('property access', () => {
   it('selects from text only by substring or index', () => {
     for (const property of ['true', 'nil']) {
       const error = renderFailure(`{{ s | map: ${property} }}`, { s: ['ab'] });
-      expect(error.message).toMatch(/^Can't select that property/);
+      expect(error.message).toMatch(
+        /^Filter "map": Can't select that property/
+      );
     }
   });
 
   it('carries no data in its error', () => {
     const error = renderFailure('{{ n | map: "<secret>" }}', { n: [1] });
     expect(error.message).not.toContain('secret');
-    expect(error.message).toMatch(/^Can't select that property/);
+    expect(error.message).toMatch(/^Filter "map": Can't select that property/);
   });
 });
 
@@ -135,7 +137,12 @@ describe('recursive and deep arrays', () => {
     'fail cleanly in %s',
     (call) => {
       const error = renderFailure(`{{ a | ${call} }}`, { a: recursive });
-      expect(error.message).toMatch(/^Array contains itself/);
+      const name = call.split(':')[0];
+      expect(error.message).toMatch(
+        new RegExp(
+          `^Filter "${name}": Array contains itself at line 1, column 8$`
+        )
+      );
     }
   );
 

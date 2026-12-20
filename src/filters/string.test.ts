@@ -138,7 +138,7 @@ describe('replace filters', () => {
   it('reject a named group without quoting the replacement', () => {
     const error = renderFailure('{{ "a.b" | replace: ".", "\\k<secret>" }}');
     expect(error.message).toBe(
-      "Named group in replacement isn't supported at line 1, column 1"
+      'Filter "replace": Named group in replacement isn\'t supported at line 1, column 12'
     );
   });
 
@@ -281,7 +281,9 @@ describe('slice()', () => {
 
   it('rejects an offset that is not an integer, without quoting it', () => {
     const error = renderFailure('{{ "a" | slice: "secret" }}');
-    expect(error.message).toBe('Invalid integer at line 1, column 1');
+    expect(error.message).toBe(
+      'Filter "slice": Invalid integer at line 1, column 10'
+    );
   });
 });
 
@@ -346,7 +348,7 @@ describe('urlDecode()', () => {
   it('rejects bytes that are not UTF-8, without quoting them', () => {
     const error = renderFailure('{{ "%FFsecret" | url_decode }}');
     expect(error.message).toBe(
-      'Invalid byte sequence in UTF-8 at line 1, column 1'
+      'Filter "url_decode": Invalid byte sequence in UTF-8 at line 1, column 18'
     );
   });
 
@@ -382,7 +384,9 @@ describe('base64 filters', () => {
 
   it('reject invalid input with a render error, without quoting it', () => {
     const error = renderFailure('{{ "secret" | base64_decode }}');
-    expect(error.message).toBe('Invalid base64 at line 1, column 1');
+    expect(error.message).toBe(
+      'Filter "base64_decode": Invalid base64 at line 1, column 15'
+    );
   });
 
   it('check long input in linear time', () => {
@@ -565,7 +569,7 @@ describe('filters that can grow their input', () => {
 describe('arguments from missing variables', () => {
   it('arrive as nil, so only an argument left out takes the default', () => {
     expect(renderFailure('{{ "abc" | truncate: missing }}').message).toBe(
-      'Invalid integer at line 1, column 1'
+      'Filter "truncate": Invalid integer at line 1, column 12'
     );
     expect(renderTemplate('{{ "abcdef" | truncate: 4, missing }}')).toBe(
       'abcd'
