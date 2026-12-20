@@ -246,3 +246,23 @@ export function findDuplicateIds(files) {
     }
   }
 }
+
+/**
+ * Whether Shopify's `result` for `testCase` no longer matches `recorded`.
+ * @param {GoldenCase} testCase
+ * @param {unknown} result
+ * @param {unknown} recorded
+ */
+export function hasDrifted(testCase, result, recorded) {
+  if (recorded === undefined) return true;
+  // The engine is tested against deviationOutput, never the recording, and
+  // some deviations record output that differs between platforms. What must
+  // hold is that Shopify still prints something else.
+  if (testCase.deviationOutput !== undefined) {
+    return (
+      /** @type {{ output?: unknown }} */ (result).output ===
+      testCase.deviationOutput
+    );
+  }
+  return JSON.stringify(result) !== JSON.stringify(recorded);
+}

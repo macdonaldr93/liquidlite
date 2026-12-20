@@ -4,6 +4,7 @@ import {
   decodeValue,
   escapeVariant,
   findDuplicateIds,
+  hasDrifted,
   parseCaseFile,
 } from './cases.mjs';
 
@@ -236,5 +237,42 @@ describe('decodeValue()', () => {
 
   it('rejects a tag mixed with other keys', () => {
     expect(() => decodeValue({ $bigint: '1', other: 2 })).toThrow(/other/);
+  });
+});
+
+describe('hasDrifted()', () => {
+  const plain = { id: 'a.x', template: '' };
+  const deviation = {
+    ...plain,
+    deviation: 'stable-sort',
+    note: 'n',
+    deviationOutput: '0,1',
+  };
+
+  it('compares a plain case exactly', () => {
+    expect(hasDrifted(plain, { output: 'a' }, { output: 'a' })).toBe(false);
+    expect(hasDrifted(plain, { output: 'a' }, { output: 'b' })).toBe(true);
+    expect(hasDrifted(plain, { output: 'a' }, undefined)).toBe(true);
+  });
+
+  // Ruby's unstable sort leaves ties in an order that depends on the platform.
+  it('lets a deviation record whatever Shopify prints, as long as it still deviates', () => {
+    expect(hasDrifted(deviation, { output: '1,0' }, { output: '0,1,x' })).toBe(
+      false
+    );
+    expect(hasDrifted(deviation, { output: '0,1' }, { output: '1,0' })).toBe(
+      true
+    );
+    expect(hasDrifted(deviation, { output: '1,0' }, undefined)).toBe(true);
+  });
+
+  it('compares a deviation that throws exactly', () => {
+    const thrower = {
+      ...plain,
+      deviation: 'strict-markup',
+      note: 'n',
+      deviationError: 'LiquidSyntaxError',
+    };
+    expect(hasDrifted(thrower, { output: '' }, { output: 'x' })).toBe(true);
   });
 });

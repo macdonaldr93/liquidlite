@@ -9,7 +9,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { findDuplicateIds, parseCaseFile, variantOf } from './cases.mjs';
+import {
+  findDuplicateIds,
+  hasDrifted,
+  parseCaseFile,
+  variantOf,
+} from './cases.mjs';
 import { renderWithShopify } from './ruby.mjs';
 
 const casesDir = fileURLToPath(
@@ -107,13 +112,12 @@ for (const [file, cases] of areas) {
       `expected/${file}: invalid JSON; run \`npm run shopify:golden\` to re-record`
     );
   }
-  for (const id of new Set([
-    ...Object.keys(expected),
-    ...Object.keys(recorded),
-  ])) {
-    if (JSON.stringify(expected[id]) !== JSON.stringify(recorded[id])) {
-      drift.push(id);
-    }
+  for (const testCase of cases) {
+    const { id } = testCase;
+    if (hasDrifted(testCase, expected[id], recorded[id])) drift.push(id);
+  }
+  for (const id of Object.keys(recorded)) {
+    if (!(id in expected)) drift.push(id);
   }
 }
 
