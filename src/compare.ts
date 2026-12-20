@@ -95,7 +95,7 @@ function empty(value: unknown): boolean {
 
 function spaceOnly(text: string): boolean {
   spend(text.length);
-  return !/[^ \t\n\v\f\r]/.test(text);
+  return !/[^\t-\r ]/.test(text);
 }
 
 function blank(value: unknown): boolean {

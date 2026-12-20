@@ -630,7 +630,7 @@ export const parseFor = /* @__PURE__ */ parser((): ForMarkup => {
 
 /** Spaces inside quotes are part of the collection's markup; others are not. */
 function loopName(variable: string, collection: string): string {
-  return `${variable}-${collection.replace(/("[^"]*"|'[^']*')|\s+/g, '$1')}`;
+  return `${variable}-${collection.replace(/("[^"]*"|'[^']*')|[\t-\r ]+/g, '$1')}`;
 }
 
 function operand(): Expr {
