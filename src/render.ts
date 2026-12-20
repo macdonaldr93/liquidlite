@@ -604,33 +604,46 @@ function renderFor(node: ForNode, context: Context): string {
 
 /** Renders the body once per item, until a break. */
 function renderPasses(node: ForNode, items: Items, context: Context): string {
-  const { length } = items;
-  const { slot } = node;
   const { slots, forloop: parentloop } = context;
   const firstPass = meter.passes;
+  const lastPass = lastAffordablePass();
   let out = '';
-  for (let i = 0; i < length; i++) {
-    if (++meter.passes > meter.passCeiling) {
+  for (let i = 0; i < items.length; i++) {
+    if (++meter.passes > lastPass) {
       moveTo(node);
-      throw new LiquidLimitError('iterations', meter.passLimit, position);
+      if (meter.passes > meter.passCeiling) {
+        throw new LiquidLimitError('iterations', meter.passLimit, position);
+      }
+      throw new LiquidLimitError('work', meter.workLimit, position);
     }
     // A pass gets its own forloop, which nested loops keep as parentloop.
-    const forloop = forloopFor(node.name, i, length, parentloop);
-    context.forloop = slots[slot] = forloop;
-    slots[slot + 1] = items.at(i);
+    const forloop = forloopFor(node.name, i, items.length, parentloop);
+    context.forloop = slots[node.slot] = forloop;
+    slots[node.slot + 1] = items.at(i);
     out += renderNodes(node.body, context);
     const { interrupt } = context;
     context.interrupt = undefined;
     if (interrupt === 'break') break;
   }
-  // Each pass costs one unit of work, charged once the loop ends rather
-  // than pass by pass, which costs loops measurably. Iterations caps the
-  // passes until then.
+  // Charged once the loop ends rather than pass by pass, which costs loops
+  // measurably; lastPass keeps the passes within the work until then.
   meter.workSpent += meter.passes - firstPass;
   // Slots need no restoring: once the loop ends, only slots before its own
   // are read.
   context.forloop = parentloop;
   return out;
+}
+
+/**
+ * The pass past which a loop has run out of passes or work. A pass costs at
+ * least one unit of work, so a loop with unlimited iterations still stops
+ * when its body spends nothing.
+ */
+function lastAffordablePass(): number {
+  return Math.min(
+    meter.passCeiling,
+    meter.passes + meter.workCeiling - meter.workSpent
+  );
 }
 
 function forloopFor(

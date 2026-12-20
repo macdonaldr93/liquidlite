@@ -349,6 +349,26 @@ describe('the work limit', () => {
     );
   });
 
+  it('stops a loop that spends nothing but its passes when iterations are unlimited', () => {
+    const limits = { iterations: Infinity, work: 1000 };
+    function loop(n: number, body: string) {
+      return `{% for i in (1..${n}) %}${body}{% endfor %}done`;
+    }
+    expect(renderTemplate(loop(1000, ''), {}, { limits })).toBe('done');
+    for (const body of [
+      '',
+      '{% capture x %}{% endcapture %}',
+      ' {%- # x -%} ',
+    ]) {
+      const start = performance.now();
+      const error = limitFailure(() =>
+        renderTemplate(loop(100_000_000, body), {}, { limits })
+      );
+      expect(error).toMatchObject({ limit: 'work', max: 1000, column: 4 });
+      expect(performance.now() - start).toBeLessThan(100);
+    }
+  });
+
   it("charges a safe argument's text as it charges plain text", () => {
     const template = '{{ a | replace: s, "x" }}';
     for (const s of ['b'.repeat(100), safe('b'.repeat(100))]) {
