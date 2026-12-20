@@ -56,6 +56,8 @@ export const meter = {
   passCeiling: Infinity,
   /** The work limit `workCeiling` came from, which errors report. */
   workLimit: Infinity,
+  /** The iterations limit `passCeiling` came from, which errors report. */
+  passLimit: Infinity,
 };
 
 /** The longest string the engine can hold. */
@@ -140,7 +142,7 @@ export function withLimits<T>(
   const previous = limits;
   const { line, column } = position;
   const { items } = itemUsage;
-  const { workCeiling, passCeiling, workLimit } = meter;
+  const { workCeiling, passCeiling, workLimit, passLimit } = meter;
   limits = next;
   if (startsRender) startBudgets();
   try {
@@ -154,6 +156,7 @@ export function withLimits<T>(
     meter.workCeiling = workCeiling;
     meter.passCeiling = passCeiling;
     meter.workLimit = workLimit;
+    meter.passLimit = passLimit;
   }
 }
 
@@ -165,8 +168,9 @@ function startBudgets(): void {
     meter.workCeiling = ceiling;
     meter.workLimit = limits.work;
   }
-  meter.passCeiling = Math.min(
-    meter.passCeiling,
-    meter.passes + limits.iterations
-  );
+  const passes = meter.passes + limits.iterations;
+  if (passes < meter.passCeiling) {
+    meter.passCeiling = passes;
+    meter.passLimit = limits.iterations;
+  }
 }

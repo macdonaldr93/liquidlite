@@ -580,7 +580,7 @@ function renderPasses(node: ForNode, items: Items, context: Context): string {
   for (let i = 0; i < length; i++) {
     if (++meter.passes > meter.passCeiling) {
       moveTo(node);
-      throw new LiquidLimitError('iterations', limits.iterations, position);
+      throw new LiquidLimitError('iterations', meter.passLimit, position);
     }
     // A pass gets its own forloop, which nested loops keep as parentloop.
     const forloop = forloopFor(node.name, i, length, parentloop);

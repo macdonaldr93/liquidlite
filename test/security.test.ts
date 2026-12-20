@@ -459,7 +459,20 @@ describe('a render started inside another', () => {
     const error = limitFailure(() =>
       renderTemplate(`${twice}{{ 1 | nest }}`, {}, options)
     );
-    expect(error.limit).toBe('iterations');
+    expect(error).toMatchObject({ limit: 'iterations', max: 250 });
+  });
+
+  it('reports the outer iterations limit when that runs out first', () => {
+    const inner = { limits: { iterations: 1000 } };
+    const filters = { nest: () => render(loop, {}, inner) };
+    const error = limitFailure(() =>
+      renderTemplate(
+        '{{ 1 | nest }}',
+        {},
+        { filters, limits: { iterations: 10 } }
+      )
+    );
+    expect(error).toMatchObject({ limit: 'iterations', max: 10 });
   });
 
   it('keeps its own limits', () => {
