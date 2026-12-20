@@ -8,7 +8,7 @@
 | 1.x     | No        |
 
 Support for 1.x ended when 2.0.0 was published. See the
-[changelog](CHANGELOG.md) for what changed.
+[migration guide](docs/MIGRATING-v2.md) for upgrading.
 
 ## Security model
 
@@ -25,6 +25,14 @@ Templates are treated as untrusted; the code that renders them is not.
   `work` stop a template that nests too deeply, loops too long, builds huge
   values or does too much work, with a `LiquidLimitError`. Raising a limit
   gives every template that much more room.
+- **Memory has no limit of its own.** The limits count characters, items and
+  work, not bytes. Lowering `length` caps every string, range and template,
+  and the array items filters make in one render. Lowering `work` caps the
+  text a render can make in all. The limits don't count the variables you
+  pass in, so size that data yourself. For a hard cap on memory, render in a
+  child process started with `--max-old-space-size`: running out ends that
+  process, not yours. A worker thread's `resourceLimits` isn't enough, as one
+  large allocation can still end the whole process.
 - **Templates can't run code or reach prototypes.** Names are looked up as own
   properties only, so a template can't read `constructor`, `__proto__` or
   anything else inherited.
