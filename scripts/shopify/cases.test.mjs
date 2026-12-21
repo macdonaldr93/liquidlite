@@ -255,14 +255,12 @@ describe('hasDrifted()', () => {
     expect(hasDrifted(plain, { output: 'a' }, undefined)).toBe(true);
   });
 
-  // Ruby's unstable sort leaves ties in an order that depends on the platform.
-  it('lets a deviation record whatever Shopify prints, as long as it still deviates', () => {
-    expect(hasDrifted(deviation, { output: '1,0' }, { output: '0,1,x' })).toBe(
-      false
-    );
-    expect(hasDrifted(deviation, { output: '0,1' }, { output: '1,0' })).toBe(
-      true
-    );
+  // Whether Shopify deviates can depend on the platform: Ruby's sort keeps
+  // ties in order on Linux and not on macOS.
+  it('lets a deviation record whatever Shopify prints', () => {
+    for (const output of ['1,0', '0,1']) {
+      expect(hasDrifted(deviation, { output }, { output: 'x' })).toBe(false);
+    }
     expect(hasDrifted(deviation, { output: '1,0' }, undefined)).toBe(true);
   });
 

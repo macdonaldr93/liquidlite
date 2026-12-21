@@ -89,8 +89,8 @@ brackets, and tested to print what's described here.
   smaller than about 2.2e-308 becomes the nearest float. The gem can round
   some of them to the float next to it.
 - **Sorting is stable** (`stable-sort`). `sort` and `sort_natural` keep
-  items that tie in the order they came in. The gem's sort isn't stable
-  past a handful of items, so its ties can come out in another order.
+  items that tie in the order they came in. The gem's sort doesn't promise
+  a stable order, and on some platforms its ties come out in another order.
 
 ```js
 import { compile, render } from '@bloombug/liquidlite';

@@ -1660,7 +1660,7 @@
       ]
     },
     "deviation": "stable-sort",
-    "note": "sort keeps tied items in input order. Ruby's sort isn't stable past a handful of items, so its ties come out in another order.",
+    "note": "sort keeps tied items in input order. Ruby's sort doesn't promise a stable order, and on some platforms its ties come out in another order.",
     "deviationOutput": "0,2,4,6,8,10,12,14,16,18,1,3,5,7,9,11,13,15,17,19"
   },
   {
@@ -1751,7 +1751,7 @@
       ]
     },
     "deviation": "stable-sort",
-    "note": "sort_natural keeps tied items in input order. Ruby's sort isn't stable past a handful of items, so its ties come out in another order.",
+    "note": "sort_natural keeps tied items in input order. Ruby's sort doesn't promise a stable order, and on some platforms its ties come out in another order.",
     "deviationOutput": "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19"
   }
 ]

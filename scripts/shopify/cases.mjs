@@ -256,13 +256,7 @@ export function findDuplicateIds(files) {
 export function hasDrifted(testCase, result, recorded) {
   if (recorded === undefined) return true;
   // The engine is tested against deviationOutput, never the recording, and
-  // some deviations record output that differs between platforms. What must
-  // hold is that Shopify still prints something else.
-  if (testCase.deviationOutput !== undefined) {
-    return (
-      /** @type {{ output?: unknown }} */ (result).output ===
-      testCase.deviationOutput
-    );
-  }
+  // what Shopify prints for some deviations depends on the platform.
+  if (testCase.deviationOutput !== undefined) return false;
   return JSON.stringify(result) !== JSON.stringify(recorded);
 }
