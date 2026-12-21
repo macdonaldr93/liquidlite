@@ -18,11 +18,11 @@
     "typescript",
     "javascript"
   ],
-  "homepage": "https://github.com/macdonaldr93/liquidlite#readme",
-  "bugs": "https://github.com/macdonaldr93/liquidlite/issues",
+  "homepage": "https://github.com/rymacs/liquidlite#readme",
+  "bugs": "https://github.com/rymacs/liquidlite/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/macdonaldr93/liquidlite.git"
+    "url": "git+https://github.com/rymacs/liquidlite.git"
   },
   "author": "Ryan Macdonald <hi@ryanmacdonald.ca>",
   "license": "MIT",
