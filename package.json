@@ -1,6 +1,6 @@
 {
   "name": "@bloombug/liquidlite",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "A small, synchronous Liquid engine for JavaScript and TypeScript.",
   "keywords": [
     "liquid",
