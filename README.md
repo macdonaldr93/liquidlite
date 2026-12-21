@@ -330,3 +330,7 @@ Handlebars and Shopify's gem, and how to rerun the benchmarks.
   what doesn't, and behaviours worth knowing
 - [Performance](./docs/PERFORMANCE.md): benchmarks against liquidjs,
   Handlebars and Shopify's gem
+- [Storefront example](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront):
+  a Shopify-style product page and cart in React, with a Liquid section
+  rendered by liquidlite and prices from `@bloombug/money` and
+  `@bloombug/react-money`
