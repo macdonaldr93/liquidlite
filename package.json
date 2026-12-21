@@ -4,11 +4,17 @@
   "description": "A small, synchronous Liquid engine for JavaScript and TypeScript.",
   "keywords": [
     "liquid",
+    "liquid-template",
     "shopify",
+    "shopify-liquid",
+    "liquidjs",
     "template",
     "template-engine",
+    "template engine",
+    "templating",
     "html",
     "escape",
+    "browser",
     "typescript",
     "javascript"
   ],
