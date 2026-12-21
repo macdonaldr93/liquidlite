@@ -67,7 +67,7 @@ grows past its cap.
 You need Node 22.19 or later (24.11 or later on Node 24).
 
 ```shell
-git clone https://github.com/macdonaldr93/liquidlite.git
+git clone https://github.com/rymacs/liquidlite.git
 cd liquidlite
 npm ci
 npm run bench       # about two and a half minutes

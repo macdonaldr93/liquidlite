@@ -1,7 +1,7 @@
 # @bloombug/liquidlite
 
 [![npm](https://img.shields.io/npm/v/@bloombug/liquidlite)](https://www.npmjs.com/package/@bloombug/liquidlite)
-[![CI](https://img.shields.io/github/actions/workflow/status/macdonaldr93/liquidlite/main.yml?branch=main&label=CI)](https://github.com/macdonaldr93/liquidlite/actions/workflows/main.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/rymacs/liquidlite/main.yml?branch=main&label=CI)](https://github.com/rymacs/liquidlite/actions/workflows/main.yml)
 [![Node](https://img.shields.io/node/v/@bloombug/liquidlite)](https://nodejs.org/)
 [![License](https://img.shields.io/npm/l/@bloombug/liquidlite)](./LICENSE)
 
@@ -330,7 +330,7 @@ Handlebars and Shopify's gem, and how to rerun the benchmarks.
   what doesn't, and behaviours worth knowing
 - [Performance](./docs/PERFORMANCE.md): benchmarks against liquidjs,
   Handlebars and Shopify's gem
-- [Storefront example](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront):
+- [Storefront example](https://github.com/rymacs/bloombug-examples/tree/main/storefront):
   a Shopify-style product page and cart in React, with a Liquid section
   rendered by liquidlite and prices from `@bloombug/money` and
   `@bloombug/react-money`
